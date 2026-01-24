@@ -1,201 +1,173 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
-use App\Repository\UtilisateurRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
-#[ORM\Entity(repositoryClass: UtilisateurRepository::class)]
-class Utilisateur
+#[ORM\Entity]
+#[ORM\Table(
+    name: 'utilisateur',
+    uniqueConstraints: [
+        new ORM\UniqueConstraint(name: 'uniq_utilisateur_pseudo', columns: ['pseudo']),
+        new ORM\UniqueConstraint(name: 'uniq_utilisateur_email', columns: ['email']),
+    ]
+)]
+#[UniqueEntity(fields: ['pseudo'], message: 'Ce pseudo est déjà utilisé.')]
+#[UniqueEntity(fields: ['email'], message: 'Cette adresse email est déjà utilisée.')]
+class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    public const ROLE_UTILISATEUR = 'UTILISATEUR';
+    public const ROLE_MODERATEUR  = 'MODERATEUR';
+
+    public const STATUT_BROUILLON            = 'BROUILLON';
+    public const STATUT_EN_ATTENTE_DOC       = 'EN_ATTENTE_DOC';
+    public const STATUT_EN_ATTENTE_VALIDATION= 'EN_ATTENTE_VALIDATION';
+    public const STATUT_ACTIF                = 'ACTIF';
+    public const STATUT_BLOQUE               = 'BLOQUE';
+    public const STATUT_SUPPRIME             = 'SUPPRIME';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
-    #[ORM\Column]
+    #[ORM\Column(name: 'id_utilisateur', type: Types::INTEGER)]
     private ?int $id = null;
 
-    #[ORM\Column]
-    private ?int $id_utilisateur = null;
+    #[ORM\Column(name: 'pseudo', length: 30, unique: true)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 30)]
+    private string $pseudo;
 
-    #[ORM\Column(length: 30)]
-    private ?string $pseudo = null;
+    #[ORM\Column(name: 'email', length: 50, unique: true)]
+    #[Assert\NotBlank]
+    #[Assert\Email]
+    #[Assert\Length(max: 50)]
+    private string $email;
 
-    #[ORM\Column(length: 50)]
-    private ?string $email = null;
+    #[ORM\Column(name: 'mot_de_passe', length: 255)]
+    private string $motDePasse;
 
-    #[ORM\Column(length: 255)]
-    private ?string $mot_de_passe = null;
+    #[ORM\Column(name: 'age', type: Types::INTEGER)]
+    #[Assert\NotNull]
+    #[Assert\GreaterThanOrEqual(18)]
+    private int $age;
 
-    #[ORM\Column]
-    private ?int $age = null;
-
-    #[ORM\Column(length: 10, nullable: true)]
+    #[ORM\Column(name: 'genre', length: 10, nullable: true)]
+    #[Assert\Length(max: 10)]
     private ?string $genre = null;
 
-    #[ORM\Column(length: 50, nullable: true)]
+    #[ORM\Column(name: 'ville', length: 50, nullable: true)]
+    #[Assert\Length(max: 50)]
     private ?string $ville = null;
 
-    #[ORM\Column(length: 50, nullable: true)]
+    #[ORM\Column(name: 'quartier', length: 50, nullable: true)]
+    #[Assert\Length(max: 50)]
     private ?string $quartier = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[ORM\Column(name: 'description', length: 500, nullable: true)]
+    #[Assert\Length(max: 500)]
     private ?string $description = null;
 
-    #[ORM\Column]
-    private ?\DateTime $date_creation_compte = null;
+    /**
+     * Dictionnaire : "photos : Liste de fichiers"
+     * En base : on stocke une liste de chemins/URLs (JSON).
+     */
+    #[ORM\Column(name: 'photos', type: Types::JSON, nullable: true)]
+    private ?array $photos = null;
 
-    #[ORM\Column]
-    private ?bool $statut_visibilite = null;
+    #[ORM\Column(name: 'date_creation_compte', type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $dateCreationCompte;
 
-    #[ORM\Column(length: 30)]
-    private ?string $statut_compte = null;
+    #[ORM\Column(name: 'statut_visibilite', type: Types::BOOLEAN, options: ['default' => true])]
+    private bool $statutVisibilite = true;
 
-    public function getId(): ?int
+    #[ORM\Column(name: 'role', length: 20)]
+    #[Assert\Choice(choices: [self::ROLE_UTILISATEUR, self::ROLE_MODERATEUR])]
+    private string $roleMetier = self::ROLE_UTILISATEUR;
+
+    #[ORM\Column(name: 'statut_compte', length: 30)]
+    #[Assert\Choice(choices: [
+        self::STATUT_BROUILLON,
+        self::STATUT_EN_ATTENTE_DOC,
+        self::STATUT_EN_ATTENTE_VALIDATION,
+        self::STATUT_ACTIF,
+        self::STATUT_BLOQUE,
+        self::STATUT_SUPPRIME,
+    ])]
+    private string $statutCompte = self::STATUT_BROUILLON;
+
+    #[ORM\OneToOne(mappedBy: 'utilisateur', targetEntity: ParametresUtilisateur::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private ?ParametresUtilisateur $parametres = null;
+
+    public function __construct()
     {
-        return $this->id;
+        $this->dateCreationCompte = new \DateTimeImmutable();
     }
 
-    public function getIdUtilisateur(): ?int
-    {
-        return $this->id_utilisateur;
-    }
+    public function getId(): ?int { return $this->id; }
 
-    public function setIdUtilisateur(int $id_utilisateur): static
-    {
-        $this->id_utilisateur = $id_utilisateur;
+    public function getPseudo(): string { return $this->pseudo; }
+    public function setPseudo(string $pseudo): self { $this->pseudo = $pseudo; return $this; }
 
+    public function getEmail(): string { return $this->email; }
+    public function setEmail(string $email): self { $this->email = $email; return $this; }
+
+    public function getAge(): int { return $this->age; }
+    public function setAge(int $age): self { $this->age = $age; return $this; }
+
+    public function getGenre(): ?string { return $this->genre; }
+    public function setGenre(?string $genre): self { $this->genre = $genre; return $this; }
+
+    public function getVille(): ?string { return $this->ville; }
+    public function setVille(?string $ville): self { $this->ville = $ville; return $this; }
+
+    public function getQuartier(): ?string { return $this->quartier; }
+    public function setQuartier(?string $quartier): self { $this->quartier = $quartier; return $this; }
+
+    public function getDescription(): ?string { return $this->description; }
+    public function setDescription(?string $description): self { $this->description = $description; return $this; }
+
+    public function getPhotos(): ?array { return $this->photos; }
+    public function setPhotos(?array $photos): self { $this->photos = $photos; return $this; }
+
+    public function getDateCreationCompte(): \DateTimeImmutable { return $this->dateCreationCompte; }
+
+    public function isStatutVisibilite(): bool { return $this->statutVisibilite; }
+    public function setStatutVisibilite(bool $statutVisibilite): self { $this->statutVisibilite = $statutVisibilite; return $this; }
+
+    public function getRoleMetier(): string { return $this->roleMetier; }
+    public function setRoleMetier(string $roleMetier): self { $this->roleMetier = $roleMetier; return $this; }
+
+    public function getStatutCompte(): string { return $this->statutCompte; }
+    public function setStatutCompte(string $statutCompte): self { $this->statutCompte = $statutCompte; return $this; }
+
+    public function getParametres(): ?ParametresUtilisateur { return $this->parametres; }
+    public function setParametres(?ParametresUtilisateur $parametres): self
+    {
+        $this->parametres = $parametres;
         return $this;
     }
 
-    public function getPseudo(): ?string
+    // === Symfony Security ===
+    public function getUserIdentifier(): string { return $this->email; }
+
+    public function getRoles(): array
     {
-        return $this->pseudo;
+        return $this->roleMetier === self::ROLE_MODERATEUR ? ['ROLE_MODERATEUR'] : ['ROLE_USER'];
     }
 
-    public function setPseudo(string $pseudo): static
+    public function eraseCredentials(): void {}
+
+    public function getPassword(): string { return $this->motDePasse; }
+
+    public function setMotDePasse(string $motDePasseHashe): self
     {
-        $this->pseudo = $pseudo;
-
-        return $this;
-    }
-
-    public function getEmail(): ?string
-    {
-        return $this->email;
-    }
-
-    public function setEmail(string $email): static
-    {
-        $this->email = $email;
-
-        return $this;
-    }
-
-    public function getMotDePasse(): ?string
-    {
-        return $this->mot_de_passe;
-    }
-
-    public function setMotDePasse(string $mot_de_passe): static
-    {
-        $this->mot_de_passe = $mot_de_passe;
-
-        return $this;
-    }
-
-    public function getAge(): ?int
-    {
-        return $this->age;
-    }
-
-    public function setAge(int $age): static
-    {
-        $this->age = $age;
-
-        return $this;
-    }
-
-    public function getGenre(): ?string
-    {
-        return $this->genre;
-    }
-
-    public function setGenre(?string $genre): static
-    {
-        $this->genre = $genre;
-
-        return $this;
-    }
-
-    public function getVille(): ?string
-    {
-        return $this->ville;
-    }
-
-    public function setVille(?string $ville): static
-    {
-        $this->ville = $ville;
-
-        return $this;
-    }
-
-    public function getQuartier(): ?string
-    {
-        return $this->quartier;
-    }
-
-    public function setQuartier(?string $quartier): static
-    {
-        $this->quartier = $quartier;
-
-        return $this;
-    }
-
-    public function getDescription(): ?string
-    {
-        return $this->description;
-    }
-
-    public function setDescription(?string $description): static
-    {
-        $this->description = $description;
-
-        return $this;
-    }
-
-    public function getDateCreationCompte(): ?\DateTime
-    {
-        return $this->date_creation_compte;
-    }
-
-    public function setDateCreationCompte(\DateTime $date_creation_compte): static
-    {
-        $this->date_creation_compte = $date_creation_compte;
-
-        return $this;
-    }
-
-    public function isStatutVisibilite(): ?bool
-    {
-        return $this->statut_visibilite;
-    }
-
-    public function setStatutVisibilite(bool $statut_visibilite): static
-    {
-        $this->statut_visibilite = $statut_visibilite;
-
-        return $this;
-    }
-
-    public function getStatutCompte(): ?string
-    {
-        return $this->statut_compte;
-    }
-
-    public function setStatutCompte(string $statut_compte): static
-    {
-        $this->statut_compte = $statut_compte;
-
+        $this->motDePasse = $motDePasseHashe;
         return $this;
     }
 }

@@ -1,126 +1,79 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
-use App\Repository\DocumentIdentiteRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
-#[ORM\Entity(repositoryClass: DocumentIdentiteRepository::class)]
+#[ORM\Entity]
+#[ORM\Table(
+    name: 'document_identite',
+    indexes: [
+        new ORM\Index(name: 'idx_document_statut', columns: ['statut_verification']),
+        new ORM\Index(name: 'idx_document_user', columns: ['id_utilisateur']),
+    ]
+)]
 class DocumentIdentite
 {
+    public const STATUT_EN_ATTENTE = 'EN_ATTENTE';
+    public const STATUT_VALIDE = 'VALIDE';
+    public const STATUT_REFUSE = 'REFUSE';
+    public const STATUT_NOUVEAU_DOC_DEMANDE = 'NOUVEAU_DOC_DEMANDE';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
-    #[ORM\Column]
+    #[ORM\Column(name: 'id_document', type: Types::INTEGER)]
     private ?int $id = null;
 
-    #[ORM\Column]
-    private ?int $id_document = null;
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_utilisateur', referencedColumnName: 'id_utilisateur', nullable: false, onDelete: 'CASCADE')]
+    private Utilisateur $utilisateur;
 
-    #[ORM\Column(length: 255)]
-    private ?string $type_document = null;
+    #[ORM\Column(name: 'type_document', length: 30)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 30)]
+    private string $typeDocument;
 
-    #[ORM\Column(type: Types::TEXT)]
-    private ?string $url_document = null;
+    /**
+     * Dictionnaire: "photo_document : Image"
+     * On stocke une référence (chemin/URL/clé objet).
+     */
+    #[ORM\Column(name: 'photo_document', type: Types::TEXT)]
+    private string $photoDocument;
 
-    #[ORM\Column]
-    private ?\DateTime $date_depot = null;
+    #[ORM\Column(name: 'date_depot', type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $dateDepot;
 
-    #[ORM\Column(type: Types::TEXT)]
-    private ?string $statut_verification = null;
+    #[ORM\Column(name: 'statut_verification', length: 20)]
+    private string $statutVerification = self::STATUT_EN_ATTENTE;
 
-    #[ORM\Column]
-    private ?\DateTime $date_verification = null;
+    #[ORM\Column(name: 'date_verification', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $dateVerification = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    private ?string $commentaire_moderateur = null;
+    #[ORM\Column(name: 'commentaire_moderateur', length: 500, nullable: true)]
+    #[Assert\Length(max: 500)]
+    private ?string $commentaireModerateur = null;
 
-    public function getId(): ?int
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_moderateur', referencedColumnName: 'id_utilisateur', nullable: true, onDelete: 'SET NULL')]
+    private ?Utilisateur $moderateur = null;
+
+    public function __construct(Utilisateur $utilisateur, string $typeDocument, string $photoDocument)
     {
-        return $this->id;
+        $this->utilisateur = $utilisateur;
+        $this->typeDocument = $typeDocument;
+        $this->photoDocument = $photoDocument;
+        $this->dateDepot = new \DateTimeImmutable();
     }
 
-    public function getIdDocument(): ?int
+    public function decider(Utilisateur $moderateur, string $statut, ?string $commentaire = null): void
     {
-        return $this->id_document;
-    }
-
-    public function setIdDocument(int $id_document): static
-    {
-        $this->id_document = $id_document;
-
-        return $this;
-    }
-
-    public function getTypeDocument(): ?string
-    {
-        return $this->type_document;
-    }
-
-    public function setTypeDocument(string $type_document): static
-    {
-        $this->type_document = $type_document;
-
-        return $this;
-    }
-
-    public function getUrlDocument(): ?string
-    {
-        return $this->url_document;
-    }
-
-    public function setUrlDocument(string $url_document): static
-    {
-        $this->url_document = $url_document;
-
-        return $this;
-    }
-
-    public function getDateDepot(): ?\DateTime
-    {
-        return $this->date_depot;
-    }
-
-    public function setDateDepot(\DateTime $date_depot): static
-    {
-        $this->date_depot = $date_depot;
-
-        return $this;
-    }
-
-    public function getStatutVerification(): ?string
-    {
-        return $this->statut_verification;
-    }
-
-    public function setStatutVerification(string $statut_verification): static
-    {
-        $this->statut_verification = $statut_verification;
-
-        return $this;
-    }
-
-    public function getDateVerification(): ?\DateTime
-    {
-        return $this->date_verification;
-    }
-
-    public function setDateVerification(\DateTime $date_verification): static
-    {
-        $this->date_verification = $date_verification;
-
-        return $this;
-    }
-
-    public function getCommentaireModerateur(): ?string
-    {
-        return $this->commentaire_moderateur;
-    }
-
-    public function setCommentaireModerateur(?string $commentaire_moderateur): static
-    {
-        $this->commentaire_moderateur = $commentaire_moderateur;
-
-        return $this;
+        $this->moderateur = $moderateur;
+        $this->statutVerification = $statut;
+        $this->commentaireModerateur = $commentaire;
+        $this->dateVerification = new \DateTimeImmutable();
     }
 }

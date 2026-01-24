@@ -1,126 +1,57 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
-use App\Repository\NotificationRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
-#[ORM\Entity(repositoryClass: NotificationRepository::class)]
+#[ORM\Entity]
+#[ORM\Table(
+    name: 'notification',
+    indexes: [
+        new ORM\Index(name: 'idx_notification_user_lu_date', columns: ['id_utilisateur', 'lu', 'date_creation']),
+    ]
+)]
 class Notification
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
-    #[ORM\Column]
+    #[ORM\Column(name: 'id_notification', type: Types::INTEGER)]
     private ?int $id = null;
 
-    #[ORM\Column]
-    private ?int $id_notification = null;
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_utilisateur', referencedColumnName: 'id_utilisateur', nullable: false, onDelete: 'CASCADE')]
+    private Utilisateur $utilisateur;
 
-    #[ORM\Column]
-    private ?int $id_utilisateur = null;
+    #[ORM\Column(name: 'type_notification', length: 30)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 30)]
+    private string $typeNotification;
 
-    #[ORM\Column(length: 255)]
-    private ?string $type_notification = null;
+    #[ORM\Column(name: 'contenu', length: 500)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 500)]
+    private string $contenu;
 
-    #[ORM\Column(type: Types::TEXT)]
-    private ?string $contenu = null;
+    #[ORM\Column(name: 'date_creation', type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $dateCreation;
 
-    #[ORM\Column]
-    private ?\DateTime $date_creation = null;
+    #[ORM\Column(name: 'lu', type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $lu = false;
 
-    #[ORM\Column]
-    private ?bool $lu = null;
-
-    #[ORM\Column(type: Types::TEXT)]
+    #[ORM\Column(name: 'canal', length: 20, nullable: true)]
+    #[Assert\Length(max: 20)]
     private ?string $canal = null;
 
-    public function getId(): ?int
+    public function __construct(Utilisateur $utilisateur, string $typeNotification, string $contenu, ?string $canal = null)
     {
-        return $this->id;
-    }
-
-    public function getIdNotification(): ?int
-    {
-        return $this->id_notification;
-    }
-
-    public function setIdNotification(int $id_notification): static
-    {
-        $this->id_notification = $id_notification;
-
-        return $this;
-    }
-
-    public function getIdUtilisateur(): ?int
-    {
-        return $this->id_utilisateur;
-    }
-
-    public function setIdUtilisateur(int $id_utilisateur): static
-    {
-        $this->id_utilisateur = $id_utilisateur;
-
-        return $this;
-    }
-
-    public function getTypeNotification(): ?string
-    {
-        return $this->type_notification;
-    }
-
-    public function setTypeNotification(string $type_notification): static
-    {
-        $this->type_notification = $type_notification;
-
-        return $this;
-    }
-
-    public function getContenu(): ?string
-    {
-        return $this->contenu;
-    }
-
-    public function setContenu(string $contenu): static
-    {
+        $this->utilisateur = $utilisateur;
+        $this->typeNotification = $typeNotification;
         $this->contenu = $contenu;
-
-        return $this;
-    }
-
-    public function getDateCreation(): ?\DateTime
-    {
-        return $this->date_creation;
-    }
-
-    public function setDateCreation(\DateTime $date_creation): static
-    {
-        $this->date_creation = $date_creation;
-
-        return $this;
-    }
-
-    public function isLu(): ?bool
-    {
-        return $this->lu;
-    }
-
-    public function setLu(bool $lu): static
-    {
-        $this->lu = $lu;
-
-        return $this;
-    }
-
-    public function getCanal(): ?string
-    {
-        return $this->canal;
-    }
-
-    public function setCanal(string $canal): static
-    {
         $this->canal = $canal;
-
-        return $this;
+        $this->dateCreation = new \DateTimeImmutable();
     }
 }

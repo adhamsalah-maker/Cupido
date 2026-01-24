@@ -1,155 +1,82 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
-use App\Repository\ParametresUtilisateurRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
-#[ORM\Entity(repositoryClass: ParametresUtilisateurRepository::class)]
+#[ORM\Entity]
+#[ORM\Table(name: 'parametres_utilisateur')]
 class ParametresUtilisateur
 {
+    /**
+     * PK = FK (1 ligne de paramètres par utilisateur).
+     */
     #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
-    private ?int $id = null;
+    #[ORM\OneToOne(inversedBy: 'parametres', targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_utilisateur', referencedColumnName: 'id_utilisateur', nullable: false, onDelete: 'CASCADE')]
+    private Utilisateur $utilisateur;
 
-    #[ORM\Column]
-    private ?int $id_utilisateur = null;
+    #[ORM\Column(name: 'notif_messages', type: Types::BOOLEAN)]
+    private bool $notifMessages = true;
 
-    #[ORM\Column]
-    private ?bool $notif_messages = null;
+    #[ORM\Column(name: 'notif_matchs', type: Types::BOOLEAN)]
+    private bool $notifMatchs = true;
 
-    #[ORM\Column]
-    private ?bool $notif_matchs = null;
+    #[ORM\Column(name: 'notif_profils_recommandes', type: Types::BOOLEAN)]
+    private bool $notifProfilsRecommandes = true;
 
-    #[ORM\Column]
-    private ?bool $notif_profils_recommandes = null;
+    #[ORM\Column(name: 'notif_email', type: Types::BOOLEAN)]
+    private bool $notifEmail = false;
 
-    #[ORM\Column]
-    private ?bool $notif_email = null;
+    #[ORM\Column(name: 'filtre_proximite', type: Types::INTEGER, nullable: true)]
+    #[Assert\GreaterThanOrEqual(0)]
+    private ?int $filtreProximite = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?int $filtre_proximite = null;
+    #[ORM\Column(name: 'filtre_age_min', type: Types::INTEGER, nullable: true)]
+    #[Assert\GreaterThanOrEqual(18)]
+    private ?int $filtreAgeMin = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?int $filtre_age_min = null;
+    #[ORM\Column(name: 'filtre_age_max', type: Types::INTEGER, nullable: true)]
+    #[Assert\GreaterThanOrEqual(18)]
+    private ?int $filtreAgeMax = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?int $filtre_age_max = null;
+    #[ORM\Column(name: 'filtre_genre', length: 10, nullable: true)]
+    #[Assert\Length(max: 10)]
+    private ?string $filtreGenre = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?int $filtre_genre = null;
-
-    public function getId(): ?int
+    public function __construct(Utilisateur $utilisateur)
     {
-        return $this->id;
+        $this->utilisateur = $utilisateur;
     }
 
-    public function getIdUtilisateur(): ?int
-    {
-        return $this->id_utilisateur;
-    }
+    public function getUtilisateur(): Utilisateur { return $this->utilisateur; }
 
-    public function setIdUtilisateur(int $id_utilisateur): static
-    {
-        $this->id_utilisateur = $id_utilisateur;
+    public function isNotifMessages(): bool { return $this->notifMessages; }
+    public function setNotifMessages(bool $v): self { $this->notifMessages = $v; return $this; }
 
-        return $this;
-    }
+    public function isNotifMatchs(): bool { return $this->notifMatchs; }
+    public function setNotifMatchs(bool $v): self { $this->notifMatchs = $v; return $this; }
 
-    public function isNotifMessages(): ?bool
-    {
-        return $this->notif_messages;
-    }
+    public function isNotifProfilsRecommandes(): bool { return $this->notifProfilsRecommandes; }
+    public function setNotifProfilsRecommandes(bool $v): self { $this->notifProfilsRecommandes = $v; return $this; }
 
-    public function setNotifMessages(bool $notif_messages): static
-    {
-        $this->notif_messages = $notif_messages;
+    public function isNotifEmail(): bool { return $this->notifEmail; }
+    public function setNotifEmail(bool $v): self { $this->notifEmail = $v; return $this; }
 
-        return $this;
-    }
+    public function getFiltreProximite(): ?int { return $this->filtreProximite; }
+    public function setFiltreProximite(?int $v): self { $this->filtreProximite = $v; return $this; }
 
-    public function isNotifMatchs(): ?bool
-    {
-        return $this->notif_matchs;
-    }
+    public function getFiltreAgeMin(): ?int { return $this->filtreAgeMin; }
+    public function setFiltreAgeMin(?int $v): self { $this->filtreAgeMin = $v; return $this; }
 
-    public function setNotifMatchs(bool $notif_matchs): static
-    {
-        $this->notif_matchs = $notif_matchs;
+    public function getFiltreAgeMax(): ?int { return $this->filtreAgeMax; }
+    public function setFiltreAgeMax(?int $v): self { $this->filtreAgeMax = $v; return $this; }
 
-        return $this;
-    }
-
-    public function isNotifProfilsRecommandes(): ?bool
-    {
-        return $this->notif_profils_recommandes;
-    }
-
-    public function setNotifProfilsRecommandes(bool $notif_profils_recommandes): static
-    {
-        $this->notif_profils_recommandes = $notif_profils_recommandes;
-
-        return $this;
-    }
-
-    public function isNotifEmail(): ?bool
-    {
-        return $this->notif_email;
-    }
-
-    public function setNotifEmail(bool $notif_email): static
-    {
-        $this->notif_email = $notif_email;
-
-        return $this;
-    }
-
-    public function getFiltreProximite(): ?int
-    {
-        return $this->filtre_proximite;
-    }
-
-    public function setFiltreProximite(?int $filtre_proximite): static
-    {
-        $this->filtre_proximite = $filtre_proximite;
-
-        return $this;
-    }
-
-    public function getFiltreAgeMin(): ?int
-    {
-        return $this->filtre_age_min;
-    }
-
-    public function setFiltreAgeMin(?int $filtre_age_min): static
-    {
-        $this->filtre_age_min = $filtre_age_min;
-
-        return $this;
-    }
-
-    public function getFiltreAgeMax(): ?int
-    {
-        return $this->filtre_age_max;
-    }
-
-    public function setFiltreAgeMax(?int $filtre_age_max): static
-    {
-        $this->filtre_age_max = $filtre_age_max;
-
-        return $this;
-    }
-
-    public function getFiltreGenre(): ?int
-    {
-        return $this->filtre_genre;
-    }
-
-    public function setFiltreGenre(?int $filtre_genre): static
-    {
-        $this->filtre_genre = $filtre_genre;
-
-        return $this;
-    }
+    public function getFiltreGenre(): ?string { return $this->filtreGenre; }
+    public function setFiltreGenre(?string $v): self { $this->filtreGenre = $v; return $this; }
 }
+

@@ -1,126 +1,87 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
-use App\Repository\SignalementRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
-#[ORM\Entity(repositoryClass: SignalementRepository::class)]
+#[ORM\Entity]
+#[ORM\Table(
+    name: 'signalement',
+    indexes: [
+        new ORM\Index(name: 'idx_signalement_statut', columns: ['statut']),
+        new ORM\Index(name: 'idx_signalement_type', columns: ['type_cible']),
+    ]
+)]
 class Signalement
 {
+    public const TYPE_PROFIL       = 'PROFIL';
+    public const TYPE_CONVERSATION = 'CONVERSATION';
+
+    public const STATUT_EN_ATTENTE        = 'EN_ATTENTE';
+    public const STATUT_TRAITE_BLOQUE     = 'TRAITE_BLOQUE';
+    public const STATUT_TRAITE_NON_BLOQUE = 'TRAITE_NON_BLOQUE';
+    public const STATUT_REJETE            = 'REJETE';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
-    #[ORM\Column]
+    #[ORM\Column(name: 'id_signalement', type: Types::INTEGER)]
     private ?int $id = null;
 
-    #[ORM\Column]
-    private ?int $id_signalement = null;
+    #[ORM\Column(name: 'type_cible', length: 20)]
+    #[Assert\Choice(choices: [self::TYPE_PROFIL, self::TYPE_CONVERSATION])]
+    private string $typeCible;
 
-    #[ORM\Column(type: Types::TEXT)]
-    private ?string $type_cible = null;
+    /**
+     * Cible polymorphe : profil (id_utilisateur) ou conversation (id_conversation).
+     * On stocke donc un int + un type (pas de FK DB possible ici).
+     */
+    #[ORM\Column(name: 'id_cible', type: Types::INTEGER)]
+    private int $idCible;
 
-    #[ORM\Column]
-    private ?int $id_cible = null;
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_utilisateur_signalant', referencedColumnName: 'id_utilisateur', nullable: false, onDelete: 'CASCADE')]
+    private Utilisateur $utilisateurSignalant;
 
-    #[ORM\Column]
-    private ?int $id_utilisateur_signalant = null;
+    #[ORM\Column(name: 'date_signalement', type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $dateSignalement;
 
-    #[ORM\Column]
-    private ?\DateTime $date_signalement = null;
-
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[ORM\Column(name: 'raison', length: 500, nullable: true)]
+    #[Assert\Length(max: 500)]
     private ?string $raison = null;
 
-    #[ORM\Column(type: Types::TEXT)]
-    private ?string $statut = null;
+    #[ORM\Column(name: 'statut', length: 20)]
+    private string $statut = self::STATUT_EN_ATTENTE;
 
-    public function getId(): ?int
+    // Traçabilité modération (demandée par le CDC)
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_moderateur', referencedColumnName: 'id_utilisateur', nullable: true, onDelete: 'SET NULL')]
+    private ?Utilisateur $moderateur = null;
+
+    #[ORM\Column(name: 'date_traitement', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $dateTraitement = null;
+
+    #[ORM\Column(name: 'motif_decision', length: 500, nullable: true)]
+    #[Assert\Length(max: 500)]
+    private ?string $motifDecision = null;
+
+    public function __construct(string $typeCible, int $idCible, Utilisateur $signalant, ?string $raison)
     {
-        return $this->id;
-    }
-
-    public function getIdSignalement(): ?int
-    {
-        return $this->id_signalement;
-    }
-
-    public function setIdSignalement(int $id_signalement): static
-    {
-        $this->id_signalement = $id_signalement;
-
-        return $this;
-    }
-
-    public function getTypeCible(): ?string
-    {
-        return $this->type_cible;
-    }
-
-    public function setTypeCible(string $type_cible): static
-    {
-        $this->type_cible = $type_cible;
-
-        return $this;
-    }
-
-    public function getIdCible(): ?int
-    {
-        return $this->id_cible;
-    }
-
-    public function setIdCible(int $id_cible): static
-    {
-        $this->id_cible = $id_cible;
-
-        return $this;
-    }
-
-    public function getIdUtilisateurSignalant(): ?int
-    {
-        return $this->id_utilisateur_signalant;
-    }
-
-    public function setIdUtilisateurSignalant(int $id_utilisateur_signalant): static
-    {
-        $this->id_utilisateur_signalant = $id_utilisateur_signalant;
-
-        return $this;
-    }
-
-    public function getDateSignalement(): ?\DateTime
-    {
-        return $this->date_signalement;
-    }
-
-    public function setDateSignalement(\DateTime $date_signalement): static
-    {
-        $this->date_signalement = $date_signalement;
-
-        return $this;
-    }
-
-    public function getRaison(): ?string
-    {
-        return $this->raison;
-    }
-
-    public function setRaison(?string $raison): static
-    {
+        $this->typeCible = $typeCible;
+        $this->idCible = $idCible;
+        $this->utilisateurSignalant = $signalant;
         $this->raison = $raison;
-
-        return $this;
+        $this->dateSignalement = new \DateTimeImmutable();
     }
 
-    public function getStatut(): ?string
+    public function traiter(Utilisateur $moderateur, string $statut, ?string $motifDecision): void
     {
-        return $this->statut;
-    }
-
-    public function setStatut(string $statut): static
-    {
+        $this->moderateur = $moderateur;
         $this->statut = $statut;
-
-        return $this;
+        $this->motifDecision = $motifDecision;
+        $this->dateTraitement = new \DateTimeImmutable();
     }
 }

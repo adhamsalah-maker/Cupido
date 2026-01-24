@@ -1,126 +1,64 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
-use App\Repository\MessageRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
-#[ORM\Entity(repositoryClass: MessageRepository::class)]
+#[ORM\Entity]
+#[ORM\Table(
+    name: 'message',
+    indexes: [
+        new ORM\Index(name: 'idx_message_conv_date', columns: ['id_conversation', 'date_envoi']),
+    ]
+)]
 class Message
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
-    #[ORM\Column]
+    #[ORM\Column(name: 'id_message', type: Types::INTEGER)]
     private ?int $id = null;
 
-    #[ORM\Column]
-    private ?int $id_message = null;
+    #[ORM\ManyToOne(targetEntity: Conversation::class)]
+    #[ORM\JoinColumn(name: 'id_conversation', referencedColumnName: 'id_conversation', nullable: false, onDelete: 'CASCADE')]
+    private Conversation $conversation;
 
-    #[ORM\Column]
-    private ?int $id_conversation = null;
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_auteur', referencedColumnName: 'id_utilisateur', nullable: false, onDelete: 'CASCADE')]
+    private Utilisateur $auteur;
 
-    #[ORM\Column]
-    private ?int $id_auteur = null;
+    #[ORM\Column(name: 'contenu', length: 1000)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 1000)]
+    private string $contenu;
 
-    #[ORM\Column(type: Types::TEXT)]
-    private ?string $contenu = null;
+    #[ORM\Column(name: 'date_envoi', type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $dateEnvoi;
 
-    #[ORM\Column]
-    private ?\DateTime $date_envoi = null;
+    #[ORM\Column(name: 'lu', type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $lu = false;
 
-    #[ORM\Column]
-    private ?bool $lu = null;
+    #[ORM\Column(name: 'date_lecture', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $dateLecture = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?\DateTime $date_lecture = null;
-
-    public function getId(): ?int
+    public function __construct(Conversation $conversation, Utilisateur $auteur, string $contenu)
     {
-        return $this->id;
-    }
-
-    public function getIdMessage(): ?int
-    {
-        return $this->id_message;
-    }
-
-    public function setIdMessage(int $id_message): static
-    {
-        $this->id_message = $id_message;
-
-        return $this;
-    }
-
-    public function getIdConversation(): ?int
-    {
-        return $this->id_conversation;
-    }
-
-    public function setIdConversation(int $id_conversation): static
-    {
-        $this->id_conversation = $id_conversation;
-
-        return $this;
-    }
-
-    public function getIdAuteur(): ?int
-    {
-        return $this->id_auteur;
-    }
-
-    public function setIdAuteur(int $id_auteur): static
-    {
-        $this->id_auteur = $id_auteur;
-
-        return $this;
-    }
-
-    public function getContenu(): ?string
-    {
-        return $this->contenu;
-    }
-
-    public function setContenu(string $contenu): static
-    {
+        $this->conversation = $conversation;
+        $this->auteur = $auteur;
         $this->contenu = $contenu;
-
-        return $this;
+        $this->dateEnvoi = new \DateTimeImmutable();
     }
 
-    public function getDateEnvoi(): ?\DateTime
+    public function getId(): ?int { return $this->id; }
+
+    public function isLu(): bool { return $this->lu; }
+
+    public function marquerCommeLu(): void
     {
-        return $this->date_envoi;
-    }
-
-    public function setDateEnvoi(\DateTime $date_envoi): static
-    {
-        $this->date_envoi = $date_envoi;
-
-        return $this;
-    }
-
-    public function isLu(): ?bool
-    {
-        return $this->lu;
-    }
-
-    public function setLu(bool $lu): static
-    {
-        $this->lu = $lu;
-
-        return $this;
-    }
-
-    public function getDateLecture(): ?\DateTime
-    {
-        return $this->date_lecture;
-    }
-
-    public function setDateLecture(?\DateTime $date_lecture): static
-    {
-        $this->date_lecture = $date_lecture;
-
-        return $this;
+        $this->lu = true;
+        $this->dateLecture = new \DateTimeImmutable();
     }
 }

@@ -1,65 +1,46 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
-use App\Repository\UtilisateurCentreInteretRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity(repositoryClass: UtilisateurCentreInteretRepository::class)]
+#[ORM\Entity]
+#[ORM\Table(
+    name: 'utilisateur_centre_interet',
+    uniqueConstraints: [
+        new ORM\UniqueConstraint(name: 'uniq_uci', columns: ['id_utilisateur', 'id_centre_interet']),
+    ],
+    indexes: [
+        new ORM\Index(name: 'idx_uci_utilisateur', columns: ['id_utilisateur']),
+        new ORM\Index(name: 'idx_uci_centre', columns: ['id_centre_interet']),
+    ]
+)]
 class UtilisateurCentreInteret
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
-    private ?int $id = null;
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_utilisateur', referencedColumnName: 'id_utilisateur', nullable: false, onDelete: 'CASCADE')]
+    private Utilisateur $utilisateur;
 
-    #[ORM\Column]
-    private ?int $id_utilisateur = null;
+    #[ORM\Id]
+    #[ORM\ManyToOne(targetEntity: CentreInteret::class)]
+    #[ORM\JoinColumn(name: 'id_centre_interet', referencedColumnName: 'id_centre_interet', nullable: false, onDelete: 'CASCADE')]
+    private CentreInteret $centreInteret;
 
-    #[ORM\Column]
-    private ?int $id_centre_interet = null;
+    #[ORM\Column(name: 'date_ajout', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $dateAjout = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?\DateTime $date_ajout = null;
-
-    public function getId(): ?int
+    public function __construct(Utilisateur $utilisateur, CentreInteret $centreInteret)
     {
-        return $this->id;
+        $this->utilisateur = $utilisateur;
+        $this->centreInteret = $centreInteret;
+        $this->dateAjout = new \DateTimeImmutable();
     }
 
-    public function getIdUtilisateur(): ?int
-    {
-        return $this->id_utilisateur;
-    }
-
-    public function setIdUtilisateur(int $id_utilisateur): static
-    {
-        $this->id_utilisateur = $id_utilisateur;
-
-        return $this;
-    }
-
-    public function getIdCentreInteret(): ?int
-    {
-        return $this->id_centre_interet;
-    }
-
-    public function setIdCentreInteret(int $id_centre_interet): static
-    {
-        $this->id_centre_interet = $id_centre_interet;
-
-        return $this;
-    }
-
-    public function getDateAjout(): ?\DateTime
-    {
-        return $this->date_ajout;
-    }
-
-    public function setDateAjout(?\DateTime $date_ajout): static
-    {
-        $this->date_ajout = $date_ajout;
-
-        return $this;
-    }
+    public function getUtilisateur(): Utilisateur { return $this->utilisateur; }
+    public function getCentreInteret(): CentreInteret { return $this->centreInteret; }
+    public function getDateAjout(): ?\DateTimeImmutable { return $this->dateAjout; }
 }

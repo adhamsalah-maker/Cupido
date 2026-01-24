@@ -1,110 +1,64 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
-use App\Repository\ConversationRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity(repositoryClass: ConversationRepository::class)]
+#[ORM\Entity]
+#[ORM\Table(
+    name: 'conversation',
+    uniqueConstraints: [
+        new ORM\UniqueConstraint(name: 'uniq_conversation_pair', columns: ['id_utilisateur_1', 'id_utilisateur_2']),
+    ],
+    indexes: [
+        new ORM\Index(name: 'idx_conversation_users', columns: ['id_utilisateur_1', 'id_utilisateur_2']),
+    ]
+)]
 class Conversation
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
-    #[ORM\Column]
+    #[ORM\Column(name: 'id_conversation', type: Types::INTEGER)]
     private ?int $id = null;
 
-    #[ORM\Column]
-    private ?int $id_conversation = null;
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_utilisateur_1', referencedColumnName: 'id_utilisateur', nullable: false, onDelete: 'CASCADE')]
+    private Utilisateur $utilisateur1;
 
-    #[ORM\Column]
-    private ?int $id_utilisateur_1 = null;
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_utilisateur_2', referencedColumnName: 'id_utilisateur', nullable: false, onDelete: 'CASCADE')]
+    private Utilisateur $utilisateur2;
 
-    #[ORM\Column]
-    private ?int $id_utilisateur_2 = null;
+    #[ORM\Column(name: 'date_creation', type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $dateCreation;
 
-    #[ORM\Column]
-    private ?\DateTime $date_creation = null;
+    #[ORM\Column(name: 'bloquee', type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $bloquee = false;
 
-    #[ORM\Column]
-    private ?bool $bloquee = null;
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(name: 'id_bloqueur', referencedColumnName: 'id_utilisateur', nullable: true, onDelete: 'SET NULL')]
+    private ?Utilisateur $bloqueur = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?int $id_bloqueur = null;
-
-    public function getId(): ?int
+    public function __construct(Utilisateur $utilisateur1, Utilisateur $utilisateur2)
     {
-        return $this->id;
+        $this->utilisateur1 = $utilisateur1;
+        $this->utilisateur2 = $utilisateur2;
+        $this->dateCreation = new \DateTimeImmutable();
     }
 
-    public function getIdConversation(): ?int
+    public function getId(): ?int { return $this->id; }
+    public function getUtilisateur1(): Utilisateur { return $this->utilisateur1; }
+    public function getUtilisateur2(): Utilisateur { return $this->utilisateur2; }
+
+    public function isBloquee(): bool { return $this->bloquee; }
+    public function getBloqueur(): ?Utilisateur { return $this->bloqueur; }
+
+    public function bloquer(Utilisateur $bloqueur): void
     {
-        return $this->id_conversation;
-    }
-
-    public function setIdConversation(int $id_conversation): static
-    {
-        $this->id_conversation = $id_conversation;
-
-        return $this;
-    }
-
-    public function getIdUtilisateur1(): ?int
-    {
-        return $this->id_utilisateur_1;
-    }
-
-    public function setIdUtilisateur1(int $id_utilisateur_1): static
-    {
-        $this->id_utilisateur_1 = $id_utilisateur_1;
-
-        return $this;
-    }
-
-    public function getIdUtilisateur2(): ?int
-    {
-        return $this->id_utilisateur_2;
-    }
-
-    public function setIdUtilisateur2(int $id_utilisateur_2): static
-    {
-        $this->id_utilisateur_2 = $id_utilisateur_2;
-
-        return $this;
-    }
-
-    public function getDateCreation(): ?\DateTime
-    {
-        return $this->date_creation;
-    }
-
-    public function setDateCreation(\DateTime $date_creation): static
-    {
-        $this->date_creation = $date_creation;
-
-        return $this;
-    }
-
-    public function isBloquee(): ?bool
-    {
-        return $this->bloquee;
-    }
-
-    public function setBloquee(bool $bloquee): static
-    {
-        $this->bloquee = $bloquee;
-
-        return $this;
-    }
-
-    public function getIdBloqueur(): ?int
-    {
-        return $this->id_bloqueur;
-    }
-
-    public function setIdBloqueur(?int $id_bloqueur): static
-    {
-        $this->id_bloqueur = $id_bloqueur;
-
-        return $this;
+        $this->bloquee = true;
+        $this->bloqueur = $bloqueur;
     }
 }
