@@ -1,17 +1,2 @@
-[phases.setup]
-aptPkgs = ["git", "unzip"]
-
-[phases.install]
-cmds = [
-    "composer install --no-dev --optimize-autoloader"
-]
-
-[phases.build]
-cmds = [
-    "php bin/console cache:clear --env=prod",
-    "php bin/console cache:warmup --env=prod",
-    "php bin/console asset-map:compile"
-]
-
 [start]
 cmd = "php -S 0.0.0.0:$PORT -t public"
