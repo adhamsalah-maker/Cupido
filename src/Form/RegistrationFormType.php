@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Utilisateur;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -25,12 +26,21 @@ class RegistrationFormType extends AbstractType
             ->add('age', null, [
                 'label' => 'Âge',
             ])
-            ->add('genre', null, [
+            ->add('genre', ChoiceType::class, [
                 'label' => 'Genre',
-                'required' => false,
+                'required' => true,
+                'placeholder' => 'Choisir…',
+                'choices' => [
+                    'Homme' => 'HOMME',
+                    'Femme' => 'FEMME',
+                    'Non binaire' => 'NON_BINAIRE',
+                    'Autre' => 'AUTRE',
+                ],
+                'constraints' => [
+                    new NotBlank(message: 'Veuillez sélectionner un genre.'),
+                ],
             ])
             ->add('plainPassword', RepeatedType::class, [
-                // Non mappé : on ne stocke jamais le mot de passe en clair en base
                 'mapped' => false,
                 'type' => PasswordType::class,
                 'first_options'  => [
