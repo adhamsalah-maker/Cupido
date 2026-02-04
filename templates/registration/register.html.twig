@@ -1,19 +1,117 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Register{% endblock %}
+{% block title %}Inscription - Cupido{% endblock %}
 
 {% block body %}
-    <h1>Register</h1>
+    <div class="min-h-screen flex items-center justify-center bg-gray-100 px-4 py-10">
+        <div class="w-full max-w-md">
+            <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)]">
+                <h1 class="text-2xl font-bold font-mono uppercase mb-2">Inscription</h1>
+                <p class="text-sm font-mono text-gray-700 mb-6">
+                    Crée ton compte pour accéder à Cupido. Tu transmettras ensuite ton document d’identité.
+                </p>
 
-    {{ form_errors(registrationForm) }}
+                {# Flash messages (au cas où) #}
+                {{ include('_partials/_flashes.html.twig') }}
 
-    {{ form_start(registrationForm) }}
-        {{ form_row(registrationForm.email) }}
-        {{ form_row(registrationForm.plainPassword, {
-            label: 'Password'
-        }) }}
+                {{ form_start(registrationForm) }}
 
-        <button type="submit" class="btn" id="Register">Register</button>
-    {{ form_end(registrationForm) }}
+                {# Erreurs globales du formulaire #}
+                {% if registrationForm.vars.errors|length > 0 %}
+                    <div class="bg-red-50 text-red-700 border border-red-200 p-3 mb-4 text-xs font-mono font-bold">
+                        {{ form_errors(registrationForm) }}
+                    </div>
+                {% endif %}
+
+                <div class="space-y-4">
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(registrationForm.pseudo) }}
+                        </div>
+                        {{ form_widget(registrationForm.pseudo, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        <div class="text-red-700 text-xs font-mono mt-1">
+                            {{ form_errors(registrationForm.pseudo) }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(registrationForm.email) }}
+                        </div>
+                        {{ form_widget(registrationForm.email, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        <div class="text-red-700 text-xs font-mono mt-1">
+                            {{ form_errors(registrationForm.email) }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(registrationForm.age) }}
+                        </div>
+                        {{ form_widget(registrationForm.age, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        <div class="text-red-700 text-xs font-mono mt-1">
+                            {{ form_errors(registrationForm.age) }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(registrationForm.genre) }}
+                        </div>
+                        {{ form_widget(registrationForm.genre, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        <div class="text-red-700 text-xs font-mono mt-1">
+                            {{ form_errors(registrationForm.genre) }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(registrationForm.plainPassword.first) }}
+                        </div>
+                        {{ form_widget(registrationForm.plainPassword.first, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        <div class="text-red-700 text-xs font-mono mt-1">
+                            {{ form_errors(registrationForm.plainPassword.first) }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(registrationForm.plainPassword.second) }}
+                        </div>
+                        {{ form_widget(registrationForm.plainPassword.second, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        <div class="text-red-700 text-xs font-mono mt-1">
+                            {{ form_errors(registrationForm.plainPassword.second) }}
+                        </div>
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    id="Register"
+                    class="mt-6 w-full bg-black text-white font-mono font-bold py-3 uppercase hover:bg-gray-800 transition"
+                >
+                    Créer mon compte
+                </button>
+
+                {{ form_end(registrationForm) }}
+
+                <div class="mt-4 text-xs font-mono text-gray-700">
+                    Déjà un compte ?
+                    <a href="{{ path('app_sign_in') }}" class="underline font-bold">Se connecter</a>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}
-
