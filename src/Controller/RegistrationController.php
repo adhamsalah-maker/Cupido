@@ -2,13 +2,11 @@
 
 namespace App\Controller;
 
+use App\Entity\ParametresUtilisateur;
 use App\Entity\Utilisateur;
 use App\Form\RegistrationFormType;
-use App\Security\AppAuthenticator;
-use App\Entity\ParametresUtilisateur;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -17,8 +15,11 @@ use Symfony\Component\Routing\Attribute\Route;
 class RegistrationController extends AbstractController
 {
     #[Route('/register', name: 'app_register')]
-    public function register(Request $request, UserPasswordHasherInterface $userPasswordHasher, Security $security, EntityManagerInterface $entityManager): Response
-    {
+    public function register(
+        Request $request,
+        UserPasswordHasherInterface $userPasswordHasher,
+        EntityManagerInterface $entityManager
+    ): Response {
         $user = new Utilisateur();
         $form = $this->createForm(RegistrationFormType::class, $user);
         $form->handleRequest($request);
@@ -27,27 +28,29 @@ class RegistrationController extends AbstractController
             /** @var string $plainPassword */
             $plainPassword = $form->get('plainPassword')->getData();
 
-            // encode the plain password
+            // Encode le mot de passe (jamais stocké en clair)
             $user->setMotDePasse($userPasswordHasher->hashPassword($user, $plainPassword));
 
-            // Sécurise les valeurs côté serveur
+            // Sécurise les valeurs côté serveur (ne pas faire confiance au client)
             $user->setRoleMetier(Utilisateur::ROLE_UTILISATEUR);
-            $user->setStatutCompte(Utilisateur::STATUT_BROUILLON);
 
-            // Créer la ligne de paramètres (1–1)
+            // On crée le compte, mais l'inscription n'est pas complète sans document d'identité
+            $user->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_DOC);
+
+            // Créer la ligne de paramètres (relation 1–1)
             $parametres = new ParametresUtilisateur($user);
             $user->setParametres($parametres);
 
             // Persister les deux entités
             $entityManager->persist($user);
             $entityManager->persist($parametres);
-
-            // Sauvegarder en base de données
             $entityManager->flush();
 
-            // do anything else you need here, like send an email
+            // On stocke l'id en session pour enchainer avec l'étape "document d'identité"
+            $request->getSession()->set('registration_user_id', $user->getId());
 
-            return $security->login($user, AppAuthenticator::class, 'main');
+            // IMPORTANT : on ne connecte pas automatiquement l'utilisateur tant que le compte n'est pas validé
+            return $this->redirectToRoute('app_register_identity');
         }
 
         return $this->render('registration/register.html.twig', [
