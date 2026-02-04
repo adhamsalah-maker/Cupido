@@ -33,7 +33,7 @@ class RegistrationFormType extends AbstractType
                 'choices' => [
                     'Homme' => 'HOMME',
                     'Femme' => 'FEMME',
-                    'Non binaire' => 'NON_BINAIRE',
+                    'Non binaire' => 'NONBINAIRE',
                     'Autre' => 'AUTRE',
                 ],
                 'constraints' => [
