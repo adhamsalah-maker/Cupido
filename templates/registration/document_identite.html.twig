@@ -1,0 +1,69 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Document d'identité - Cupido{% endblock %}
+
+{% block body %}
+    <div class="min-h-screen flex items-center justify-center bg-gray-100 px-4 py-10">
+        <div class="w-full max-w-md">
+            <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)]">
+                <h1 class="text-2xl font-bold font-mono uppercase mb-2">Document d'identité</h1>
+
+                <p class="text-sm font-mono text-gray-700 mb-6">
+                    Pour finaliser ton inscription, transmets un document d’identité avec photo.
+                    Ton compte sera activé après validation par un modérateur.
+                </p>
+
+                {# Flash messages (on limite aux types utiles ici) #}
+                {{ include('_partials/_flashes.html.twig', { types: ['error', 'success'] }) }}
+
+                {{ form_start(form, { attr: { enctype: 'multipart/form-data' } }) }}
+
+                {# Erreurs globales du formulaire #}
+                {% if form.vars.errors|length > 0 %}
+                    <div class="bg-red-50 text-red-700 border border-red-200 p-3 mb-4 text-xs font-mono font-bold">
+                        {{ form_errors(form) }}
+                    </div>
+                {% endif %}
+
+                <div class="space-y-4">
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(form.typeDocument) }}
+                        </div>
+                        {{ form_widget(form.typeDocument, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        <div class="text-red-700 text-xs font-mono mt-1">
+                            {{ form_errors(form.typeDocument) }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(form.fichier) }}
+                        </div>
+                        {{ form_widget(form.fichier, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        <div class="text-red-700 text-xs font-mono mt-1">
+                            {{ form_errors(form.fichier) }}
+                        </div>
+
+                        <p class="text-xs font-mono mt-2 text-gray-600">
+                            Formats acceptés : JPG, PNG, PDF — Taille max : 5 Mo.
+                        </p>
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    class="mt-6 w-full bg-black text-white font-mono font-bold py-3 uppercase hover:bg-gray-800 transition"
+                >
+                    Transmettre le document
+                </button>
+
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+{% endblock %}
