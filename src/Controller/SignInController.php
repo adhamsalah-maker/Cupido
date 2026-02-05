@@ -37,7 +37,9 @@ final class SignInController extends AbstractController {
      *
      * @Route("/logout", name="app_logout")
      */
-    public function logout(): void {
-        // TODO: logout route
+    #[Route('/logout', name: 'app_logout')]
+    public function logout(): void
+    {
+        throw new \LogicException('Cette méthode peut rester vide : Symfony intercepte le logout.');
     }
 }
