@@ -1,0 +1,102 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paramètres de notifications{% endblock %}
+
+{% block body %}
+    <div class="min-h-screen flex items-center justify-center bg-gray-100 px-4 py-10">
+        <div class="w-full max-w-md">
+            <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)]">
+                <h1 class="text-2xl font-bold font-mono uppercase mb-2">Paramètres de notifications</h1>
+                <p class="text-sm font-mono text-gray-700 mb-6">
+                    Choisis les types de notifications à recevoir et si tu veux être notifié par email.
+                </p>
+
+                {# Flash messages (même partial que le reste du projet) #}
+                {{ include('_partials/_flashes.html.twig') }}
+
+                {{ form_start(form) }}
+
+                <div class="space-y-4">
+                    {# NOTIF MESSAGES #}
+                    <label class="flex items-start gap-3 border-2 border-black p-3 font-mono">
+                        {{ form_widget(form.notifMessages, { attr: { class: 'mt-1' } }) }}
+                        <div>
+                            <div class="text-sm font-bold uppercase">
+                                {{ form_label(form.notifMessages) }}
+                            </div>
+                            <div class="text-xs text-gray-700">
+                                Recevoir une notification quand tu reçois un nouveau message.
+                            </div>
+                            <div class="text-red-700 text-xs font-mono mt-1">
+                                {{ form_errors(form.notifMessages) }}
+                            </div>
+                        </div>
+                    </label>
+
+                    {# NOTIF MATCHS #}
+                    <label class="flex items-start gap-3 border-2 border-black p-3 font-mono">
+                        {{ form_widget(form.notifMatchs, { attr: { class: 'mt-1' } }) }}
+                        <div>
+                            <div class="text-sm font-bold uppercase">
+                                {{ form_label(form.notifMatchs) }}
+                            </div>
+                            <div class="text-xs text-gray-700">
+                                Recevoir une notification quand tu obtiens un nouveau match.
+                            </div>
+                            <div class="text-red-700 text-xs font-mono mt-1">
+                                {{ form_errors(form.notifMatchs) }}
+                            </div>
+                        </div>
+                    </label>
+
+                    {# NOTIF PROFILS RECOMMANDÉS #}
+                    <label class="flex items-start gap-3 border-2 border-black p-3 font-mono">
+                        {{ form_widget(form.notifProfilsRecommandes, { attr: { class: 'mt-1' } }) }}
+                        <div>
+                            <div class="text-sm font-bold uppercase">
+                                {{ form_label(form.notifProfilsRecommandes) }}
+                            </div>
+                            <div class="text-xs text-gray-700">
+                                Recevoir une notification quand de nouveaux profils te sont recommandés.
+                            </div>
+                            <div class="text-red-700 text-xs font-mono mt-1">
+                                {{ form_errors(form.notifProfilsRecommandes) }}
+                            </div>
+                        </div>
+                    </label>
+
+                    <div class="border-t-2 border-black pt-4"></div>
+
+                    {# NOTIF EMAIL (global) #}
+                    <label class="flex items-start gap-3 border-2 border-black p-3 font-mono bg-gray-50">
+                        {{ form_widget(form.notifEmail, { attr: { class: 'mt-1' } }) }}
+                        <div>
+                            <div class="text-sm font-bold uppercase">
+                                {{ form_label(form.notifEmail) }}
+                            </div>
+                            <div class="text-xs text-gray-700">
+                                Si activé, certaines notifications pourront aussi être envoyées par email.
+                            </div>
+                            <div class="text-red-700 text-xs font-mono mt-1">
+                                {{ form_errors(form.notifEmail) }}
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
+                <button
+                    type="submit"
+                    class="mt-6 w-full bg-black text-white font-mono font-bold py-3 uppercase hover:bg-gray-800 transition"
+                >
+                    Enregistrer
+                </button>
+
+                {{ form_end(form) }}
+
+                <div class="mt-4 text-xs font-mono text-gray-700">
+                    <a href="{{ path('app_home_page') }}" class="underline font-bold">Retour</a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
