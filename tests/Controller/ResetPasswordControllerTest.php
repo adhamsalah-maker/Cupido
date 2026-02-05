@@ -9,7 +9,7 @@ final class ResetPasswordControllerTest extends WebTestCase
     public function testIndex(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/reset/password');
+        $client->request('GET', '/reset-password/');
 
         self::assertResponseIsSuccessful();
     }
