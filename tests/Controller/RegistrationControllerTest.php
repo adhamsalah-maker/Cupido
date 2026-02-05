@@ -36,14 +36,23 @@ class AuthentificationTest extends WebTestCase {
                 ]);
 
         $client->submit($form);
-
+        //Vérification de redirection
         $this->assertResponseRedirects('/home');
 
+        // Récupération de l'utilisateur depuis le repository
         $user = static::getContainer()
         ->get(UtilisateurRepository::class)
         ->findOneBy(['email' => 'test@example.com']);
 
-        $this->assertNotNull($user);
-        $this->assertEquals('MonPseudoTest', $user->getPseudo());
+
+        // --- SECTION DES VERIFICATIONS ---
+
+        $this->assertNotNull($user, "L'utilisateur n'a pas été trouvé en base de donnée.");
+        $this->assertEquals('MonPseudoTest', $user->getPseudo(), "Le pseudo ne correspond pas.");
+        $this->assertEquals('test@example.com', $user->getEmail(), "L'adresse email ne correspond pas.");
+        $this->assertEquals(22, $user->getAge(), "L'âge enregistré est incorrect.");
+        $this->assertEquals('HOMME', $user->getGenre(), "Le genre enregistré est incorrect.");
+        $this->assertNotEmpty($user->getPassword(), "Le mot de passe n'a pas été enregistré.");
+        $this->assertNotEquals('password123', $user->getPassword(), "Le mot de passe ne doit pas être stocké en clair.");
     }
 }
