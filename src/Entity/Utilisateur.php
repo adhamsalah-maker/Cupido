@@ -26,7 +26,6 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public const ROLE_UTILISATEUR = 'UTILISATEUR';
     public const ROLE_MODERATEUR  = 'MODERATEUR';
 
-    public const STATUT_BROUILLON            = 'BROUILLON';
     public const STATUT_EN_ATTENTE_DOC       = 'EN_ATTENTE_DOC';
     public const STATUT_EN_ATTENTE_VALIDATION= 'EN_ATTENTE_VALIDATION';
     public const STATUT_ACTIF                = 'ACTIF';
@@ -92,14 +91,13 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(name: 'statut_compte', length: 30)]
     #[Assert\Choice(choices: [
-        self::STATUT_BROUILLON,
         self::STATUT_EN_ATTENTE_DOC,
         self::STATUT_EN_ATTENTE_VALIDATION,
         self::STATUT_ACTIF,
         self::STATUT_BLOQUE,
         self::STATUT_SUPPRIME,
     ])]
-    private string $statutCompte = self::STATUT_BROUILLON;
+    private string $statutCompte = self::STATUT_EN_ATTENTE_DOC;
 
     #[ORM\OneToOne(mappedBy: 'utilisateur', targetEntity: ParametresUtilisateur::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
     private ?ParametresUtilisateur $parametres = null;
