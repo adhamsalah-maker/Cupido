@@ -19,13 +19,21 @@ class AuthentificationTest extends WebTestCase {
 
         $crawler = $client->request('GET', '/register');
 
-        $form = $crawler->selectButton('Register')->form([
+        /*$form = $crawler->selectButton('Register')->form([
             'registration_form[email]' => 'test@example.com',
             'registration_form[plainPassword]' => 'password123',
             'registration_form[pseudo]' => 'pseudo',
             'registration_form[age]' => 18,
             'registration_form[genre]' => 'Male',
-        ]);
+        ]);*/
+        $form = $crawler->selectButton('Register')->form([
+                    'registration_form[pseudo]' => 'MonPseudoTest',
+                    'registration_form[email]' => 'test@example.com',
+                    'registration_form[age]' => 22,
+                    'registration_form[genre]' => 'HOMME', // Valeur technique du choix
+                    'registration_form[plainPassword][first]' => 'password123', // Premier champ du RepeatedType
+                    'registration_form[plainPassword][second]' => 'password123', // Second champ du RepeatedType
+                ]);
 
         $client->submit($form);
 
@@ -36,5 +44,6 @@ class AuthentificationTest extends WebTestCase {
         ->findOneBy(['email' => 'test@example.com']);
 
         $this->assertNotNull($user);
+        $this->assertEquals('MonPseudoTest', $user->getPseudo());
     }
 }
