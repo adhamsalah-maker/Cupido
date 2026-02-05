@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Succès - Cupido{% endblock %}
+
+{% block body %}
+    <div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+        <div class="w-full max-w-md">
+            <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)] text-center">
+                <div class="flex justify-center mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-600">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+
+                <h2 class="text-2xl font-bold font-mono mb-4 uppercase">Mot de passe modifié !</h2>
+
+                <p class="text-sm font-mono text-gray-600 mb-6">
+                    Votre mot de passe a été modifié avec succès.
+                </p>
+
+                <a
+                    href="{{ path('app_sign_in') }}"
+                    class="inline-block w-full bg-black text-white font-bold font-mono py-3 px-6 uppercase hover:bg-gray-800 transition-colors border-2 border-black text-center"
+                >
+                    RETOUR À LA CONNEXION
+                </a>
+            </div>
+        </div>
+    </div>
+{% endblock %}

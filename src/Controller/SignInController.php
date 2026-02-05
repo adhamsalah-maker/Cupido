@@ -8,12 +8,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 final class SignInController extends AbstractController {
-    #[Route('/signin', name: 'app_sign_in')]
     /**
      * Display login form
-     *
-     * @Route("/login", name="app_signin")
      */
+    #[Route('/signin', name: 'app_sign_in')]
     public function index(AuthenticationUtils $authenticationUtils): Response {
 
         // If user is already authenticated, redirect to dashboard
@@ -34,9 +32,8 @@ final class SignInController extends AbstractController {
 
     /**
      * Logout route
-     *
-     * @Route("/logout", name="app_logout")
      */
+    #[Route('/logout', name: 'app_logout')]
     public function logout(): void {
         // TODO: logout route
     }

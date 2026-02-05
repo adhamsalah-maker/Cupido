@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Vérification OTP - Cupido{% endblock %}
+
+{% block body %}
+    <div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+        <div class="w-full max-w-md">
+            <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)]">
+                <h2 class="text-2xl font-bold font-mono mb-6 uppercase">Vérification OTP</h2>
+
+                {% for message in app.flashes('error') %}
+                    <div class="bg-red-50 text-red-600 p-3 text-xs font-mono font-bold border border-red-200 mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+
+                {% for message in app.flashes('success') %}
+                    <div class="bg-blue-50 text-blue-800 p-3 text-xs font-mono border border-blue-200 mb-4">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+
+                <p class="text-sm font-mono text-gray-600 mb-4">
+                    Entrez le code de vérification à 6 chiffres que nous avons envoyé à votre adresse email.
+                </p>
+
+                <form method="post" class="space-y-4">
+                    <div>
+                        <label for="otp" class="block text-xs font-bold uppercase text-gray-600 mb-2">
+                            Code de Vérification (6 chiffres)
+                        </label>
+                        <input
+                            type="text"
+                            name="otp"
+                            id="otp"
+                            class="w-full border-2 border-gray-300 p-3 font-mono text-lg text-center tracking-widest focus:border-black focus:outline-none"
+                            placeholder="123456"
+                            maxlength="6"
+                            pattern="\d{6}"
+                            required
+                            autofocus
+                        >
+                    </div>
+
+                    <div class="flex gap-2">
+                        <a
+                            href="{{ path('app_reset_password_index') }}"
+                            class="flex-1 bg-white text-black font-bold font-mono py-3 px-6 uppercase border-2 border-black hover:bg-gray-100 transition-colors text-center"
+                        >
+                            RETOUR
+                        </a>
+                        <button
+                            type="submit"
+                            class="flex-1 bg-black text-white font-bold font-mono py-3 px-6 uppercase hover:bg-gray-800 transition-colors border-2 border-black"
+                        >
+                            VÉRIFIER
+                        </button>
+                    </div>
+                </form>
+
+                <div class="mt-4 text-center">
+                    <a
+                        href="{{ path('app_reset_password_resend') }}"
+                        class="text-xs text-gray-500 hover:underline flex items-center justify-center gap-1"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 2v6h-6"/>
+                            <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
+                            <path d="M3 22v-6h6"/>
+                            <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+                        </svg>
+                        Renvoyer le code
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
