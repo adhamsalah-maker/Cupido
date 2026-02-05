@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Supprimer mon compte - Cupido{% endblock %}
+
+{% block body %}
+    <div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+        <div class="w-full max-w-md">
+            <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)]">
+                <h2 class="text-2xl font-bold font-mono mb-4 uppercase">Supprimer mon compte</h2>
+
+                {% for message in app.flashes('error') %}
+                    <div class="bg-red-50 text-red-600 p-3 text-xs font-mono font-bold border border-red-200 mb-4">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+
+                <p class="text-sm font-mono mb-6">
+                    Cette action est <strong>irréversible</strong>.
+                    Votre compte sera marqué comme supprimé et vos données personnelles seront anonymisées.
+                </p>
+
+                <form method="post" action="{{ path('app_account_delete') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('account_delete') }}">
+
+                    <button type="submit"
+                            class="w-full bg-black text-white font-mono font-bold py-3 uppercase hover:bg-gray-800 transition-all">
+                        Confirmer la suppression
+                    </button>
+                </form>
+
+                <a href="{{ path('app_home_page') }}" class="block mt-4 text-xs font-mono underline font-bold">
+                    Annuler
+                </a>
+            </div>
+        </div>
+    </div>
+{% endblock %}
