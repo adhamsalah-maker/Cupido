@@ -54,4 +54,72 @@ class Notification
         $this->canal = $canal;
         $this->dateCreation = new \DateTimeImmutable();
     }
+
+    // --- Getters / Setters ---
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getUtilisateur(): Utilisateur
+    {
+        return $this->utilisateur;
+    }
+
+    public function setUtilisateur(Utilisateur $utilisateur): self
+    {
+        $this->utilisateur = $utilisateur;
+        return $this;
+    }
+
+    public function getTypeNotification(): string
+    {
+        return $this->typeNotification;
+    }
+
+    public function setTypeNotification(string $typeNotification): self
+    {
+        $this->typeNotification = $typeNotification;
+        return $this;
+    }
+
+    public function getContenu(): string
+    {
+        return $this->contenu;
+    }
+
+    public function setContenu(string $contenu): self
+    {
+        $this->contenu = $contenu;
+        return $this;
+    }
+
+    public function getDateCreation(): \DateTimeImmutable
+    {
+        return $this->dateCreation;
+    }
+
+    public function isLu(): bool
+    {
+        return $this->lu;
+    }
+
+    public function setLu(bool $lu): self
+    {
+        $this->lu = $lu;
+        return $this;
+    }
+
+    public function getCanal(): ?string
+    {
+        return $this->canal;
+    }
+
+    public function setCanal(?string $canal): self
+    {
+        $this->canal = $canal;
+        return $this;
+    }
+
 }
