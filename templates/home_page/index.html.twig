@@ -7,24 +7,35 @@
         <header class="w-full py-6 px-8 border-b-2 border-gray-100 flex justify-between items-center bg-white sticky top-0 z-50">
             <div class="text-2xl font-bold tracking-tighter text-red-600 uppercase">CUPIDO</div>
             {% if app.user %}
-                <div class="flex gap-4 items-center">
+                <div class="flex gap-3 items-center">
                     <div class="text-xs font-bold uppercase px-4 py-2">
                         Bonjour {{ app.user.pseudo }}
                     </div>
+
+                    <a href="{{ path('app_notifications') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Notifications
+                    </a>
+
+                    <a href="{{ path('settings_notifications') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Paramètres
+                    </a>
+
                     <a href="{{ path('app_logout') }}"
                        class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
-                        SE DÉCONNECTER
+                        Se déconnecter
                     </a>
                 </div>
             {% else %}
                 <div class="flex gap-4">
                     <a href="{{ path('app_sign_in') }}"
                        class="text-xs font-bold uppercase border-none hover:bg-transparent px-4 py-2 transition-colors">
-                        SE CONNECTER
+                        Se connecter
                     </a>
                     <a href="{{ path('app_register') }}"
                        class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
-                        S'INSCRIRE
+                        S'inscrire
                     </a>
                 </div>
             {% endif %}
