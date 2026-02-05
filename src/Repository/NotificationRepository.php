@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Notification;
+use App\Entity\Utilisateur;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -40,4 +41,29 @@ class NotificationRepository extends ServiceEntityRepository
     //            ->getOneOrNullResult()
     //        ;
     //    }
+
+    /**
+     * @return Notification[]
+     */
+    public function findByUser(Utilisateur $user): array
+    {
+        return $this->createQueryBuilder('n')
+            ->andWhere('n.utilisateur = :u')
+            ->setParameter('u', $user)
+            ->orderBy('n.dateCreation', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countUnreadByUser(Utilisateur $user): int
+    {
+        return (int) $this->createQueryBuilder('n')
+            ->select('COUNT(n.id)')
+            ->andWhere('n.utilisateur = :u')
+            ->andWhere('n.lu = false')
+            ->setParameter('u', $user)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
 }
