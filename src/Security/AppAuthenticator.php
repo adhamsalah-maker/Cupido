@@ -14,14 +14,15 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordC
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
+use App\Entity\Utilisateur;
 
 class AppAuthenticator extends AbstractLoginFormAuthenticator
 {
     use TargetPathTrait;
 
-    public const LOGIN_ROUTE = 'app_sign_in';
+    public const string LOGIN_ROUTE = 'app_sign_in';
 
-    public function __construct(private UrlGeneratorInterface $urlGenerator)
+    public function __construct(private readonly UrlGeneratorInterface $urlGenerator)
     {
     }
 
@@ -41,12 +42,19 @@ class AppAuthenticator extends AbstractLoginFormAuthenticator
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
+        $user = $token->getUser();
+
+        // Si le compte est en attente de documents, on redirige vers la page d’upload
+        if ($user instanceof Utilisateur && $user->getStatutCompte() === Utilisateur::STATUT_EN_ATTENTE_DOC) {
+            return new RedirectResponse($this->urlGenerator->generate('app_register_identity'));
+        }
+
         // Si l'utilisateur essayait d'accéder à une page protégée, on le renvoie là-bas
         if ($targetPath = $this->getTargetPath($request->getSession(), $firewallName)) {
             return new RedirectResponse($targetPath);
         }
 
-        // Sinon, on envoie vers la page d'accueil "connectée"
+        // Sinon, on envoie vers la page d'accueil "connectée".
         return new RedirectResponse($this->urlGenerator->generate('app_home_page'));
     }
 
