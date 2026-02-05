@@ -7,9 +7,9 @@ use App\Entity\Utilisateur;
 use App\Form\DocumentIdentiteUploadType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
@@ -22,16 +22,27 @@ class DocumentIdentiteController extends AbstractController
         SluggerInterface $slugger,
         string $identityDocumentsDir
     ): Response {
-        $userId = $request->getSession()->get('registration_user_id');
-        if (!$userId) {
-            return $this->redirectToRoute('app_register');
+        $user = $this->getUser();
+
+        if ($user instanceof Utilisateur) {
+            $utilisateur = $user;
+        } else {
+            $userId = $request->getSession()->get('registration_user_id');
+            if (!$userId) {
+                return $this->redirectToRoute('app_register');
+            }
+
+            $utilisateur = $entityManager->getRepository(Utilisateur::class)->find($userId);
+            if (!$utilisateur) {
+                $request->getSession()->remove('registration_user_id');
+                return $this->redirectToRoute('app_register');
+            }
         }
 
-        /** @var Utilisateur|null $user */
-        $user = $entityManager->getRepository(Utilisateur::class)->find($userId);
-        if (!$user) {
-            $request->getSession()->remove('registration_user_id');
-            return $this->redirectToRoute('app_register');
+        // On n'autorise l'upload que si le compte attend un document
+        if ($utilisateur->getStatutCompte() !== Utilisateur::STATUT_EN_ATTENTE_DOC) {
+            $this->addFlash('error', 'Votre compte ne nécessite pas de document pour le moment.');
+            return $this->redirectToRoute('app_home_page');
         }
 
         $form = $this->createForm(DocumentIdentiteUploadType::class);
@@ -46,8 +57,8 @@ class DocumentIdentiteController extends AbstractController
                 $safeFilename = $slugger->slug($originalFilename);
                 $newFilename = $safeFilename.'-'.uniqid('', true).'.'.$uploadedFile->guessExtension();
 
+                // Dossier privé (hors /public)
                 if (!is_dir($identityDocumentsDir)) {
-                    // Dossier privé (hors /public)
                     @mkdir($identityDocumentsDir, 0775, true);
                 }
 
@@ -58,16 +69,22 @@ class DocumentIdentiteController extends AbstractController
                     return $this->redirectToRoute('app_register_identity');
                 }
 
-                $document = new DocumentIdentite($user, $typeDocument, $newFilename);
+                // Sauvegarde de l'entité + passage du statut à en attente de validation
+                $document = new DocumentIdentite($utilisateur, $typeDocument, $newFilename);
                 $entityManager->persist($document);
 
-                $user->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_VALIDATION);
+                $utilisateur->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_VALIDATION);
 
                 $entityManager->flush();
 
                 $request->getSession()->remove('registration_user_id');
 
                 $this->addFlash('success', 'Document transmis. Un modérateur va vérifier votre inscription.');
+
+                // Si l'utilisateur est connecté, il doit être déconnecté, car il passe en attente validation.
+                if ($this->getUser() instanceof Utilisateur) {
+                    return $this->redirectToRoute('app_logout');
+                }
 
                 return $this->redirectToRoute('app_sign_in');
             }
