@@ -31,22 +31,36 @@
                                                 </span>
                                             {% endif %}
                                         </div>
+
                                         <div class="text-sm mt-1">
                                             {{ n.contenu }}
                                         </div>
+
                                         <div class="text-[11px] text-gray-600 mt-2">
                                             {{ n.dateCreation|date('d/m/Y H:i') }}
                                         </div>
                                     </div>
 
-                                    {% if not n.lu %}
-                                        <form method="post" action="{{ path('app_notifications_mark_read', {id: n.id}) }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('notif_read_' ~ n.id) }}">
-                                            <button class="text-xs underline font-bold hover:text-gray-700">
-                                                Marquer lue
+                                    {# Actions (Marquer lue + Supprimer) #}
+                                    <div class="flex flex-col items-end gap-2">
+                                        {% if not n.lu %}
+                                            <form method="post" action="{{ path('app_notifications_mark_read', {id: n.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('notif_read_' ~ n.id) }}">
+                                                <button class="text-xs underline font-bold hover:text-gray-700">
+                                                    Marquer lue
+                                                </button>
+                                            </form>
+                                        {% endif %}
+
+                                        <form method="post"
+                                              action="{{ path('app_notifications_delete', {id: n.id}) }}"
+                                              onsubmit="return confirm('Supprimer cette notification ?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('notif_delete_' ~ n.id) }}">
+                                            <button class="text-xs underline font-bold text-red-600 hover:text-red-800">
+                                                Supprimer
                                             </button>
                                         </form>
-                                    {% endif %}
+                                    </div>
                                 </div>
                             </div>
                         {% endfor %}

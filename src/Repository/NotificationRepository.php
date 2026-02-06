@@ -49,6 +49,7 @@ class NotificationRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('n')
             ->andWhere('n.utilisateur = :u')
+            ->andWhere('n.deletedAt IS NULL')
             ->setParameter('u', $user)
             ->orderBy('n.dateCreation', 'DESC')
             ->getQuery()
@@ -59,6 +60,7 @@ class NotificationRepository extends ServiceEntityRepository
     {
         return (int) $this->createQueryBuilder('n')
             ->select('COUNT(n.id)')
+            ->andWhere('n.deletedAt IS NULL')
             ->andWhere('n.utilisateur = :u')
             ->andWhere('n.lu = false')
             ->setParameter('u', $user)

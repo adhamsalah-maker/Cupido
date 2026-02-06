@@ -46,6 +46,10 @@ class Notification
     #[Assert\Length(max: 20)]
     private ?string $canal = null;
 
+    #[ORM\Column(name: 'deleted_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $deletedAt = null;
+
+
     public function __construct(Utilisateur $utilisateur, string $typeNotification, string $contenu, ?string $canal = null)
     {
         $this->utilisateur = $utilisateur;
@@ -121,5 +125,22 @@ class Notification
         $this->canal = $canal;
         return $this;
     }
+
+    public function getDeletedAt(): ?\DateTimeImmutable
+    {
+        return $this->deletedAt;
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->deletedAt !== null;
+    }
+
+    public function delete(): self
+    {
+        $this->deletedAt = new \DateTimeImmutable();
+        return $this;
+    }
+
 
 }

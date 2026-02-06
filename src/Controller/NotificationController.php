@@ -51,4 +51,25 @@ class NotificationController extends AbstractController
 
         return $this->redirectToRoute('app_notifications');
     }
+
+    #[Route('/notifications/{id}/delete', name: 'app_notifications_delete', methods: ['POST'])]
+    public function delete(Notification $notification, Request $request, EntityManagerInterface $em): Response
+    {
+        /** @var \App\Entity\Utilisateur $user */
+        $user = $this->getUser();
+
+        if ($notification->getUtilisateur()->getId() !== $user->getId()) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if (!$this->isCsrfTokenValid('notif_delete_' . $notification->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $notification->delete();
+        $em->flush();
+
+        return $this->redirectToRoute('app_notifications');
+    }
+
 }
