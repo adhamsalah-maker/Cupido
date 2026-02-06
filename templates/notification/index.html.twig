@@ -5,7 +5,7 @@
 {% block body %}
     <div class="min-h-screen flex items-center justify-center bg-gray-100 px-4 py-10">
         <div class="w-full max-w-md">
-            <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)]">
+            <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)] flex flex-col max-h-[80vh]">
                 <div class="flex items-center justify-between mb-4">
                     <h1 class="text-2xl font-bold font-mono uppercase">Notifications</h1>
                     <span class="text-xs font-mono border-2 border-black px-2 py-1">
@@ -18,11 +18,10 @@
                         Aucune notification pour le moment.
                     </div>
                 {% else %}
-                    <div class="space-y-3">
+                    <div class="flex-1 overflow-y-auto pr-2 space-y-3">
                         {% for n in notifications %}
-                            <div class="border-2 border-black p-3 font-mono
-                                {{ n.lu ? 'bg-white' : 'bg-yellow-50 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.15)]' }}">
-                            <div class="flex items-start justify-between gap-4">
+                            <div class="border-2 border-black p-3 font-mono {{ n.lu ? 'bg-white' : 'bg-yellow-50 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.15)]' }}">
+                                <div class="flex items-start justify-between gap-4">
                                     <div>
                                         <div class="text-xs font-bold uppercase">
                                             {{ n.typeNotification }}
