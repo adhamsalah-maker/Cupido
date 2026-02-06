@@ -9,13 +9,17 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Email;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/reset-password')]
 final class ResetPasswordController extends AbstractController {
     private const OTP_EXPIRY_SECONDS = 900; // 15 minutes
+
+    public function __construct(
+        private readonly string $fromEmail, // from services.yaml
+    ) {}
 
     /**
      * Display password reset request form
@@ -196,19 +200,20 @@ final class ResetPasswordController extends AbstractController {
      */
     private function sendOtpEmail(MailerInterface $mailer, string $email, int $otpCode): bool {
         try {
-            $emailMessage = (new Email())
-                ->from('cupido.noreply@gmail.com')
+            $emailMessage = (new TemplatedEmail())
+                ->from($this->fromEmail)
                 ->to($email)
                 ->subject('Code OTP - Cupido')
-                ->html(sprintf(
-                    '<p>Votre code OTP est: <strong>%s</strong></p>
-                    <p>Ce code expire dans 15 minutes.</p>',
-                    $otpCode
-                ));
+                ->htmlTemplate('emails/reset_password_otp.html.twig')
+                ->context([
+                    'otpCode' => $otpCode,
+                ]);
 
             $mailer->send($emailMessage);
+            
             return true;
         } catch (\Exception $e) {
+            error_log(sprintf('[OTP] Failed to send email to %s: %s', $email, $e->getMessage()));
             return false;
         }
     }

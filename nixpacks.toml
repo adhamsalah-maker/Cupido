@@ -1,9 +1,13 @@
+[variables]
+APP_ENV = "prod"
+APP_DEBUG = "0"
+
 [start]
-cmd = "php -S 0.0.0.0:$PORT -t public"
+cmd = "APP_ENV=prod APP_DEBUG=0 php -S 0.0.0.0:$PORT -t public"
 
 [phases.build]
 cmds = [
-    "php bin/console cache:clear --env=prod",
-    "php bin/console cache:warmup --env=prod",
+    "php bin/console cache:clear --env=prod --no-debug",
+    "php bin/console cache:warmup --env=prod --no-debug",
     "php bin/console asset-map:compile"
 ]
