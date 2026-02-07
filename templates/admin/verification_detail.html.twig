@@ -1,0 +1,116 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Vérification - {{ document.utilisateur.pseudo }} - Admin - Cupido{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-4">
+    <a href="{{ path('app_admin_verification') }}"
+       class="inline-flex items-center gap-2 text-sm font-mono text-gray-600 hover:text-black hover:underline mb-4">
+        {% include 'admin/_icons.html.twig' with {'icon': 'chevron-left', 'size': 16} %}
+        Retour à la liste
+    </a>
+
+    <div class="bg-white border-2 border-gray-300 p-6 grid grid-cols-2 gap-8">
+        {# Document Preview #}
+        <div>
+            <h3 class="text-lg font-bold mb-4 uppercase">Aperçu du Document</h3>
+            {% if document.photoDocument %}
+                {% set fileExtension = document.photoDocument|split('.')|last|lower %}
+                {% set isPdf = fileExtension == 'pdf' %}
+
+                {% if isPdf %}
+                    {# PDF Preview #}
+                    <div class="bg-gray-100 border-2 border-gray-300 aspect-[3/2] overflow-hidden">
+                        <iframe src="{{ path('app_admin_document_file', {id: document.id}) }}" class="w-full h-full" title="Document PDF"></iframe>
+                    </div>
+                {% else %}
+                    {# Image Preview #}
+                    <div class="bg-gray-100 border-2 border-gray-300 aspect-[3/2] flex items-center justify-center overflow-hidden">
+                        <img src="{{ path('app_admin_document_file', {id: document.id}) }}" alt="Document d'identité" class="max-w-full max-h-full object-contain">
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="bg-gray-100 border-2 border-gray-300 aspect-[3/2] flex items-center justify-center">
+                    <span class="text-gray-400 text-sm font-mono">AUCUN DOCUMENT</span>
+                </div>
+            {% endif %}
+
+            <div class="mt-4 text-sm space-y-2">
+                <div class="flex justify-between">
+                    <span class="text-gray-600 font-bold">Type:</span>
+                    <span class="font-mono">{{ document.typeDocument }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600 font-bold">Soumis:</span>
+                    <span class="font-mono">{{ document.dateDepot|date('d/m/Y à H:i') }}</span>
+                </div>
+                {% if document.photoDocument %}
+                    <div class="flex justify-between">
+                        <span class="text-gray-600 font-bold">Format:</span>
+                        <span class="font-mono uppercase">{{ fileExtension }}</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {# User Data & Actions #}
+        <div class="space-y-6">
+            <h3 class="text-lg font-bold mb-4 uppercase">Informations Utilisateur</h3>
+
+            {% set user = document.utilisateur %}
+            <div class="space-y-3 text-sm border-b border-gray-200 pb-4">
+                <div class="flex justify-between">
+                    <span class="text-gray-600 font-bold">Pseudo:</span>
+                    <span class="font-mono">{{ user.pseudo }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600 font-bold">Email:</span>
+                    <span class="font-mono">{{ user.email }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600 font-bold">Âge:</span>
+                    <span class="font-mono">{{ user.age }} ans</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600 font-bold">Statut compte:</span>
+                    <span class="font-mono">{{ user.statutCompte }}</span>
+                </div>
+            </div>
+
+            <form method="post" action="{{ path('app_admin_verification_decide', {id: document.id}) }}" class="space-y-4">
+                <div class="space-y-2">
+                    <label class="text-xs font-bold uppercase text-gray-600" for="reason">
+                        Raison du rejet (optionnel)
+                    </label>
+                    <select name="reason" id="reason" class="w-full bg-white border-2 border-gray-300 p-3 text-sm font-mono focus:border-black outline-none">
+                        <option value="">-- Sélectionner une raison --</option>
+                        {% for reason in rejectionReasons %}
+                            <option value="{{ reason }}">{{ reason }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-bold uppercase text-gray-600" for="comment">
+                        Commentaire additionnel (optionnel)
+                    </label>
+                    <textarea name="comment" id="comment" rows="3" class="w-full bg-white border-2 border-gray-300 p-3 text-sm font-mono focus:border-black outline-none resize-none" placeholder="Ajouter des détails supplémentaires..."></textarea>
+                </div>
+
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('verification_decide') }}">
+
+                <div class="flex gap-4 pt-4">
+                    <button type="submit" name="decision" value="reject"
+                            class="flex-1 bg-red-600 text-white font-bold font-mono py-3 px-6 uppercase hover:bg-red-700 transition-colors border-2 border-red-600">
+                        REFUSER
+                    </button>
+
+                    <button type="submit" name="decision" value="approve" class="flex-1 bg-green-600 text-white font-bold font-mono py-3 px-6 uppercase hover:bg-green-700 transition-colors border-2 border-green-600">
+                        APPROUVER
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<div class="flex min-h-screen bg-gray-100 text-gray-900 font-mono">
+
+    <aside class="w-64 bg-white border-r-2 border-gray-300 flex flex-col fixed h-full z-10">
+        <div class="p-6 border-b-2 border-gray-300">
+            <h1 class="text-xl font-bold tracking-tight text-red-600">MODÉRATEUR</h1>
+        </div>
+        <nav class="flex-1 p-4 space-y-2">
+            {% set nav_items = [
+                { route: 'app_admin_dashboard', label: 'Tableau de bord', icon: 'shield', count: null },
+                { route: 'app_admin_verification', label: 'Vérification ID', icon: 'file-text', count: null },
+            ] %}
+
+            {% for item in nav_items %}
+                <a href="{{ path(item.route) }}"
+                   class="w-full text-left px-4 py-3 text-sm font-bold flex justify-between items-center border-2 transition-all block
+                   {% if app.request.attributes.get('_route') == item.route or (item.route == 'app_admin_verification' and app.request.attributes.get('_route') == 'app_admin_verification_detail') %}bg-black text-white border-black
+                   {% else %}bg-white text-gray-600 border-transparent hover:border-gray-300 hover:bg-gray-50{% endif %}">
+                    <span class="flex items-center gap-2">
+                        {% include 'admin/_icons.html.twig' with {'icon': item.icon, 'size': 16} %}
+                        {{ item.label }}
+                    </span>
+                    {% if item.count %}
+                        <span class="bg-red-100 text-red-600 border border-red-200 text-[10px] px-2 py-0.5">{{ item.count }}</span>
+                    {% endif %}
+                </a>
+            {% endfor %}
+        </nav>
+        <div class="p-4 border-t-2 border-gray-300">
+            <a href="{{ path('app_logout') }}" 
+               class="w-full bg-red-600 text-white font-bold font-mono px-4 py-3 text-xs uppercase hover:bg-red-700 transition-colors border-2 border-red-600 flex items-center justify-center gap-2">
+                {% include 'admin/_icons.html.twig' with {'icon': 'log-out', 'size': 14} %}
+                DÉCONNEXION
+            </a>
+        </div>
+    </aside>
+
+    <main class="flex-1 ml-64 p-8">
+
+        {% for label, messages in app.flashes %}
+            {% for message in messages %}
+                <div class="mb-4 p-3 text-xs font-mono font-bold border flex items-center gap-2
+                    {% if label == 'success' %}bg-green-50 text-green-600 border-green-200
+                    {% elseif label == 'error' %}bg-red-50 text-red-600 border-red-200
+                    {% else %}bg-blue-50 text-blue-600 border-blue-200{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endfor %}
+
+        {% block admin_content %}{% endblock %}
+    </main>
+</div>
+{% endblock %}

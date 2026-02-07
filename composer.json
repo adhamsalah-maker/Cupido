@@ -45,7 +45,8 @@
         "twig/extra-bundle": "^2.12|^3.0",
         "twig/inky-extra": "^3.23",
         "twig/markdown-extra": "^3.23",
-        "twig/twig": "^2.12|^3.0"
+        "twig/twig": "^2.12|^3.0",
+        "ext-fileinfo": "*"
     },
     "config": {
         "allow-plugins": {
@@ -108,7 +109,6 @@
         "symfony/debug-bundle": "8.0.*",
         "symfony/maker-bundle": "^1.0",
         "symfony/stopwatch": "8.0.*",
-        "symfony/web-profiler-bundle": "8.0.*",
-        "ext-fileinfo": "*"
+        "symfony/web-profiler-bundle": "8.0.*"
     }
 }

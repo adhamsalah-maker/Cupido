@@ -16,28 +16,29 @@ class DocumentIdentiteRepository extends ServiceEntityRepository
         parent::__construct($registry, DocumentIdentite::class);
     }
 
-    //    /**
-    //     * @return DocumentIdentite[] Returns an array of DocumentIdentite objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('d')
-    //            ->andWhere('d.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('d.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
+    /**
+     * Count documents pending verification
+     */
+    public function countPendingVerifications(): int {
+        return $this->createQueryBuilder('d')
+            ->select('COUNT(d.id)')
+            ->andWhere('d.statutVerification = :statut')
+            ->setParameter('statut', DocumentIdentite::STATUT_EN_ATTENTE)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 
-    //    public function findOneBySomeField($value): ?DocumentIdentite
-    //    {
-    //        return $this->createQueryBuilder('d')
-    //            ->andWhere('d.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+    /**
+     * Get all pending verifications with user details
+     * @return DocumentIdentite[]
+     */
+    public function findPendingVerifications(): array {
+        return $this->createQueryBuilder('d')
+            ->join('d.utilisateur', 'u')
+            ->andWhere('d.statutVerification = :statut')
+            ->setParameter('statut', DocumentIdentite::STATUT_EN_ATTENTE)
+            ->orderBy('d.dateDepot', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

@@ -44,7 +44,12 @@ class AppAuthenticator extends AbstractLoginFormAuthenticator
     {
         $user = $token->getUser();
 
-        // Si le compte est en attente de documents, on redirige vers la page d’upload
+        // Si l'utilisateur est un modérateur, on le redirige vers le dashboard admin
+        if ($user instanceof Utilisateur && in_array('ROLE_MODERATEUR', $user->getRoles())) {
+            return new RedirectResponse($this->urlGenerator->generate('app_admin_dashboard'));
+        }
+
+        // Si le compte est en attente de documents, on redirige vers la page d'upload
         if ($user instanceof Utilisateur && $user->getStatutCompte() === Utilisateur::STATUT_EN_ATTENTE_DOC) {
             return new RedirectResponse($this->urlGenerator->generate('app_register_identity'));
         }
@@ -60,6 +65,12 @@ class AppAuthenticator extends AbstractLoginFormAuthenticator
 
     protected function getLoginUrl(Request $request): string
     {
+        // Si l'utilisateur essaie d'accéder à une route admin, redirige vers le login admin
+        $requestUri = $request->getRequestUri();
+        if (str_starts_with($requestUri, '/admin')) {
+            return $this->urlGenerator->generate('app_admin_login');
+        }
+
         return $this->urlGenerator->generate(self::LOGIN_ROUTE);
     }
 }

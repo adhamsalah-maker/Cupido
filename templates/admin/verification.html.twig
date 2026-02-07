@@ -1,0 +1,48 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Vérification d'Identité - Admin - Cupido{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6">
+    <h2 class="text-2xl font-bold uppercase border-b-4 border-black inline-block pb-1">Vérification d'Identité</h2>
+
+    <div class="bg-white border-2 border-gray-300 p-0">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-gray-100 uppercase text-xs font-bold text-gray-600 border-b-2 border-gray-200">
+                <tr>
+                    <th class="px-4 py-3">Utilisateur</th>
+                    <th class="px-4 py-3">Type Document</th>
+                    <th class="px-4 py-3">Soumis</th>
+                    <th class="px-4 py-3">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                {% if documents is empty %}
+                    <tr>
+                        <td colspan="4" class="px-4 py-8 text-center text-gray-500">
+                            Aucune vérification en attente
+                        </td>
+                    </tr>
+                {% else %}
+                    {% for document in documents %}
+                        {% set user      = document.utilisateur %}
+                        {% set interval  = date().diff(document.dateDepot) %}
+                        {% set submitted = interval.d > 0 ? interval.d ~ 'j' : (interval.h > 0 ? interval.h ~ 'h' : interval.i ~ 'min') %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 font-bold">{{ user.pseudo }}</td>
+                            <td class="px-4 py-3">{{ document.typeDocument }}</td>
+                            <td class="px-4 py-3">il y a {{ submitted }}</td>
+                            <td class="px-4 py-3">
+                                <a href="{{ path('app_admin_verification_detail', {id: document.id}) }}"
+                                   class="inline-block bg-black text-white font-bold font-mono px-4 py-2 text-xs uppercase hover:bg-gray-800 transition-colors">
+                                    EXAMINER
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

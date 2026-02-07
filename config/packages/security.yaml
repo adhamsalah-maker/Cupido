@@ -35,6 +35,10 @@ security:
         - { path: ^/logout, roles: PUBLIC_ACCESS }
         - { path: ^/register, roles: PUBLIC_ACCESS }
 
+        # Admin login page is public, but admin dashboard requires ROLE_MODERATEUR
+        - { path: ^/admin$, roles: PUBLIC_ACCESS }
+        - { path: ^/admin/, roles: ROLE_MODERATEUR }
+
         # Pages publiques (accueil)
         - { path: ^/$, roles: PUBLIC_ACCESS }
         - { path: ^/home, roles: PUBLIC_ACCESS }

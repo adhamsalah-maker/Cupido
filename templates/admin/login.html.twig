@@ -1,0 +1,78 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion Modérateur - Cupido{% endblock %}
+
+{% block body %}
+    <div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+        <div class="w-full max-w-md">
+            <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)]">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-bold font-mono mb-2 uppercase text-red-600">Modérateur</h2>
+                    <p class="text-xs font-mono text-gray-600">Accès réservé aux administrateurs</p>
+                </div>
+
+                {% if error %}
+                    <div class="bg-red-50 text-red-600 p-3 text-xs font-mono font-bold border border-red-200 mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                        {{ error.messageKey|trans(error.messageData, 'security') }}
+                    </div>
+                {% endif %}
+
+                <form method="POST" class="space-y-4">
+                    <div>
+                        <label for="email" class="block text-xs font-bold uppercase text-gray-600 mb-2">
+                            Adresse Email
+                        </label>
+                        <input
+                            type="email"
+                            name="email"
+                            id="email"
+                            class="w-full border-2 border-gray-300 p-3 font-mono text-sm focus:border-red-600 focus:outline-none"
+                            placeholder="moderateur@cupido.com"
+                            autocomplete="email"
+                            required
+                            autofocus
+                        >
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-xs font-bold uppercase text-gray-600 mb-2">
+                            Mot de passe
+                        </label>
+                        <input
+                            type="password"
+                            name="password"
+                            id="password"
+                            class="w-full border-2 border-gray-300 p-3 font-mono text-sm focus:border-red-600 focus:outline-none"
+                            placeholder="••••••••"
+                            autocomplete="current-password"
+                            required
+                        >
+                    </div>
+
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                    <button
+                        type="submit"
+                        class="w-full bg-red-600 text-white font-bold font-mono py-3 px-6 uppercase hover:bg-red-700 transition-colors border-2 border-red-600"
+                    >
+                        Connexion Modérateur
+                    </button>
+                </form>
+
+                <div class="mt-6 border-t-2 border-gray-200 pt-4 text-center">
+                    <a
+                        href="{{ path('app_home_page') }}"
+                        class="text-xs font-mono text-gray-600 hover:text-gray-800 hover:underline"
+                    >
+                        ← Retour à l'accueil
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

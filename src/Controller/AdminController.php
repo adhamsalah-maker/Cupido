@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\DocumentIdentite;
+use App\Entity\Utilisateur;
+use App\Repository\DocumentIdentiteRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
+
+#[Route('/admin')]
+final class AdminController extends AbstractController {
+
+    public function __construct(
+        private readonly DocumentIdentiteRepository $documentIdentiteRepository,
+        private readonly EntityManagerInterface $entityManager,
+    ) {}
+
+    /**
+     * Admin Login Page
+     */
+    #[Route('', name: 'app_admin_login')]
+    public function login(AuthenticationUtils $authenticationUtils): Response {
+        // If user is already authenticated and is a moderator, redirect to dashboard
+        $user = $this->getUser();
+        if ($user instanceof Utilisateur && in_array('ROLE_MODERATEUR', $user->getRoles())) {
+            return $this->redirectToRoute('app_admin_dashboard');
+        }
+
+        // Get the login error if there is one
+        $error = $authenticationUtils->getLastAuthenticationError();
+
+        return $this->render('admin/login.html.twig', [
+            'error' => $error,
+        ]);
+    }
+
+    /**
+     * Admin Dashboard
+     */
+    #[Route('/dashboard', name: 'app_admin_dashboard')]
+    public function dashboard(): Response {
+        $pendingCount = $this->documentIdentiteRepository->countPendingVerifications();
+
+        return $this->render('admin/dashboard.html.twig', [
+            'pending_verifications' => $pendingCount,
+        ]);
+    }
+
+    /**
+     * ID Verification Queue
+     */
+    #[Route('/verification', name: 'app_admin_verification')]
+    public function verification(): Response {
+        $pendingDocuments = $this->documentIdentiteRepository->findPendingVerifications();
+
+        return $this->render('admin/verification.html.twig', [
+            'documents' => $pendingDocuments,
+        ]);
+    }
+
+    /**
+     * View single document for verification
+     */
+    #[Route('/verification/{id}', name: 'app_admin_verification_detail')]
+    public function verificationDetail(int $id): Response {
+        $document = $this->documentIdentiteRepository->find($id);
+
+        if (!$document || $document->getStatutVerification() !== DocumentIdentite::STATUT_EN_ATTENTE) {
+            $this->addFlash('error', 'Document non trouvé ou déjà traité.');
+            return $this->redirectToRoute('app_admin_verification');
+        }
+
+        // Possible Rrejection reasons
+        $rejectionReasons = [
+            'Document illisible ou de mauvaise qualité',
+            'Document expiré',
+            'Document non conforme',
+            'Suspicion de falsification',
+            'Autre (préciser dans le commentaire)',
+        ];
+
+        return $this->render('admin/verification_detail.html.twig', [
+            'document'         => $document,
+            'rejectionReasons' => $rejectionReasons,
+        ]);
+    }
+
+    /**
+     * Process verification decision (approve or reject)
+     *
+     * TODO: send the usr en email when either approved or rejected
+     */
+    #[Route('/verification/{id}/decide', name: 'app_admin_verification_decide', methods: ['POST'])]
+    public function verificationDecide(int $id, Request $request): Response {
+        $document = $this->documentIdentiteRepository->find($id);
+
+        if (!$document || $document->getStatutVerification() !== DocumentIdentite::STATUT_EN_ATTENTE) {
+            $this->addFlash('error', 'Document non trouvé ou déjà traité.');
+            return $this->redirectToRoute('app_admin_verification');
+        }
+
+        $decision = $request->request->get('decision');
+        $reason   = $request->request->get('reason', '');
+        $comment  = $request->request->get('comment', '');
+
+        // Combine reason and comment
+        $fullComment = $reason;
+        if (!empty($comment)) {
+            $fullComment .= (!empty($fullComment) ? ' - ' : '') . $comment;
+        }
+
+        /** @var Utilisateur $moderator */
+        $moderator = $this->getUser();
+
+        if ($decision === 'approve') {
+            $document->decider($moderator, DocumentIdentite::STATUT_VALIDE, $fullComment ?: null);
+
+            // Update user status to active
+            $user = $document->getUtilisateur();
+            if ($user->getStatutCompte() === Utilisateur::STATUT_EN_ATTENTE_VALIDATION) {
+                $user->setStatutCompte(Utilisateur::STATUT_ACTIF);
+            }
+
+            $this->addFlash('success', 'Document approuvé avec succès.');
+        } elseif ($decision === 'reject') {
+            $document->decider($moderator, DocumentIdentite::STATUT_REFUSE, $fullComment ?: 'Document refusé');
+            $this->addFlash('success', 'Document refusé. L\'utilisateur a été notifié.');
+        } else {
+            $this->addFlash('error', 'Décision invalide.');
+            return $this->redirectToRoute('app_admin_verification_detail', ['id' => $id]);
+        }
+
+        $this->entityManager->flush();
+
+        return $this->redirectToRoute('app_admin_verification');
+    }
+
+    /**
+     * Serve document file (image or PDF) securely to moderators
+     */
+    #[Route('/document/{id}/file', name: 'app_admin_document_file')]
+    public function documentFile(int $id, string $identityDocumentsDir): Response {
+        $document = $this->documentIdentiteRepository->find($id);
+
+        if (!$document) {
+            throw $this->createNotFoundException('Document non trouvé.');
+        }
+
+        $filePath = $identityDocumentsDir . '/' . $document->getPhotoDocument();
+
+        if (!file_exists($filePath)) {
+            throw $this->createNotFoundException('Fichier non trouvé.');
+        }
+
+        $mimeType = mime_content_type($filePath);
+        $response = new Response(file_get_contents($filePath));
+        $response->headers->set('Content-Type', $mimeType);
+        $response->headers->set('Content-Disposition', 'inline; filename="' . basename($filePath) . '"');
+
+        return $response;
+    }
+}

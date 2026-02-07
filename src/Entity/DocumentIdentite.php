@@ -74,6 +74,11 @@ class DocumentIdentite
         $this->dateVerification = new DateTimeImmutable();
     }
 
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
     public function getPhotoDocument(): string
     {
         return $this->photoDocument;
@@ -87,6 +92,11 @@ class DocumentIdentite
     public function getTypeDocument(): string
     {
         return $this->typeDocument;
+    }
+
+    public function getDateDepot(): \DateTimeImmutable
+    {
+        return $this->dateDepot;
     }
 
     public function getStatutVerification(): string
