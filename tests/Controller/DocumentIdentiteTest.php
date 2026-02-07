@@ -121,8 +121,7 @@ class DocumentIdentiteTest extends WebTestCase {
      *
      * Description: Verifies that submitting the form without selecting a document type (CNI, PASSEPORT, or PERMIS) is handled properly
      *
-     * Expected behavior: redirect to /signin
-     * TODO: This test should fail and return 422, not redirect to signin
+     * Expected behavior: Unprocessable
      */
     public function testUploadWithoutDocumentType(): void {
         [$client] = $this->setupTestEnvironmentWithUser();
@@ -136,7 +135,7 @@ class DocumentIdentiteTest extends WebTestCase {
 
         $client->submit($form);
 
-        $this->assertResponseRedirects('/signin');
+        $this->assertResponseIsUnprocessable();
     }
 
     /**
