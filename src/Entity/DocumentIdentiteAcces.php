@@ -8,13 +8,9 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(
-    name: 'document_identite_acces',
-    indexes: [
-        new ORM\Index(name: 'idx_doc_acces_document_date', columns: ['id_document', 'acces_le']),
-        new ORM\Index(name: 'idx_doc_acces_moderateur', columns: ['id_moderateur']),
-    ]
-)]
+#[ORM\Table(name: 'document_identite_acces')]
+#[ORM\Index(name: 'idx_doc_acces_document_date', columns: ['id_document', 'acces_le'])]
+#[ORM\Index(name: 'idx_doc_acces_moderateur', columns: ['id_moderateur'])]
 class DocumentIdentiteAcces
 {
     #[ORM\Id]

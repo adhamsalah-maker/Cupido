@@ -9,13 +9,9 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
-#[ORM\Table(
-    name: 'signalement',
-    indexes: [
-        new ORM\Index(name: 'idx_signalement_statut', columns: ['statut']),
-        new ORM\Index(name: 'idx_signalement_type', columns: ['type_cible']),
-    ]
-)]
+#[ORM\Table(name: 'signalement')]
+#[ORM\Index(name: 'idx_signalement_statut', columns: ['statut'])]
+#[ORM\Index(name: 'idx_signalement_type', columns: ['type_cible'])]
 class Signalement
 {
     public const TYPE_PROFIL       = 'PROFIL';

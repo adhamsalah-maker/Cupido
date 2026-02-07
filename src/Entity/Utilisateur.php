@@ -12,13 +12,9 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
-#[ORM\Table(
-    name: 'utilisateur',
-    uniqueConstraints: [
-        new ORM\UniqueConstraint(name: 'uniq_utilisateur_pseudo', columns: ['pseudo']),
-        new ORM\UniqueConstraint(name: 'uniq_utilisateur_email', columns: ['email']),
-    ]
-)]
+#[ORM\Table(name: 'utilisateur')]
+#[ORM\UniqueConstraint(name: 'uniq_utilisateur_pseudo', columns: ['pseudo'])]
+#[ORM\UniqueConstraint(name: 'uniq_utilisateur_email', columns: ['email'])]
 #[UniqueEntity(fields: ['pseudo'], message: 'Ce pseudo est déjà utilisé.')]
 #[UniqueEntity(fields: ['email'], message: 'Cette adresse email est déjà utilisée.')]
 class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface

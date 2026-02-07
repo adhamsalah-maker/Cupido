@@ -10,13 +10,9 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
-#[ORM\Table(
-    name: 'document_identite',
-    indexes: [
-        new ORM\Index(name: 'idx_document_statut', columns: ['statut_verification']),
-        new ORM\Index(name: 'idx_document_user', columns: ['id_utilisateur']),
-    ]
-)]
+#[ORM\Table(name: 'document_identite')]
+#[ORM\Index(name: 'idx_document_statut', columns: ['statut_verification'])]
+#[ORM\Index(name: 'idx_document_user', columns: ['id_utilisateur'])]
 class DocumentIdentite
 {
     public const STATUT_EN_ATTENTE = 'EN_ATTENTE';
@@ -86,5 +82,15 @@ class DocumentIdentite
     public function getUtilisateur(): Utilisateur
     {
         return $this->utilisateur;
+    }
+
+    public function getTypeDocument(): string
+    {
+        return $this->typeDocument;
+    }
+
+    public function getStatutVerification(): string
+    {
+        return $this->statutVerification;
     }
 }

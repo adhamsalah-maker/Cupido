@@ -8,16 +8,10 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(
-    name: 'utilisateur_centre_interet',
-    uniqueConstraints: [
-        new ORM\UniqueConstraint(name: 'uniq_uci', columns: ['id_utilisateur', 'id_centre_interet']),
-    ],
-    indexes: [
-        new ORM\Index(name: 'idx_uci_utilisateur', columns: ['id_utilisateur']),
-        new ORM\Index(name: 'idx_uci_centre', columns: ['id_centre_interet']),
-    ]
-)]
+#[ORM\Table(name: 'utilisateur_centre_interet')]
+#[ORM\UniqueConstraint(name: 'uniq_uci', columns: ['id_utilisateur', 'id_centre_interet'])]
+#[ORM\Index(name: 'idx_uci_utilisateur', columns: ['id_utilisateur'])]
+#[ORM\Index(name: 'idx_uci_centre', columns: ['id_centre_interet'])]
 class UtilisateurCentreInteret
 {
     #[ORM\Id]

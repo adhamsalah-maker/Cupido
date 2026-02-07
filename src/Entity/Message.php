@@ -9,12 +9,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
-#[ORM\Table(
-    name: 'message',
-    indexes: [
-        new ORM\Index(name: 'idx_message_conv_date', columns: ['id_conversation', 'date_envoi']),
-    ]
-)]
+#[ORM\Table(name: 'message')]
+#[ORM\Index(name: 'idx_message_conv_date', columns: ['id_conversation', 'date_envoi'])]
 class Message
 {
     #[ORM\Id]

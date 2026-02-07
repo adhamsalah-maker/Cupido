@@ -8,17 +8,11 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(
-    name: 'like',
-    uniqueConstraints: [
-        new ORM\UniqueConstraint(name: 'uniq_like_emetteur_cible', columns: ['id_emetteur', 'id_cible']),
-    ],
-    indexes: [
-        new ORM\Index(name: 'idx_like_date', columns: ['date_like']),
-        new ORM\Index(name: 'idx_like_emetteur', columns: ['id_emetteur']),
-        new ORM\Index(name: 'idx_like_cible', columns: ['id_cible']),
-    ]
-)]
+#[ORM\Table(name: 'like')]
+#[ORM\UniqueConstraint(name: 'uniq_like_emetteur_cible', columns: ['id_emetteur', 'id_cible'])]
+#[ORM\Index(name: 'idx_like_date', columns: ['date_like'])]
+#[ORM\Index(name: 'idx_like_emetteur', columns: ['id_emetteur'])]
+#[ORM\Index(name: 'idx_like_cible', columns: ['id_cible'])]
 class Like
 {
     #[ORM\Id]

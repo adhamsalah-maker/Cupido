@@ -9,12 +9,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
-#[ORM\Table(
-    name: 'centre_interet',
-    uniqueConstraints: [
-        new ORM\UniqueConstraint(name: 'uniq_centre_interet_nom', columns: ['nom']),
-    ]
-)]
+#[ORM\Table(name: 'centre_interet')]
+#[ORM\UniqueConstraint(name: 'uniq_centre_interet_nom', columns: ['nom'])]
 class CentreInteret
 {
     #[ORM\Id]

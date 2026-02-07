@@ -8,15 +8,9 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(
-    name: 'conversation',
-    uniqueConstraints: [
-        new ORM\UniqueConstraint(name: 'uniq_conversation_pair', columns: ['id_utilisateur_1', 'id_utilisateur_2']),
-    ],
-    indexes: [
-        new ORM\Index(name: 'idx_conversation_users', columns: ['id_utilisateur_1', 'id_utilisateur_2']),
-    ]
-)]
+#[ORM\Table(name: 'conversation')]
+#[ORM\UniqueConstraint(name: 'uniq_conversation_pair', columns: ['id_utilisateur_1', 'id_utilisateur_2'])]
+#[ORM\Index(name: 'idx_conversation_users', columns: ['id_utilisateur_1', 'id_utilisateur_2'])]
 class Conversation
 {
     #[ORM\Id]
