@@ -261,7 +261,7 @@ class DocumentIdentiteTest extends WebTestCase {
      * Load a fixture file
      */
     private function loadFixtureFile(string $relativePath): UploadedFile {
-        $fixturesDir = __DIR__ . '/fixtures/documentIdentite';
+        $fixturesDir = __DIR__ . '/fixtures/DocumentIdentiteTest';
         $filePath = $fixturesDir . '/' . $relativePath;
 
         if (!file_exists($filePath)) {
@@ -293,7 +293,7 @@ class DocumentIdentiteTest extends WebTestCase {
      * Example: ['good/file-front.jpg']
      */
     private static function discoverFixtureFiles(string $folder): array {
-        $fixturesDir = __DIR__ . '/fixtures/documentIdentite/' . $folder;
+        $fixturesDir = __DIR__ . '/fixtures/DocumentIdentiteTest/' . $folder;
         $fixtures = [];
 
         if (!is_dir($fixturesDir)) {

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Tests;
+namespace App\Tests\Controller;
 
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use App\Repository\UtilisateurRepository;
 
-class AuthentificationTest extends WebTestCase {
+class RegistrationControllerTest extends WebTestCase {
 
     public function testAuthentification() {
         $client = static::createClient();

@@ -19,34 +19,34 @@ final class ResetPasswordControllerTest extends WebTestCase
 
 
     // cas de Test : le mail n'existe pas dans la base de donnée
-    public function testInvalidEmail(): void
-    {
-        $client = static::createClient();
-        $client->request('POST', '/reset-password/request', ['email' => 'inconnu@example.com']);
-
-        $this->assertResponseRedirects('/reset-password/');
-        $client->followRedirect();
-        $this->assertSelectorTextContains('.alert-danger', 'Pas de compte associé');
-
-        //Test de reset de password OPT et contraintes
-        public function testFullResetPassword(): void
-        {
-            $client = static::createClient();
-
-            // Demande de reinitialisation cas email invalide
-            $client->request('POST', '/reset-password/request', ['email' => 'test@example.com']);
-            $this->assertResponseRedirects('/reset-password/verify');
-            $client->followRedirect();
-
-            // Cas opt erroné
-            $client->submitForm('Vérifier', ['otp' => '000000']);
-            $this->assertResponseRedirects('/reset-password/verify');
-            $client->followRedirect();
-            $this->assertSelectorTextContains('.alert-danger', 'code OTP incorrect');
-        }
-            // Cas opt correct ( recuperer le vrai cod dans la session )
-            $session = $cleint->getRequest
-    }
+//    public function testInvalidEmail(): void
+//    {
+//        $client = static::createClient();
+//        $client->request('POST', '/reset-password/request', ['email' => 'inconnu@example.com']);
+//
+//        $this->assertResponseRedirects('/reset-password/');
+//        $client->followRedirect();
+//        $this->assertSelectorTextContains('.alert-danger', 'Pas de compte associé');
+//
+//        //Test de reset de password OPT et contraintes
+//        public function testFullResetPassword(): void
+//        {
+//            $client = static::createClient();
+//
+//            // Demande de reinitialisation cas email invalide
+//            $client->request('POST', '/reset-password/request', ['email' => 'test@example.com']);
+//            $this->assertResponseRedirects('/reset-password/verify');
+//            $client->followRedirect();
+//
+//            // Cas opt erroné
+//            $client->submitForm('Vérifier', ['otp' => '000000']);
+//            $this->assertResponseRedirects('/reset-password/verify');
+//            $client->followRedirect();
+//            $this->assertSelectorTextContains('.alert-danger', 'code OTP incorrect');
+//        }
+//            // Cas opt correct ( recuperer le vrai cod dans la session )
+//            $session = $cleint->getRequest
+//    }
 
 
 
