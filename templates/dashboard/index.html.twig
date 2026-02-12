@@ -14,6 +14,11 @@
 
                     {% set unread = unread_notifications_count() %}
 
+                    <a href="{{ path('app_profile') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Profil
+                    </a>
+
                     <a href="{{ path('app_notifications') }}"
                        class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
                         Notifications

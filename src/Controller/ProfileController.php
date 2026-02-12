@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\CentreInteret;
+use App\Entity\UtilisateurCentreInteret;
+use App\Form\ProfileFormType;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\File\Exception\FileException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\String\Slugger\SluggerInterface;
+
+final class ProfileController extends AbstractController
+{
+    #[Route('/profile', name: 'app_profile')]
+    public function index(Request $request, EntityManagerInterface $entityManager, SluggerInterface $slugger): Response
+    {
+        $user = $this->getUser();
+
+        if (!$user) {
+            return $this->redirectToRoute('app_login');
+        }
+
+        $form = $this->createForm(ProfileFormType::class, $user);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            // Gestion de l'upload des photos
+            $photoFiles = $form->get('newPhotos')->getData();
+            if ($photoFiles) {
+                foreach ($photoFiles as $photoFile) {
+                    $originalFilename = pathinfo($photoFile->getClientOriginalName(), PATHINFO_FILENAME);
+                    $safeFilename = $slugger->slug($originalFilename);
+                    $newFilename = $safeFilename.'-'.uniqid().'.'.$photoFile->guessExtension();
+
+                    try {
+                        $photoFile->move(
+                            $this->getParameter('photos_directory'),
+                            $newFilename
+                        );
+
+                        // Ajoutez le nom du fichier aux photos existantes
+                        $currentPhotos = $user->getPhotos() ?? [];
+                        $currentPhotos[] = $newFilename;
+                        $user->setPhotos($currentPhotos);
+                    } catch (FileException $e) {
+                        $this->addFlash('error', 'Erreur lors de l\'upload de la photo');
+                    }
+                }
+            }
+
+            $entityManager->flush();
+            $this->addFlash('success', 'Profil mis à jour avec succès !');
+
+            return $this->redirectToRoute('app_profile');
+        }
+
+        // Récupérer tous les centres d'intérêt disponibles
+        $tousLesCentresInteret = $entityManager->getRepository(CentreInteret::class)->findAll();
+
+        // Récupérer les centres d'intérêt de l'utilisateur
+        $centresInteretUtilisateur = $user->getUtilisateurCentresInteret()->map(
+            fn($uci) => $uci->getCentreInteret()
+        )->toArray();
+
+        // Centres d'intérêt disponibles (non encore sélectionnés)
+        $centresInteretDisponibles = array_filter($tousLesCentresInteret, function($ci) use ($centresInteretUtilisateur) {
+            return !in_array($ci, $centresInteretUtilisateur, true);
+        });
+
+        return $this->render('profile/index.html.twig', [
+            'profileForm' => $form->createView(),
+            'user' => $user,
+            'centresInteretUtilisateur' => $centresInteretUtilisateur,
+            'centresInteretDisponibles' => $centresInteretDisponibles,
+        ]);
+    }
+
+    #[Route('/profile/centre-interet/add/{id}', name: 'app_profile_centre_interet_add', methods: ['POST'])]
+    public function addCentreInteret(int $id, EntityManagerInterface $entityManager): JsonResponse
+    {
+        $user = $this->getUser();
+
+        if (!$user) {
+            return new JsonResponse(['error' => 'Non authentifié'], 401);
+        }
+
+        $centreInteret = $entityManager->getRepository(CentreInteret::class)->find($id);
+
+        if (!$centreInteret) {
+            return new JsonResponse(['error' => 'Centre d\'intérêt non trouvé'], 404);
+        }
+
+        // Vérifier si l'utilisateur n'a pas déjà ce centre d'intérêt
+        $dejaExiste = $user->getUtilisateurCentresInteret()->exists(
+            fn($key, $uci) => $uci->getCentreInteret()->getId() === $id
+        );
+
+        if ($dejaExiste) {
+            return new JsonResponse(['error' => 'Centre d\'intérêt déjà ajouté'], 400);
+        }
+
+        $utilisateurCentreInteret = new UtilisateurCentreInteret($user, $centreInteret);
+        $user->addUtilisateurCentreInteret($utilisateurCentreInteret);
+
+        $entityManager->persist($utilisateurCentreInteret);
+        $entityManager->flush();
+
+        return new JsonResponse([
+            'success' => true,
+            'id' => $centreInteret->getId(),
+            'nom' => $centreInteret->getNom()
+        ]);
+    }
+
+    #[Route('/profile/centre-interet/remove/{id}', name: 'app_profile_centre_interet_remove', methods: ['POST'])]
+    public function removeCentreInteret(int $id, EntityManagerInterface $entityManager): JsonResponse
+    {
+        $user = $this->getUser();
+
+        if (!$user) {
+            return new JsonResponse(['error' => 'Non authentifié'], 401);
+        }
+
+        $utilisateurCentreInteret = $user->getUtilisateurCentresInteret()->filter(
+            fn($uci) => $uci->getCentreInteret()->getId() === $id
+        )->first();
+
+        if (!$utilisateurCentreInteret) {
+            return new JsonResponse(['error' => 'Centre d\'intérêt non trouvé'], 404);
+        }
+
+        $user->removeUtilisateurCentreInteret($utilisateurCentreInteret);
+        $entityManager->remove($utilisateurCentreInteret);
+        $entityManager->flush();
+
+        return new JsonResponse(['success' => true]);
+    }
+
+    #[Route('/profile/photo/delete/{filename}', name: 'app_profile_photo_delete')]
+    public function deletePhoto(string $filename, EntityManagerInterface $entityManager): Response
+    {
+        $user = $this->getUser();
+
+        if (!$user) {
+            return $this->redirectToRoute('app_login');
+        }
+
+        $currentPhotos = $user->getPhotos() ?? [];
+        $key = array_search($filename, $currentPhotos);
+
+        if ($key !== false) {
+            unset($currentPhotos[$key]);
+            $user->setPhotos(array_values($currentPhotos));
+
+            // Supprimez le fichier physiquement
+            $photoPath = $this->getParameter('photos_directory').'/'.$filename;
+            if (file_exists($photoPath)) {
+                unlink($photoPath);
+            }
+
+            $entityManager->flush();
+            $this->addFlash('success', 'Photo supprimée avec succès !');
+        }
+
+        return $this->redirectToRoute('app_profile');
+    }
+}
