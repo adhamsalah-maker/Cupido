@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"></head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color:#333;">
+<h2>Cupido - Inscription validée ✅</h2>
+
+<p>Bonjour {{ user.pseudo }},</p>
+
+<p>Bonne nouvelle : votre compte Cupido a été <strong>validé</strong>. Vous pouvez maintenant vous connecter.</p>
+
+{% if comment %}
+    <p><strong>Commentaire :</strong> {{ comment }}</p>
+{% endif %}
+
+<p style="margin-top: 20px; font-size: 12px; color: #666;">
+    Ceci est un email automatique, merci de ne pas répondre.
+</p>
+</body>
+</html>

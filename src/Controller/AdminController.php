@@ -11,6 +11,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+
 
 #[Route('/admin')]
 final class AdminController extends AbstractController {
@@ -18,6 +21,8 @@ final class AdminController extends AbstractController {
     public function __construct(
         private readonly DocumentIdentiteRepository $documentIdentiteRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly MailerInterface $mailer,
+        private readonly string $fromEmail,
     ) {}
 
     /**
@@ -102,7 +107,8 @@ final class AdminController extends AbstractController {
      * TODO: send the usr en email when either approved or rejected
      */
     #[Route('/verification/{id}/decide', name: 'app_admin_verification_decide', methods: ['POST'])]
-    public function verificationDecide(int $id, Request $request): Response {
+    public function verificationDecide(int $id, Request $request): Response
+    {
         $document = $this->documentIdentiteRepository->find($id);
 
         if (!$document || $document->getStatutVerification() !== DocumentIdentite::STATUT_EN_ATTENTE) {
@@ -110,41 +116,77 @@ final class AdminController extends AbstractController {
             return $this->redirectToRoute('app_admin_verification');
         }
 
-        $decision = $request->request->get('decision');
-        $reason   = $request->request->get('reason', '');
-        $comment  = $request->request->get('comment', '');
+        $decision = (string) $request->request->get('decision');
+        $reason   = (string) $request->request->get('reason', '');
+        $comment  = (string) $request->request->get('comment', '');
 
         // Combine reason and comment
-        $fullComment = $reason;
+        $fullComment = trim($reason);
         if (!empty($comment)) {
-            $fullComment .= (!empty($fullComment) ? ' - ' : '') . $comment;
+            $fullComment .= (!empty($fullComment) ? ' - ' : '') . trim($comment);
         }
 
-        /** @var Utilisateur $moderator */
         $moderator = $this->getUser();
+        if (!$moderator instanceof Utilisateur) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $user = $document->getUtilisateur();
+
+        // Prépare l'email (on l'enverra après flush)
+        $email = null;
 
         if ($decision === 'approve') {
             $document->decider($moderator, DocumentIdentite::STATUT_VALIDE, $fullComment ?: null);
 
             // Update user status to active
-            $user = $document->getUtilisateur();
             if ($user->getStatutCompte() === Utilisateur::STATUT_EN_ATTENTE_VALIDATION) {
                 $user->setStatutCompte(Utilisateur::STATUT_ACTIF);
             }
 
             $this->addFlash('success', 'Document approuvé avec succès.');
+
+            $email = (new TemplatedEmail())
+                ->from($this->fromEmail)
+                ->to($user->getEmail())
+                ->subject('Cupido - Inscription validée ✅')
+                ->htmlTemplate('emails/moderation/approved.html.twig')
+                ->context([
+                    'user' => $user,
+                    'comment' => $fullComment ?: null,
+                ]);
+
         } elseif ($decision === 'reject') {
             $document->decider($moderator, DocumentIdentite::STATUT_REFUSE, $fullComment ?: 'Document refusé');
+
             $this->addFlash('success', 'Document refusé. L\'utilisateur a été notifié.');
+
+            $email = (new TemplatedEmail())
+                ->from($this->fromEmail)
+                ->to($user->getEmail())
+                ->subject('Cupido - Inscription refusée ❌')
+                ->htmlTemplate('emails/moderation/rejected.html.twig')
+                ->context([
+                    'user' => $user,
+                    'comment' => $fullComment ?: 'Document refusé',
+                ]);
+
         } else {
             $this->addFlash('error', 'Décision invalide.');
             return $this->redirectToRoute('app_admin_verification_detail', ['id' => $id]);
         }
 
+        // 1) On enregistre en base d'abord
         $this->entityManager->flush();
+
+        // 2) Puis on envoie l'email (si préparé)
+        if ($email !== null) {
+            $this->mailer->send($email);
+        }
 
         return $this->redirectToRoute('app_admin_verification');
     }
+
 
     /**
      * Serve document file (image or PDF) securely to moderators
