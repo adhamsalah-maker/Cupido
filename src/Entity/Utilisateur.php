@@ -10,6 +10,8 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\Common\Collections\ArrayCollection;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'utilisateur')]
@@ -98,9 +100,15 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToOne(mappedBy: 'utilisateur', targetEntity: ParametresUtilisateur::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
     private ?ParametresUtilisateur $parametres = null;
 
+    #[ORM\OneToMany(mappedBy: 'utilisateur', targetEntity: UtilisateurCentreInteret::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $utilisateurCentresInteret;
+
+
     public function __construct()
     {
         $this->dateCreationCompte = new \DateTimeImmutable();
+        $this->utilisateurCentresInteret = new ArrayCollection();
+
     }
 
     public function getId(): ?int { return $this->id; }
@@ -164,4 +172,24 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         $this->motDePasse = $motDePasseHashe;
         return $this;
     }
+
+public function getUtilisateurCentresInteret(): Collection
+    {
+        return $this->utilisateurCentresInteret;
+    }
+
+    public function addUtilisateurCentreInteret(UtilisateurCentreInteret $centreInteret): self
+    {
+        if (!$this->utilisateurCentresInteret->contains($centreInteret)) {
+            $this->utilisateurCentresInteret->add($centreInteret);
+        }
+        return $this;
+    }
+
+    public function removeUtilisateurCentreInteret(UtilisateurCentreInteret $centreInteret): self
+    {
+        $this->utilisateurCentresInteret->removeElement($centreInteret);
+        return $this;
+    }
+
 }
