@@ -6,6 +6,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
+use App\Entity\Utilisateur;
 
 final class SignInController extends AbstractController {
     /**
@@ -14,10 +15,13 @@ final class SignInController extends AbstractController {
     #[Route('/signin', name: 'app_sign_in')]
     public function index(AuthenticationUtils $authenticationUtils): Response {
 
-        // If user is already authenticated, redirect to dashboard
-        if ($this->getUser()) {
-//            TODO: uncomment after crearting the dashboard page
-//            return $this->redirectToRoute('app_dashboard');
+        $user = $this->getUser();
+        // If user is already authenticated, redirect according to role
+        if ($user instanceof Utilisateur) {
+            if (in_array('ROLE_MODERATEUR', $user->getRoles(), true)) {
+                return $this->redirectToRoute('app_admin_dashboard');
+            }
+
             return $this->redirectToRoute('app_home_page');
         }
 

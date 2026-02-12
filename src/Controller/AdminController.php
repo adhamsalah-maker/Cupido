@@ -25,10 +25,16 @@ final class AdminController extends AbstractController {
      */
     #[Route('', name: 'app_admin_login')]
     public function login(AuthenticationUtils $authenticationUtils): Response {
-        // If user is already authenticated and is a moderator, redirect to dashboard
         $user = $this->getUser();
-        if ($user instanceof Utilisateur && in_array('ROLE_MODERATEUR', $user->getRoles())) {
-            return $this->redirectToRoute('app_admin_dashboard');
+        if ($user instanceof Utilisateur) {
+            // If already authenticated as moderator, go to dashboard
+            if (in_array('ROLE_MODERATEUR', $user->getRoles(), true)) {
+                return $this->redirectToRoute('app_admin_dashboard');
+            }
+
+            // If authenticated but not moderator, forbid access to admin login
+            $this->addFlash('error', 'Accès réservé aux modérateurs.');
+            return $this->redirectToRoute('app_home_page');
         }
 
         // Get the login error if there is one
