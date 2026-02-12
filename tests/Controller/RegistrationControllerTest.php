@@ -37,7 +37,7 @@ class RegistrationControllerTest extends WebTestCase {
 
         $client->submit($form);
         //Vérification de redirection
-        $this->assertResponseRedirects('/home');
+        $this->assertResponseRedirects('/register/identity');
 
         // Récupération de l'utilisateur depuis le repository
         $user = static::getContainer()

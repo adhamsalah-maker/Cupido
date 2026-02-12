@@ -40,4 +40,49 @@ class UtilisateurRepository extends ServiceEntityRepository
     //            ->getOneOrNullResult()
     //        ;
     //    }
+
+
+    //Partie modifiée le 12/02/2026 SK
+    // src/Repository/UtilisateurRepository.php
+
+    /**
+     * Trouve des profils recommandés selon le profil de l'utilisateur connecté
+     */
+    public function findRecommandations(Utilisateur $user): array
+    {
+        $qb = $this->createQueryBuilder('u');
+
+        $qb->where('u.id != :userId') // Règle 1 : Ne pas s'afficher soi-même
+        ->setParameter('userId', $user->getId());
+
+        // Règle 2 : Logique de Genre (À ADAPTER SELON TON CAHIER DES CHARGES)
+        // Exemple simple : Si je suis un Homme, je vois des Femmes, et inversement.
+        if ($user->getGenre() === 'HOMME') {
+            $qb->andWhere('u.genre = :targetGenre')
+                ->setParameter('targetGenre', 'FEMME');
+        } elseif ($user->getGenre() === 'FEMME') {
+            $qb->andWhere('u.genre = :targetGenre')
+                ->setParameter('targetGenre', 'HOMME');
+        }
+        // Si "Autre" ou "Non binaire", on peut décider de tout afficher ou pas de filtre
+
+        // Règle 3 : Tranche d'âge (Exemple : +/- 5 ans)
+        if ($user->getAge()) {
+            $minAge = $user->getAge() - 5;
+            $maxAge = $user->getAge() + 5;
+
+            $qb->andWhere('u.age BETWEEN :minAge AND :maxAge')
+                ->setParameter('minAge', $minAge)
+                ->setParameter('maxAge', $maxAge);
+        }
+
+        // Règle 4 : Limiter les résultats (pour ne pas charger 1000 profils)
+        $qb->setMaxResults(20);
+
+        return $qb->getQuery()->getResult();
+    }
+// verifier que l utilisateur permet la visibilité de son profils
+// rajouter des boutons pour defiler
+//un profil a la foi
+//que les utilisateur pas de admin
 }
