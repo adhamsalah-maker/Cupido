@@ -161,7 +161,6 @@ class DocumentIdentiteTest extends WebTestCase {
      * cannot access the document upload page and are redirected to home page
      *
      * Expected behavior: redirect to / (home page)
-     * TODO: Should redirect to dashboard instead of home
      */
     public function testAccessWithWrongUserStatus(): void {
         $client = $this->setupTestEnvironment();

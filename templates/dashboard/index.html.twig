@@ -1,0 +1,68 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Cupido - Dashboard{% endblock %}
+
+{% block body %}
+    <div class="flex flex-col min-h-screen bg-white font-mono">
+        <header class="w-full py-6 px-8 border-b-2 border-gray-100 flex justify-between items-center bg-white sticky top-0 z-50">
+            <div class="text-2xl font-bold tracking-tighter text-red-600 uppercase">CUPIDO</div>
+            {% if app.user %}
+                <div class="flex gap-3 items-center">
+                    <div class="text-xs font-bold uppercase px-4 py-2">
+                        Bonjour {{ app.user.pseudo }}
+                    </div>
+
+                    {% set unread = unread_notifications_count() %}
+
+                    <a href="{{ path('app_notifications') }}"
+                       class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Notifications
+                        {% if unread > 0 %}
+                            <span class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center border-2 border-black">
+                    {{ unread > 99 ? '99+' : unread }}
+                </span>
+                        {% endif %}
+                    </a>
+
+                    <a href="{{ path('settings_notifications') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Paramètres
+                    </a>
+
+                    <a href="{{ path('app_logout') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
+                        Se déconnecter
+                    </a>
+                </div>
+            {% else %}
+                <div class="flex gap-4">
+                    <a href="{{ path('app_sign_in') }}"
+                       class="text-xs font-bold uppercase border-none hover:bg-transparent px-4 py-2 transition-colors">
+                        Se connecter
+                    </a>
+                    <a href="{{ path('app_register') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
+                        S'inscrire
+                    </a>
+                </div>
+            {% endif %}
+
+        </header>
+
+        <main class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <div class="max-w-4xl">
+                <h1 class="text-7xl md:text-[10rem] font-bold tracking-tighter text-black mb-4 select-none">
+                    CUPIDO
+                </h1>
+
+                <p class="text-2xl md:text-4xl text-gray-400 uppercase tracking-widest font-light">
+                    Dashboard
+                </p>
+            </div>
+        </main>
+
+        <footer class="py-8 px-8 flex justify-center items-center text-[10px] text-gray-400 uppercase tracking-widest">
+            <div>Cupido &copy; {{ "now"|date('Y') }}</div>
+        </footer>
+    </div>
+{% endblock %}
