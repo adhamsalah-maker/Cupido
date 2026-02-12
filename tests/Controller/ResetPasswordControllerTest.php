@@ -6,7 +6,15 @@ use App\Entity\Utilisateur;
 use App\Repository\UtilisateurRepository;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Doctrine\ORM\Tools\SchemaTool;
-
+// A FAIRE :
+//creation de fonction pour tester si le mail est vaide si il exite dans la bdd
+// le test dereset de password ( avec un mail de test )
+// regarder avec le otp erroné si il ya bien le message d erreur attendu
+// meme chose avec l otp correct et verifier qu on est bien rediriger vers la page
+//je dois set un nouveau mot de passe et verifier si il ya bien les contraintes ( les carateres tout ça )
+// tester le routresend
+//quand out est bien correct on se redirige vers reset-password/success
+//il faut tester que l utilisateur ne pas pas aller vers une etape seulement si il etait dans la bonne juste avant
 final class ResetPasswordControllerTest extends WebTestCase
 {
     private $client;
@@ -102,8 +110,8 @@ final class ResetPasswordControllerTest extends WebTestCase
         $this->simulateVerifiedOtp();
 
         $this->client->submitForm('RÉINITIALISER', [
-            'new_password' => '123',
-            'confirm_password' => '123'
+            'new_password' => '1234567',
+            'confirm_password' => '1234567'
         ]);
 
         $this->assertResponseRedirects('/reset-password/reset');
