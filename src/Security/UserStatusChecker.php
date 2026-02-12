@@ -41,6 +41,8 @@ final class UserStatusChecker implements UserCheckerInterface
             );
         }
 
-        // EN_ATTENTE_DOC : autorisé ici, redirect géré dans l’Authenticator
+        // EN_ATTENTE_DOC :
+        // - L'utilisateur peut se connecter et accéder à /register/identity // - Mais il est redirigé vers /register/identity s'il essaie d'accéder à d'autres pages
+        // Gerer cette logique dans AppAuthenticator::onAuthenticationSuccess et DocumentIdentiteRequiredListener
     }
 }
