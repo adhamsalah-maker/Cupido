@@ -11,7 +11,6 @@
                     Choisis les types de notifications à recevoir et si tu veux être notifié par email.
                 </p>
 
-                {# Flash messages (même partial que le reste du projet) #}
                 {{ include('_partials/_flashes.html.twig') }}
 
                 {{ form_start(form) }}
@@ -67,7 +66,7 @@
 
                     <div class="border-t-2 border-black pt-4"></div>
 
-                    {# NOTIF EMAIL (global) #}
+                    {# NOTIF EMAIL #}
                     <label class="flex items-start gap-3 border-2 border-black p-3 font-mono bg-gray-50">
                         {{ form_widget(form.notifEmail, { attr: { class: 'mt-1' } }) }}
                         <div>
@@ -82,6 +81,50 @@
                             </div>
                         </div>
                     </label>
+
+                    {# ================= AJOUT DÉCOUVERTE ================= #}
+
+                    <div class="border-t-2 border-black pt-6 mt-6"></div>
+
+                    <h2 class="text-lg font-bold font-mono uppercase">
+                        Préférences de découverte
+                    </h2>
+                    <p class="text-sm font-mono text-gray-700 mb-6">
+                        Définis les critères pour personnaliser les profils qui te seront proposés.
+                    </p>
+
+                    <div class="border-2 border-black p-3 font-mono">
+                        <div class="text-sm font-bold uppercase mb-1">
+                            {{ form_label(form.filtreAgeMin) }}
+                        </div>
+                        {{ form_widget(form.filtreAgeMin, { attr: { class: 'w-full border border-black p-2' } }) }}
+                        {{ form_errors(form.filtreAgeMin) }}
+                    </div>
+
+                    <div class="border-2 border-black p-3 font-mono">
+                        <div class="text-sm font-bold uppercase mb-1">
+                            {{ form_label(form.filtreAgeMax) }}
+                        </div>
+                        {{ form_widget(form.filtreAgeMax, { attr: { class: 'w-full border border-black p-2' } }) }}
+                        {{ form_errors(form.filtreAgeMax) }}
+                    </div>
+
+                    <div class="border-2 border-black p-3 font-mono">
+                        <div class="text-sm font-bold uppercase mb-1">
+                            {{ form_label(form.filtreGenre) }}
+                        </div>
+                        {{ form_widget(form.filtreGenre, { attr: { class: 'w-full border border-black p-2' } }) }}
+                        {{ form_errors(form.filtreGenre) }}
+                    </div>
+
+                    <div class="border-2 border-black p-3 font-mono">
+                        <div class="text-sm font-bold uppercase mb-1">
+                            {{ form_label(form.filtreProximite) }}
+                        </div>
+                        {{ form_widget(form.filtreProximite, { attr: { class: 'w-full border border-black p-2' } }) }}
+                        {{ form_errors(form.filtreProximite) }}
+                    </div>
+
                 </div>
 
                 <button

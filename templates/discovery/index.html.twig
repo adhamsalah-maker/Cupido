@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Découvrir{% endblock %}
+
+{% block body %}
+    <h1>Profils recommandés</h1>
+
+    {% if profils is empty %}
+        <p>Aucun profil correspondant à vos critères.</p>
+    {% else %}
+        {% for profil in profils %}
+            <div style="border:1px solid #ccc; padding:15px; margin-bottom:15px;">
+                <h3>{{ profil.pseudo }}</h3>
+                <p>Âge : {{ profil.age }}</p>
+                <p>Genre : {{ profil.genre }}</p>
+                <p>Ville : {{ profil.ville }}</p>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

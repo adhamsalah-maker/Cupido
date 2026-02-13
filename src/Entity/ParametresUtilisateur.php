@@ -10,6 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'parametres_utilisateur')]
+
 class ParametresUtilisateur
 {
     /**
@@ -33,15 +34,28 @@ class ParametresUtilisateur
     private bool $notifEmail = false;
 
     #[ORM\Column(name: 'filtre_proximite', type: Types::INTEGER, nullable: true)]
-    #[Assert\GreaterThanOrEqual(0)]
+    #[Assert\GreaterThanOrEqual(
+        value: 0,
+        message: "La distance doit être supérieure ou égale à {{ compared_value }} km."
+    )]
     private ?int $filtreProximite = null;
 
     #[ORM\Column(name: 'filtre_age_min', type: Types::INTEGER, nullable: true)]
-    #[Assert\GreaterThanOrEqual(18)]
+    #[Assert\GreaterThanOrEqual(
+        value: 18,
+        message: "L'âge minimum doit être supérieur ou égal à {{ compared_value }} ans."
+    )]
     private ?int $filtreAgeMin = null;
 
     #[ORM\Column(name: 'filtre_age_max', type: Types::INTEGER, nullable: true)]
-    #[Assert\GreaterThanOrEqual(18)]
+    #[Assert\GreaterThanOrEqual(
+        value: 18,
+        message: "L'âge maximum doit être au minimum de {{ compared_value }} ans."
+    )]
+    #[Assert\GreaterThanOrEqual(
+        propertyPath: "filtreAgeMin",
+        message: "L'âge maximum doit être supérieur ou égal à l'âge minimum."
+    )]
     private ?int $filtreAgeMax = null;
 
     #[ORM\Column(name: 'filtre_genre', length: 10, nullable: true)]

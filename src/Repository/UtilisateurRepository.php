@@ -50,37 +50,41 @@ class UtilisateurRepository extends ServiceEntityRepository
      */
     public function findRecommandations(Utilisateur $user): array
     {
-        $qb = $this->createQueryBuilder('u');
+        $parametres = $user->getParametres();
 
-        $qb->where('u.id != :userId') // Règle 1 : Ne pas s'afficher soi-même
-        ->setParameter('userId', $user->getId());
+        $qb = $this->createQueryBuilder('u')
+            ->where('u.id != :userId') // Ne pas s'afficher soi-même
+            ->andWhere('u.statutVisibilite = true') // Profil visible
+            ->andWhere('u.statutCompte = :actif') // Compte actif
+            ->setParameter('userId', $user->getId())
+            ->setParameter('actif', Utilisateur::STATUT_ACTIF);
 
-        // Règle 2 : Logique de Genre (À ADAPTER SELON TON CAHIER DES CHARGES)
-        // Exemple simple : Si je suis un Homme, je vois des Femmes, et inversement.
-        if ($user->getGenre() === 'HOMME') {
-            $qb->andWhere('u.genre = :targetGenre')
-                ->setParameter('targetGenre', 'FEMME');
-        } elseif ($user->getGenre() === 'FEMME') {
-            $qb->andWhere('u.genre = :targetGenre')
-                ->setParameter('targetGenre', 'HOMME');
+        if ($parametres) {
+
+            // Filtre âge minimum
+            if ($parametres->getFiltreAgeMin() !== null) {
+                $qb->andWhere('u.age >= :ageMin')
+                    ->setParameter('ageMin', $parametres->getFiltreAgeMin());
+            }
+
+            // Filtre âge maximum
+            if ($parametres->getFiltreAgeMax() !== null) {
+                $qb->andWhere('u.age <= :ageMax')
+                    ->setParameter('ageMax', $parametres->getFiltreAgeMax());
+            }
+
+            // Filtre genre
+            if ($parametres->getFiltreGenre() !== null) {
+                $qb->andWhere('u.genre = :genre')
+                    ->setParameter('genre', $parametres->getFiltreGenre());
+            }
         }
-        // Si "Autre" ou "Non binaire", on peut décider de tout afficher ou pas de filtre
 
-        // Règle 3 : Tranche d'âge (Exemple : +/- 5 ans)
-        if ($user->getAge()) {
-            $minAge = $user->getAge() - 5;
-            $maxAge = $user->getAge() + 5;
-
-            $qb->andWhere('u.age BETWEEN :minAge AND :maxAge')
-                ->setParameter('minAge', $minAge)
-                ->setParameter('maxAge', $maxAge);
-        }
-
-        // Règle 4 : Limiter les résultats (pour ne pas charger 1000 profils)
         $qb->setMaxResults(20);
 
         return $qb->getQuery()->getResult();
     }
+
 // verifier que l utilisateur permet la visibilité de son profils
 // rajouter des boutons pour defiler
 //un profil a la foi
