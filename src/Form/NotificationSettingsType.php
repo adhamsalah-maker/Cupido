@@ -53,8 +53,17 @@ class NotificationSettingsType extends AbstractType
             ->add('filtreProximite', IntegerType::class, [
                 'label' => 'Distance maximale (km)',
                 'required' => false,
+            ])
+            ->add('visibiliteProfil', ChoiceType::class, [
+                'label' => 'Qui peut voir mon profil ?',
+                'choices' => [
+                    'Tout le monde' => \App\Entity\Utilisateur::VISIBILITE_TOUT_LE_MONDE,
+                    'Personne' => \App\Entity\Utilisateur::VISIBILITE_PERSONNE,
+                ],
             ]);
-        ;
+
+
+
     }
 
     public function configureOptions(OptionsResolver $resolver): void

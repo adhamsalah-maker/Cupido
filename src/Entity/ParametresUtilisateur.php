@@ -61,6 +61,14 @@ class ParametresUtilisateur
     #[ORM\Column(name: 'filtre_genre', length: 10, nullable: true)]
     #[Assert\Length(max: 10)]
     private ?string $filtreGenre = null;
+    #[ORM\Column(
+        name: 'visibilite_profil',
+        length: 30,
+        options: ['default' => 'TOUT_LE_MONDE']
+    )]
+    private string $visibiliteProfil = 'TOUT_LE_MONDE';
+
+
 
     public function __construct(Utilisateur $utilisateur)
     {
@@ -92,5 +100,16 @@ class ParametresUtilisateur
 
     public function getFiltreGenre(): ?string { return $this->filtreGenre; }
     public function setFiltreGenre(?string $v): self { $this->filtreGenre = $v; return $this; }
+    public function getVisibiliteProfil(): string
+    {
+        return $this->visibiliteProfil;
+    }
+
+    public function setVisibiliteProfil(string $visibiliteProfil): self
+    {
+        $this->visibiliteProfil = $visibiliteProfil;
+        return $this;
+    }
+
 }
 

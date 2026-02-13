@@ -53,27 +53,27 @@ class UtilisateurRepository extends ServiceEntityRepository
         $parametres = $user->getParametres();
 
         $qb = $this->createQueryBuilder('u')
-            ->where('u.id != :userId') // Ne pas s'afficher soi-même
-            ->andWhere('u.statutVisibilite = true') // Profil visible
-            ->andWhere('u.statutCompte = :actif') // Compte actif
+            ->where('u.id != :userId')
+            ->andWhere('u.statutCompte = :actif')
+            ->andWhere('u.roleMetier = :roleUser')
+            ->andWhere('u.niveauVisibilite != :personne')
             ->setParameter('userId', $user->getId())
-            ->setParameter('actif', Utilisateur::STATUT_ACTIF);
+            ->setParameter('actif', Utilisateur::STATUT_ACTIF)
+            ->setParameter('roleUser', Utilisateur::ROLE_UTILISATEUR)
+            ->setParameter('personne', Utilisateur::VISIBILITE_PERSONNE);
 
         if ($parametres) {
 
-            // Filtre âge minimum
             if ($parametres->getFiltreAgeMin() !== null) {
                 $qb->andWhere('u.age >= :ageMin')
                     ->setParameter('ageMin', $parametres->getFiltreAgeMin());
             }
 
-            // Filtre âge maximum
             if ($parametres->getFiltreAgeMax() !== null) {
                 $qb->andWhere('u.age <= :ageMax')
                     ->setParameter('ageMax', $parametres->getFiltreAgeMax());
             }
 
-            // Filtre genre
             if ($parametres->getFiltreGenre() !== null) {
                 $qb->andWhere('u.genre = :genre')
                     ->setParameter('genre', $parametres->getFiltreGenre());
@@ -84,6 +84,7 @@ class UtilisateurRepository extends ServiceEntityRepository
 
         return $qb->getQuery()->getResult();
     }
+
 
 // verifier que l utilisateur permet la visibilité de son profils
 // rajouter des boutons pour defiler

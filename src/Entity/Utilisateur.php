@@ -80,8 +80,17 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'date_creation_compte', type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $dateCreationCompte;
 
-    #[ORM\Column(name: 'statut_visibilite', type: Types::BOOLEAN, options: ['default' => true])]
-    private bool $statutVisibilite = true;
+
+    #[ORM\Column(
+        name: 'niveau_visibilite',
+        length: 30,
+        options: ['default' => 'TOUT_LE_MONDE']
+    )]
+    private string $niveauVisibilite = 'TOUT_LE_MONDE';
+
+
+
+
 
     #[ORM\Column(name: 'role', length: 20)]
     #[Assert\Choice(choices: [self::ROLE_UTILISATEUR, self::ROLE_MODERATEUR])]
@@ -191,5 +200,11 @@ public function getUtilisateurCentresInteret(): Collection
         $this->utilisateurCentresInteret->removeElement($centreInteret);
         return $this;
     }
+
+    public const VISIBILITE_TOUT_LE_MONDE = 'TOUT_LE_MONDE';
+    public const VISIBILITE_MATCHS = 'MATCHS';
+    public const VISIBILITE_CORRESPONDANCE = 'CORRESPONDANCE';
+    public const VISIBILITE_PERSONNE = 'PERSONNE';
+
 
 }
