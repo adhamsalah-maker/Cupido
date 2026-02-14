@@ -11,6 +11,8 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+
 
 class NotificationSettingsType extends AbstractType
 {
@@ -54,13 +56,31 @@ class NotificationSettingsType extends AbstractType
                 'label' => 'Distance maximale (km)',
                 'required' => false,
             ])
-            ->add('visibiliteProfil', ChoiceType::class, [
-                'label' => 'Qui peut voir mon profil ?',
+            ->add('visibiliteAgeMin', IntegerType::class, [
+                'label' => 'Âge minimum des personnes qui peuvent voir mon profil',
+                'required' => false,
+            ])
+
+            ->add('visibiliteAgeMax', IntegerType::class, [
+                'label' => 'Âge maximum des personnes qui peuvent voir mon profil',
+                'required' => false,
+            ])
+
+            ->add('visibiliteGenre', ChoiceType::class, [
+                'label' => 'Genre des personnes qui peuvent voir mon profil',
+                'required' => false,
                 'choices' => [
-                    'Tout le monde' => \App\Entity\Utilisateur::VISIBILITE_TOUT_LE_MONDE,
-                    'Personne' => \App\Entity\Utilisateur::VISIBILITE_PERSONNE,
+                    'Homme' => 'Homme',
+                    'Femme' => 'Femme',
                 ],
-            ]);
+                'placeholder' => 'Tous',
+            ])
+            ->add('visibiliteVille', TextType::class, [
+                'label' => 'Ville des personnes autorisées',
+                'required' => false,
+            ])
+
+        ;
 
 
 

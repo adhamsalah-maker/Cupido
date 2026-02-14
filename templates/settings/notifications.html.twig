@@ -82,24 +82,45 @@
                         </div>
                     </label>
 
-                    {# ================= AJOUT DÉCOUVERTE ================= #}
+                    {# ================= VISIBILITÉ AVANCÉE ================= #}
 
                     <div class="border-t-2 border-black pt-6 mt-6"></div>
+
                     <h2 class="text-lg font-bold font-mono uppercase">
-                        Confidentialité du profil
+                        Criteres de visibilité avancés(Qui peut voir mon profil ?)
                     </h2>
-
-                    <p class="text-sm font-mono text-gray-700 mb-6">
-                        Choisis qui peut voir ton profil sur la plateforme.
-                    </p>
-
-                    <div class="border-2 border-black p-3 font-mono bg-gray-50">
+                    <div class="border-2 border-black p-3 font-mono">
                         <div class="text-sm font-bold uppercase mb-1">
-                            {{ form_label(form.visibiliteProfil) }}
+                            {{ form_label(form.visibiliteAgeMin) }}
                         </div>
-                        {{ form_widget(form.visibiliteProfil, { attr: { class: 'w-full border border-black p-2' } }) }}
-                        {{ form_errors(form.visibiliteProfil) }}
+                        {{ form_widget(form.visibiliteAgeMin, { attr: { class: 'w-full border border-black p-2' } }) }}
+                        {{ form_errors(form.visibiliteAgeMin) }}
                     </div>
+
+                    <div class="border-2 border-black p-3 font-mono">
+                        <div class="text-sm font-bold uppercase mb-1">
+                            {{ form_label(form.visibiliteAgeMax) }}
+                        </div>
+                        {{ form_widget(form.visibiliteAgeMax, { attr: { class: 'w-full border border-black p-2' } }) }}
+                        {{ form_errors(form.visibiliteAgeMax) }}
+                    </div>
+
+                    <div class="border-2 border-black p-3 font-mono">
+                        <div class="text-sm font-bold uppercase mb-1">
+                            {{ form_label(form.visibiliteGenre) }}
+                        </div>
+                        {{ form_widget(form.visibiliteGenre, { attr: { class: 'w-full border border-black p-2' } }) }}
+                        {{ form_errors(form.visibiliteGenre) }}
+                    </div>
+
+                    <div class="border-2 border-black p-3 font-mono">
+                        <div class="text-sm font-bold uppercase mb-1">
+                            {{ form_label(form.visibiliteVille) }}
+                        </div>
+                        {{ form_widget(form.visibiliteVille, { attr: { class: 'w-full border border-black p-2' } }) }}
+                        {{ form_errors(form.visibiliteVille) }}
+                    </div>
+
 
                     <div class="border-t-2 border-black pt-6 mt-6"></div>
                     <h2 class="text-lg font-bold font-mono uppercase">

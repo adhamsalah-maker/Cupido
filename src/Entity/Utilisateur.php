@@ -80,18 +80,6 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'date_creation_compte', type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $dateCreationCompte;
 
-
-    #[ORM\Column(
-        name: 'niveau_visibilite',
-        length: 30,
-        options: ['default' => 'TOUT_LE_MONDE']
-    )]
-    private string $niveauVisibilite = 'TOUT_LE_MONDE';
-
-
-
-
-
     #[ORM\Column(name: 'role', length: 20)]
     #[Assert\Choice(choices: [self::ROLE_UTILISATEUR, self::ROLE_MODERATEUR])]
     private string $roleMetier = self::ROLE_UTILISATEUR;
@@ -147,9 +135,6 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPhotos(?array $photos): self { $this->photos = $photos; return $this; }
 
     public function getDateCreationCompte(): \DateTimeImmutable { return $this->dateCreationCompte; }
-
-    public function isStatutVisibilite(): bool { return $this->statutVisibilite; }
-    public function setStatutVisibilite(bool $statutVisibilite): self { $this->statutVisibilite = $statutVisibilite; return $this; }
 
     public function getRoleMetier(): string { return $this->roleMetier; }
     public function setRoleMetier(string $roleMetier): self { $this->roleMetier = $roleMetier; return $this; }

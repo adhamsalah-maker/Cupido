@@ -10,7 +10,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'parametres_utilisateur')]
-
 class ParametresUtilisateur
 {
     /**
@@ -20,6 +19,10 @@ class ParametresUtilisateur
     #[ORM\OneToOne(inversedBy: 'parametres', targetEntity: Utilisateur::class)]
     #[ORM\JoinColumn(name: 'id_utilisateur', referencedColumnName: 'id_utilisateur', nullable: false, onDelete: 'CASCADE')]
     private Utilisateur $utilisateur;
+
+    /* ==========================
+     *  NOTIFICATIONS
+     * ========================== */
 
     #[ORM\Column(name: 'notif_messages', type: Types::BOOLEAN)]
     private bool $notifMessages = true;
@@ -32,6 +35,10 @@ class ParametresUtilisateur
 
     #[ORM\Column(name: 'notif_email', type: Types::BOOLEAN)]
     private bool $notifEmail = false;
+
+    /* ==========================
+     *  FILTRES DE DÉCOUVERTE
+     * ========================== */
 
     #[ORM\Column(name: 'filtre_proximite', type: Types::INTEGER, nullable: true)]
     #[Assert\GreaterThanOrEqual(
@@ -61,19 +68,52 @@ class ParametresUtilisateur
     #[ORM\Column(name: 'filtre_genre', length: 10, nullable: true)]
     #[Assert\Length(max: 10)]
     private ?string $filtreGenre = null;
-    #[ORM\Column(
-        name: 'visibilite_profil',
-        length: 30,
-        options: ['default' => 'TOUT_LE_MONDE']
-    )]
+
+    /* ==========================
+     *  VISIBILITÉ DU PROFIL (B)
+     * ========================== */
+
+    #[ORM\Column(name: 'visibilite_profil', length: 30, options: ['default' => 'TOUT_LE_MONDE'])]
     private string $visibiliteProfil = 'TOUT_LE_MONDE';
 
+    #[ORM\Column(name: 'visibilite_age_min', type: Types::INTEGER, nullable: true)]
+    #[Assert\GreaterThanOrEqual(
+        value: 18,
+        message: "L'âge minimum de visibilité doit être au moins {{ compared_value }} ans."
+    )]
+    private ?int $visibiliteAgeMin = null;
 
+    #[ORM\Column(name: 'visibilite_age_max', type: Types::INTEGER, nullable: true)]
+    #[Assert\GreaterThanOrEqual(
+        value: 18,
+        message: "L'âge maximum de visibilité doit être au moins {{ compared_value }} ans."
+    )]
+    #[Assert\GreaterThanOrEqual(
+        propertyPath: "visibiliteAgeMin",
+        message: "L'âge maximum de visibilité doit être supérieur ou égal à l'âge minimum."
+    )]
+    private ?int $visibiliteAgeMax = null;
+
+    #[ORM\Column(name: 'visibilite_genre', length: 10, nullable: true)]
+    #[Assert\Length(max: 10)]
+    private ?string $visibiliteGenre = null;
+
+    #[ORM\Column(name: 'visibilite_ville', length: 50, nullable: true)]
+    #[Assert\Length(max: 50)]
+    private ?string $visibiliteVille = null;
+
+    /* ==========================
+     *  CONSTRUCTEUR
+     * ========================== */
 
     public function __construct(Utilisateur $utilisateur)
     {
         $this->utilisateur = $utilisateur;
     }
+
+    /* ==========================
+     *  GETTERS / SETTERS
+     * ========================== */
 
     public function getUtilisateur(): Utilisateur { return $this->utilisateur; }
 
@@ -100,16 +140,19 @@ class ParametresUtilisateur
 
     public function getFiltreGenre(): ?string { return $this->filtreGenre; }
     public function setFiltreGenre(?string $v): self { $this->filtreGenre = $v; return $this; }
-    public function getVisibiliteProfil(): string
-    {
-        return $this->visibiliteProfil;
-    }
 
-    public function setVisibiliteProfil(string $visibiliteProfil): self
-    {
-        $this->visibiliteProfil = $visibiliteProfil;
-        return $this;
-    }
+    public function getVisibiliteProfil(): string { return $this->visibiliteProfil; }
+    public function setVisibiliteProfil(string $v): self { $this->visibiliteProfil = $v; return $this; }
 
+    public function getVisibiliteAgeMin(): ?int { return $this->visibiliteAgeMin; }
+    public function setVisibiliteAgeMin(?int $v): self { $this->visibiliteAgeMin = $v; return $this; }
+
+    public function getVisibiliteAgeMax(): ?int { return $this->visibiliteAgeMax; }
+    public function setVisibiliteAgeMax(?int $v): self { $this->visibiliteAgeMax = $v; return $this; }
+
+    public function getVisibiliteGenre(): ?string { return $this->visibiliteGenre; }
+    public function setVisibiliteGenre(?string $v): self { $this->visibiliteGenre = $v; return $this; }
+
+    public function getVisibiliteVille(): ?string { return $this->visibiliteVille; }
+    public function setVisibiliteVille(?string $v): self { $this->visibiliteVille = $v; return $this; }
 }
-

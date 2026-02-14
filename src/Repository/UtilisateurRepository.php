@@ -53,14 +53,44 @@ class UtilisateurRepository extends ServiceEntityRepository
         $parametres = $user->getParametres();
 
         $qb = $this->createQueryBuilder('u')
+            ->join('u.parametres', 'p')
             ->where('u.id != :userId')
             ->andWhere('u.statutCompte = :actif')
-            ->andWhere('u.roleMetier = :roleUser')
-            ->andWhere('u.niveauVisibilite != :personne')
+            ->andWhere('p.visibiliteProfil != :personne')
             ->setParameter('userId', $user->getId())
             ->setParameter('actif', Utilisateur::STATUT_ACTIF)
-            ->setParameter('roleUser', Utilisateur::ROLE_UTILISATEUR)
-            ->setParameter('personne', Utilisateur::VISIBILITE_PERSONNE);
+            ->setParameter('personne', 'PERSONNE');
+
+        /*
+         * =========================
+         *  RÈGLES DE VISIBILITÉ AVANCÉE
+         * =========================
+         */
+
+        $qb->andWhere(
+            $qb->expr()->orX(
+                'p.visibiliteProfil = :toutLeMonde',
+                $qb->expr()->andX(
+                    'p.visibiliteProfil = :avancee',
+
+                    '(p.visibiliteAgeMin IS NULL OR :viewerAge >= p.visibiliteAgeMin)',
+                    '(p.visibiliteAgeMax IS NULL OR :viewerAge <= p.visibiliteAgeMax)',
+                    '(p.visibiliteGenre IS NULL OR p.visibiliteGenre = :viewerGenre)',
+                    '(p.visibiliteVille IS NULL OR p.visibiliteVille = :viewerVille)'
+                )
+            )
+        )
+            ->setParameter('toutLeMonde', 'TOUT_LE_MONDE')
+            ->setParameter('avancee', 'AVANCEE')
+            ->setParameter('viewerAge', $user->getAge())
+            ->setParameter('viewerGenre', $user->getGenre())
+            ->setParameter('viewerVille', $user->getVille());
+
+        /*
+         * =========================
+         *  FILTRES DE DÉCOUVERTE
+         * =========================
+         */
 
         if ($parametres) {
 
@@ -80,10 +110,11 @@ class UtilisateurRepository extends ServiceEntityRepository
             }
         }
 
-        $qb->setMaxResults(20);
-
-        return $qb->getQuery()->getResult();
+        return $qb->setMaxResults(20)
+            ->getQuery()
+            ->getResult();
     }
+
 
 
 // verifier que l utilisateur permet la visibilité de son profils
