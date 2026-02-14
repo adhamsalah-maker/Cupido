@@ -150,6 +150,9 @@
                     Enregistrer
                 </button>
 
+                {# CSRF token #}
+                {{ form_rest(form) }}
+
                 {{ form_end(form) }}
 
                 <div class="mt-4 text-xs font-mono text-gray-700">

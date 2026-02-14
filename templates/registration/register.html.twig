@@ -105,6 +105,9 @@
                     Créer mon compte
                 </button>
 
+                {# CSRF token #}
+                {{ form_rest(registrationForm) }}
+
                 {{ form_end(registrationForm) }}
 
                 <div class="mt-4 text-xs font-mono text-gray-700">

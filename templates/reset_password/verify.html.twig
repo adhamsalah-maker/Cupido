@@ -47,6 +47,8 @@
                         >
                     </div>
 
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('verify_otp') }}">
+
                     <div class="flex gap-2">
                         <a
                             href="{{ path('app_reset_password_index') }}"

@@ -62,6 +62,9 @@
                     Transmettre le document
                 </button>
 
+                {# CSRF token #}
+                {{ form_rest(form) }}
+
                 {{ form_end(form) }}
             </div>
         </div>

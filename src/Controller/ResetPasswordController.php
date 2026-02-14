@@ -41,6 +41,12 @@ final class ResetPasswordController extends AbstractController {
      */
     #[Route('/request', name: 'app_reset_password_request', methods: ['POST'])]
     public function request(Request $request, UtilisateurRepository $userRepository, SessionInterface $session, MailerInterface $mailer): Response {
+        // Validate CSRF token
+        if (!$this->isCsrfTokenValid('reset_password_request', $request->request->get('_csrf_token'))) {
+            $this->addFlash('error', 'Token de sécurité invalide. Veuillez réessayer.');
+            return $this->redirectToRoute('app_reset_password_index');
+        }
+
         $email = $request->request->get('email');
         $user  = $userRepository->findOneBy(['email' => $email]);
 
@@ -84,6 +90,12 @@ final class ResetPasswordController extends AbstractController {
 
         // Check if the form is submitted
         if ($request->isMethod('POST')) {
+            // Validate CSRF token
+            if (!$this->isCsrfTokenValid('verify_otp', $request->request->get('_csrf_token'))) {
+                $this->addFlash('error', 'Token de sécurité invalide. Veuillez réessayer.');
+                return $this->redirectToRoute('app_reset_password_verify');
+            }
+
             $inputOtp = (string) $request->request->get('otp');
             $sessionOtp = (string) $session->get('reset_password_otp');
 
@@ -115,6 +127,12 @@ final class ResetPasswordController extends AbstractController {
 
         // Check if the form is submitted
         if ($request->isMethod('POST')) {
+            // Validate CSRF token
+            if (!$this->isCsrfTokenValid('reset_password', $request->request->get('_csrf_token'))) {
+                $this->addFlash('error', 'Token de sécurité invalide. Veuillez réessayer.');
+                return $this->redirectToRoute('app_reset_password_reset');
+            }
+
             $newPassword     = $request->request->get('new_password');
             $confirmPassword = $request->request->get('confirm_password');
 

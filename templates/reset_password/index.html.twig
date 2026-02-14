@@ -45,6 +45,8 @@
                         >
                     </div>
 
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('reset_password_request') }}">
+
                     <div class="flex gap-2">
                         <a
                             href="{{ path('app_sign_in') }}"
