@@ -15,6 +15,22 @@ class LikeRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Like::class);
     }
+    public function findExistingLike(Utilisateur $emetteur, Utilisateur $cible): ?Like
+    {
+        return $this->findOneBy([
+            'emetteur' => $emetteur,
+            'cible' => $cible
+        ]);
+    }
+
+    public function findReciprocalLike(Utilisateur $moi, Utilisateur $lautre): ?Like
+    {
+        return $this->findOneBy([
+            'emetteur' => $lautre,
+            'cible' => $moi
+        ]);
+    }
+
 
     //    /**
     //     * @return Like[] Returns an array of Like objects

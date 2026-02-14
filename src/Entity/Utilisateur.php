@@ -103,12 +103,10 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(mappedBy: 'utilisateur', targetEntity: UtilisateurCentreInteret::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
     private Collection $utilisateurCentresInteret;
 
-
     public function __construct()
     {
         $this->dateCreationCompte = new \DateTimeImmutable();
         $this->utilisateurCentresInteret = new ArrayCollection();
-
     }
 
     public function getId(): ?int { return $this->id; }
@@ -173,7 +171,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-public function getUtilisateurCentresInteret(): Collection
+    public function getUtilisateurCentresInteret(): Collection
     {
         return $this->utilisateurCentresInteret;
     }
@@ -191,5 +189,4 @@ public function getUtilisateurCentresInteret(): Collection
         $this->utilisateurCentresInteret->removeElement($centreInteret);
         return $this;
     }
-
 }

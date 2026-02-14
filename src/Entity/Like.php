@@ -8,11 +8,13 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(name: 'like')]
-#[ORM\UniqueConstraint(name: 'uniq_like_emetteur_cible', columns: ['id_emetteur', 'id_cible'])]
-#[ORM\Index(name: 'idx_like_date', columns: ['date_like'])]
-#[ORM\Index(name: 'idx_like_emetteur', columns: ['id_emetteur'])]
-#[ORM\Index(name: 'idx_like_cible', columns: ['id_cible'])]
+#[ORM\Table(name: 'user_like')]
+// REGARDE ICI : J'ai changé "uniq_like_..." en "uniq_user_like_..."
+#[ORM\UniqueConstraint(name: 'uniq_user_like_emetteur_cible', columns: ['id_emetteur', 'id_cible'])]
+// ET ICI : J'ai changé "idx_like_..." en "idx_user_like_..."
+#[ORM\Index(name: 'idx_user_like_date', columns: ['date_like'])]
+#[ORM\Index(name: 'idx_user_like_emetteur', columns: ['id_emetteur'])]
+#[ORM\Index(name: 'idx_user_like_cible', columns: ['id_cible'])]
 class Like
 {
     #[ORM\Id]
@@ -33,6 +35,12 @@ class Like
 
     #[ORM\Column(name: 'est_match', type: Types::BOOLEAN, nullable: true)]
     private ?bool $estMatch = null;
+
+    #[ORM\Column(length: 10, options: ['default' => 'LIKE'])]
+    private string $type = 'LIKE';
+
+    public function getType(): string { return $this->type; }
+    public function setType(string $type): self { $this->type = $type; return $this; }
 
     public function __construct(Utilisateur $emetteur, Utilisateur $cible)
     {
