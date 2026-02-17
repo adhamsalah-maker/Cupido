@@ -25,15 +25,7 @@ class CreateTestUserCommand extends Command {
         parent::__construct();
     }
 
-    protected function configure(): void {
-        $this
-            ->addArgument('username', InputArgument::REQUIRED, 'Nom d\'utilisateur (pseudo)')
-            ->addOption('email',     null, InputOption::VALUE_OPTIONAL, 'Email (par défaut: {username}@test.com)')
-            ->addOption('age',       null, InputOption::VALUE_OPTIONAL, 'Âge', 25)
-            ->addOption('moderator', null, InputOption::VALUE_NONE, 'Créer en tant que modérateur')
-            ->addOption('actif',     null, InputOption::VALUE_NONE, 'Compte actif (sinon en attente de document)')
-        ;
-    }
+    protected function configure(): void {}
 
     protected function execute(InputInterface $input, OutputInterface $output): int {
         $io = new SymfonyStyle($input, $output);
@@ -44,11 +36,14 @@ class CreateTestUserCommand extends Command {
             return Command::FAILURE;
         }
 
-        $username    = $input->getArgument('username');
-        $email       = $input->getOption('email') ?: $username . '@test.com';
-        $age         = (int) $input->getOption('age');
-        $isModerator = $input->getOption('moderator');
-        $isActif     = $input->getOption('actif');
+        $io->title('Création d\'un utilisateur de test');
+
+        // Générer un pseudo par défaut avec des caractères aléatoires
+        $randomChars = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz0123456789'), 0, 6);
+        $defaultUsername = 'test-' . $randomChars;
+
+        // Demander le pseudo
+        $username = $io->ask('Pseudo', $defaultUsername);
 
         // Vérifier si l'utilisateur existe déjà
         $existingUser = $this->entityManager->getRepository(Utilisateur::class)->findOneBy(['pseudo' => $username]);
@@ -58,23 +53,39 @@ class CreateTestUserCommand extends Command {
             return Command::FAILURE;
         }
 
+        // Email automatique basé sur le pseudo
+        $email = $username . '@gmail.com';
+
+        // Demander l'âge
+        $age = (int) $io->ask('Âge', '23');
+
+        // Demander le genre
+        $genre = $io->choice('Genre', ['HOMME', 'FEMME'], 'HOMME');
+
+        // Demander le rôle
+        $role = $io->choice('Rôle', ['utilisateur', 'admin'], 'utilisateur');
+
+        // Demander le statut
+        $status = $io->choice('Statut', ['actif', 'inactif'], 'actif');
+
         // Créer l'utilisateur
         $user = new Utilisateur();
         $user->setPseudo($username);
         $user->setEmail($email);
         $user->setAge($age);
+        $user->setGenre($genre);
 
-        // Mot de passe par défaut: "test"
-        $hashedPassword = $this->passwordHasher->hashPassword($user, 'test');
+        // Mot de passe par défaut: "Test123!"
+        $hashedPassword = $this->passwordHasher->hashPassword($user, 'Test123!');
         $user->setMotDePasse($hashedPassword);
 
         // Définir le rôle
-        if ($isModerator) {
+        if ($role === 'admin') {
             $user->setRoleMetier(Utilisateur::ROLE_MODERATEUR);
         }
 
         // Définir le statut du compte
-        if ($isActif) {
+        if ($status === 'actif') {
             $user->setStatutCompte(Utilisateur::STATUT_ACTIF);
         } else {
             $user->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_DOC);
@@ -87,8 +98,10 @@ class CreateTestUserCommand extends Command {
             "Utilisateur de test créé avec succès !",
             "Pseudo: {$username}",
             "Email: {$email}",
-            "Mot de passe: test",
-            "Rôle: " . ($isModerator ? 'MODERATEUR' : 'UTILISATEUR'),
+            "Âge: {$age}",
+            "Genre: {$genre}",
+            "Mot de passe: Test123!",
+            "Rôle: " . ($role === 'admin' ? 'ADMIN (MODERATEUR)' : 'UTILISATEUR'),
             "Statut: " . $user->getStatutCompte(),
         ]);
 
