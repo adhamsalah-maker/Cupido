@@ -12,7 +12,7 @@ final class HomePageController extends AbstractController {
 
         $user = $this->getUser();
 
-        if (!$user) {
+        if ($user) {
             return $this->redirectToRoute('app_dashboard');
         }
 
