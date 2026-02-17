@@ -8,3 +8,5 @@
 /dataSources.local.xml
 # Editor-based HTTP Client requests
 /httpRequests/
+/caches/deviceStreaming.xml
+/symfony2.xml

@@ -21,6 +21,11 @@
         <testsuite name="Project Test Suite">
             <directory>tests</directory>
         </testsuite>
+        <testsuite name="AA">
+            <file>tests/Controller/NotificationControllerTest.php</file>
+            <file>tests/Controller/AdminVerificationTest.php</file>
+            <file>tests/Controller/DashboardTest.php</file>
+        </testsuite>
     </testsuites>
 
     <source ignoreSuppressionOfDeprecations="true"
