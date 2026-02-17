@@ -22,7 +22,7 @@ final class ProfileController extends AbstractController
         $user = $this->getUser();
 
         if (!$user) {
-            return $this->redirectToRoute('app_login');
+            return $this->redirectToRoute('app_sign_in');
         }
 
         $form = $this->createForm(ProfileFormType::class, $user);

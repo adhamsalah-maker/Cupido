@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Utilisateur;
+use App\Entity\CentreInteret;
+use App\Entity\UtilisateurCentreInteret;
+use App\Repository\UtilisateurRepository;
+use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class ProfileControllerTest extends WebTestCase
+{
+    private $client;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $schemaTool = new SchemaTool($entityManager);
+        $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
+
+        $schemaTool->dropSchema($metadata);
+        $schemaTool->createSchema($metadata);
+
+        // Création utilisateur test
+        $user = new Utilisateur();
+        $user->setEmail('test@example.com');
+        $user->setPseudo('Tester');
+        $user->setAge(25);
+        $user->setGenre('HOMME');
+        $user->setMotDePasse('password');
+
+
+        $user->setStatutCompte(Utilisateur::STATUT_ACTIF);
+
+        $entityManager->persist($user);
+
+        // Création centre d'intérêt
+        $centre = new CentreInteret();
+        $centre->setNom('Sport');
+        $entityManager->persist($centre);
+
+        $entityManager->flush();
+    }
+
+    private function loginUser(): void
+    {
+        $user = static::getContainer()
+            ->get(UtilisateurRepository::class)
+            ->findOneBy(['email' => 'test@example.com']);
+
+        $this->client->loginUser($user);
+    }
+
+
+    // TEST 1 : Accès non authentifié
+
+    public function testAccessDeniedWhenNotLogged(): void
+    {
+        $this->client->request('GET', '/profile');
+
+        // Ton routeur montre /signin
+        $this->assertResponseRedirects('/signin');
+    }
+
+
+    // TEST 2 : Modification profil
+
+    public function testUpdateProfile(): void
+    {
+        $this->loginUser();
+
+        $crawler = $this->client->request('GET', '/profile');
+        $this->assertResponseIsSuccessful();
+
+        // Soumission via le name du bouton (plus fiable)
+        $this->client->submitForm('profile_form[save]', [
+            'profile_form[pseudo]' => 'NewPseudo',
+            'profile_form[ville]' => 'Paris',
+            'profile_form[quartier]' => 'Montmartre',
+            'profile_form[description]' => 'Nouvelle description',
+        ]);
+
+        $this->assertResponseRedirects('/profile');
+        $this->client->followRedirect();
+
+        $user = static::getContainer()
+            ->get(UtilisateurRepository::class)
+            ->findOneBy(['email' => 'test@example.com']);
+
+        $this->assertSame('NewPseudo', $user->getPseudo());
+        $this->assertSame('Paris', $user->getVille());
+        $this->assertSame('Montmartre', $user->getQuartier());
+    }
+
+
+    // TEST 3 : Ajouter centre d'intérêt
+    public function testAddCentreInteret(): void
+    {
+        $this->loginUser();
+
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+
+        $centre = $entityManager
+            ->getRepository(CentreInteret::class)
+            ->findOneBy(['nom' => 'Sport']);
+
+        $this->client->request('POST', '/profile/centre-interet/add/' . $centre->getId());
+
+        $this->assertResponseIsSuccessful();
+        $this->assertResponseHeaderSame('content-type', 'application/json');
+
+        $data = json_decode($this->client->getResponse()->getContent(), true);
+        $this->assertTrue($data['success'] ?? false);
+
+        // Reload user proprement
+        $user = $entityManager->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com']);
+        $entityManager->refresh($user);
+
+        $this->assertCount(1, $user->getUtilisateurCentresInteret());
+    }
+
+
+    // TEST 4 : Supprimer centre
+    public function testRemoveCentreInteret(): void
+    {
+        $this->loginUser();
+
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+
+        $centre = $entityManager->getRepository(CentreInteret::class)
+            ->findOneBy(['nom' => 'Sport']);
+
+        $user = $entityManager->getRepository(Utilisateur::class)
+            ->findOneBy(['email' => 'test@example.com']);
+
+        $uci = new \App\Entity\UtilisateurCentreInteret($user, $centre);
+        $user->addUtilisateurCentreInteret($uci);
+
+        $entityManager->persist($uci);
+        $entityManager->flush();
+
+        $entityManager->clear();
+
+        // Recharger le user proprement
+        $user = $entityManager->getRepository(Utilisateur::class)
+            ->findOneBy(['email' => 'test@example.com']);
+
+        // Relogin avec user à jour
+        $this->client->loginUser($user);
+
+        $this->client->request('POST', '/profile/centre-interet/remove/' . $centre->getId());
+
+        $this->assertResponseIsSuccessful();
+    }
+
+
+    // TEST 5 : Suppression photo inexistante
+    public function testDeleteNonExistingPhoto(): void
+    {
+        $this->loginUser();
+
+        $this->client->request('GET', '/profile/photo/delete/fake.jpg');
+
+
+        $this->assertResponseRedirects('/profile');
+    }
+}
