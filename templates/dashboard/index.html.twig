@@ -6,21 +6,51 @@
     <div class="flex flex-col min-h-screen bg-gray-50 font-mono overflow-hidden">
 
         {# --- HEADER --- #}
-        <header class="w-full py-4 px-6 border-b-2 border-gray-200 flex justify-between items-center bg-white sticky top-0 z-50 shadow-sm">
-            <div class="text-2xl font-black tracking-tighter text-red-600 uppercase italic">CUPIDO</div>
+        <header class="w-full py-6 px-8 border-b-2 border-gray-100 flex justify-between items-center bg-white sticky top-0 z-50">
+            <div class="text-2xl font-bold tracking-tighter text-red-600 uppercase">CUPIDO</div>
             {% if app.user %}
-                <div class="flex gap-4 items-center">
-                    <span class="text-xs font-bold uppercase hidden md:inline">Bonjour {{ app.user.pseudo }}</span>
+                <div class="flex gap-3 items-center">
+                    <div class="text-xs font-bold uppercase px-4 py-2">
+                        Bonjour {{ app.user.pseudo }}
+                    </div>
+
                     {% set unread = unread_notifications_count() %}
 
-                    <a href="{{ path('app_profile') }}" class="btn-nav">Profil</a>
-                    <a href="{{ path('app_notifications') }}" class="btn-nav relative">
-                        Notifs
+                    <a href="{{ path('app_profile') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Profil
+                    </a>
+
+                    <a href="{{ path('app_notifications') }}"
+                       class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Notifications
                         {% if unread > 0 %}
-                            <span class="absolute -top-2 -right-2 bg-red-600 text-white text-[10px] w-5 h-5 flex items-center justify-center rounded-full border-2 border-white">{{ unread > 99 ? '99+' : unread }}</span>
+                            <span class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center border-2 border-black">
+                                {{ unread > 99 ? '99+' : unread }}
+                            </span>
                         {% endif %}
                     </a>
-                    <a href="{{ path('app_logout') }}" class="text-xs font-bold uppercase px-4 py-2 bg-black text-white hover:bg-gray-800 transition-transform hover:scale-105">Déconnexion</a>
+
+                    <a href="{{ path('settings_notifications') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Paramètres
+                    </a>
+
+                    <a href="{{ path('app_logout') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
+                        Se déconnecter
+                    </a>
+                </div>
+            {% else %}
+                <div class="flex gap-4">
+                    <a href="{{ path('app_sign_in') }}"
+                       class="text-xs font-bold uppercase border-none hover:bg-transparent px-4 py-2 transition-colors">
+                        Se connecter
+                    </a>
+                    <a href="{{ path('app_register') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
+                        S'inscrire
+                    </a>
                 </div>
             {% endif %}
         </header>
