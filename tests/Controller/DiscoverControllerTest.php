@@ -26,17 +26,28 @@ final class DiscoverControllerTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $_ENV['MAILER_DSN'] = $_ENV['MAILER_DSN'] ?? 'null://null';
-        $_SERVER['MAILER_DSN'] = $_ENV['MAILER_DSN'];
-        putenv('MAILER_DSN=' . $_ENV['MAILER_DSN']);
-
+        parent::setUp();
         $this->client = static::createClient();
 
         $this->em = $this->client->getContainer()->get('doctrine')->getManager();
         $schemaTool = new SchemaTool($this->em);
         $metadata = $this->em->getMetadataFactory()->getAllMetadata();
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+
+        // Met à jour le schéma
+        $schemaTool->updateSchema($metadata);
+
+        // Nettoyage des données
+        $connection = $this->em->getConnection();
+        $tables = $connection->createSchemaManager()->listTableNames();
+        foreach ($tables as $table) {
+            try {
+                $connection->executeStatement("TRUNCATE TABLE \"$table\" RESTART IDENTITY CASCADE");
+            } catch (\Throwable $e) {
+                try {
+                    $connection->executeStatement("DELETE FROM \"$table\"");
+                } catch (\Throwable $innerE) {}
+            }
+        }
     }
 
 

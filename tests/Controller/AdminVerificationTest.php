@@ -26,18 +26,28 @@ final class AdminVerificationTest extends WebTestCase
 
     protected function setUp(): void
     {
-        // Désactive l'envoi de mails pendant les tests
-        $_ENV['MAILER_DSN'] = $_ENV['MAILER_DSN'] ?? 'null://null';
-        $_SERVER['MAILER_DSN'] = $_ENV['MAILER_DSN'];
-        putenv('MAILER_DSN=' . $_ENV['MAILER_DSN']);
-
+        parent::setUp();
         $this->client = static::createClient();
 
         $this->em = $this->client->getContainer()->get('doctrine')->getManager();
         $schemaTool = new SchemaTool($this->em);
         $metadata = $this->em->getMetadataFactory()->getAllMetadata();
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+
+        // Mets à jour le schéma (crée les tables manquantes)
+        $schemaTool->updateSchema($metadata);
+
+        // Nettoyage complet des données
+        $connection = $this->em->getConnection();
+        $tables = $connection->createSchemaManager()->listTableNames();
+        foreach ($tables as $table) {
+            try {
+                $connection->executeStatement("TRUNCATE TABLE \"$table\" RESTART IDENTITY CASCADE");
+            } catch (\Throwable $e) {
+                try {
+                    $connection->executeStatement("DELETE FROM \"$table\"");
+                } catch (\Throwable $innerE) {}
+            }
+        }
 
         $this->projectDir = $this->client->getContainer()->getParameter('kernel.project_dir');
     }

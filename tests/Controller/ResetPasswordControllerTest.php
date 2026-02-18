@@ -22,16 +22,28 @@ final class ResetPasswordControllerTest extends WebTestCase
     {
         $this->client = ResetPasswordControllerTest::createClient();
 
-        // 1. Réinitialisation complète de la base de données de test
+        // Réinitialisation de la base de données de test
         $entityManager = ResetPasswordControllerTest::getContainer()->get('doctrine')->getManager();
         $schemaTool = new SchemaTool($entityManager);
         $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
 
-        // On supprime et on recrée le schéma
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        // Met à jour le schéma
+        $schemaTool->updateSchema($metadata);
 
-        // 2. Création de l'utilisateur de test
+        // Nettoyage des données
+        $connection = $entityManager->getConnection();
+        $tables = $connection->createSchemaManager()->listTableNames();
+        foreach ($tables as $table) {
+            try {
+                $connection->executeStatement("TRUNCATE TABLE \"$table\" RESTART IDENTITY CASCADE");
+            } catch (\Throwable $e) {
+                try {
+                    $connection->executeStatement("DELETE FROM \"$table\"");
+                } catch (\Throwable $innerE) {}
+            }
+        }
+
+        // Création de l'utilisateur de test
         $this->createTestUser($entityManager, [
             'email' => 'test@example.com',
             'prenom' => 'Tester',

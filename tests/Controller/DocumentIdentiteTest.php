@@ -31,8 +31,22 @@ class DocumentIdentiteTest extends WebTestCase {
 
         $schemaTool = new SchemaTool($this->entityManager);
         $metadata = $this->entityManager->getMetadataFactory()->getAllMetadata();
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+
+        // Met à jour le schéma
+        $schemaTool->updateSchema($metadata);
+
+        // Nettoyage des données
+        $connection = $this->entityManager->getConnection();
+        $tables = $connection->createSchemaManager()->listTableNames();
+        foreach ($tables as $table) {
+            try {
+                $connection->executeStatement("TRUNCATE TABLE \"$table\" RESTART IDENTITY CASCADE");
+            } catch (\Throwable $e) {
+                try {
+                    $connection->executeStatement("DELETE FROM \"$table\"");
+                } catch (\Throwable $innerE) {}
+            }
+        }
     }
 
     /**
