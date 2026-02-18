@@ -6,6 +6,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\Notification;
 use App\Entity\Utilisateur;
+use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -17,6 +18,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class NotificationControllerTest extends WebTestCase
 {
+    use TestUserTrait;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
 
@@ -36,22 +39,7 @@ final class NotificationControllerTest extends WebTestCase
         $schemaTool->createSchema($metadata);
     }
 
-    private function createUser(string $email, string $pseudo = 'User', string $roleMetier = Utilisateur::ROLE_UTILISATEUR): Utilisateur
-    {
-        $u = new Utilisateur();
-        $u->setEmail($email);
-        $u->setPseudo($pseudo);
-        $u->setMotDePasse('hashed');
-        $u->setAge(25);
-        $u->setGenre('HOMME');
-        $u->setRoleMetier($roleMetier);
-        $u->setStatutCompte(Utilisateur::STATUT_ACTIF);
 
-        $this->em->persist($u);
-        $this->em->flush();
-
-        return $u;
-    }
 
     private function createNotification(Utilisateur $user, string $type, string $content, bool $read = false): Notification
     {
@@ -104,8 +92,8 @@ final class NotificationControllerTest extends WebTestCase
      */
     public function testListShowsOnlyCurrentUserNotificationsAndUnreadCount(): void
     {
-        $u1 = $this->createUser('u1@example.com', 'U1');
-        $u2 = $this->createUser('u2@example.com', 'U2');
+        $u1 = $this->createTestUser($this->em, ['email' => 'u1@example.com', 'prenom' => 'U1', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $u2 = $this->createTestUser($this->em, ['email' => 'u2@example.com', 'prenom' => 'U2', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
 
         $this->createNotification($u1, 'MESSAGE', 'Bonjour', false);
         $this->createNotification($u1, 'MATCH', 'Vous avez un match', true);
@@ -133,9 +121,9 @@ final class NotificationControllerTest extends WebTestCase
      */
     public function testMarkReadRequiresOwnershipAndValidCsrf(): void
     {
-        $u1 = $this->createUser('u1@example.com', 'U1');
+        $u1 = $this->createTestUser($this->em, ['email' => 'u1@example.com', 'prenom' => 'U1', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
         $u1Id = $u1->getId();
-        $u2 = $this->createUser('u2@example.com', 'U2');
+        $u2 = $this->createTestUser($this->em, ['email' => 'u2@example.com', 'prenom' => 'U2', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
 
         $n1 = $this->createNotification($u1, 'MESSAGE', 'A lire', false);
         $n1Id = $n1->getId();
@@ -173,9 +161,9 @@ final class NotificationControllerTest extends WebTestCase
      */
     public function testDeleteIsSoftDeleteAndRequiresOwnershipAndCsrf(): void
     {
-        $u1 = $this->createUser('u1@example.com', 'U1');
+        $u1 = $this->createTestUser($this->em, ['email' => 'u1@example.com', 'prenom' => 'U1', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
         $u1Id = $u1->getId();
-        $u2 = $this->createUser('u2@example.com', 'U2');
+        $u2 = $this->createTestUser($this->em, ['email' => 'u2@example.com', 'prenom' => 'U2', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
 
         $n1 = $this->createNotification($u1, 'MESSAGE', 'A supprimer', false);
         $n1Id = $n1->getId();
@@ -216,7 +204,7 @@ final class NotificationControllerTest extends WebTestCase
      */
     public function testNotFoundNotificationReturns404(): void
     {
-        $u1 = $this->createUser('u1@example.com', 'U1');
+        $u1 = $this->createTestUser($this->em, ['email' => 'u1@example.com', 'prenom' => 'U1', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
         $this->client->loginUser($u1);
 
         // ID inexistant => 404

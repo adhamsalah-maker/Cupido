@@ -6,6 +6,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\DocumentIdentite;
 use App\Entity\Utilisateur;
+use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -17,6 +18,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class AdminVerificationTest extends WebTestCase
 {
+    use TestUserTrait;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private string $projectDir;
@@ -39,22 +42,7 @@ final class AdminVerificationTest extends WebTestCase
         $this->projectDir = $this->client->getContainer()->getParameter('kernel.project_dir');
     }
 
-    private function createUser(string $email, string $pseudo, string $roleMetier = Utilisateur::ROLE_UTILISATEUR, string $statut = Utilisateur::STATUT_ACTIF): Utilisateur
-    {
-        $u = new Utilisateur();
-        $u->setEmail($email);
-        $u->setPseudo($pseudo);
-        $u->setMotDePasse('hashed');
-        $u->setAge(25);
-        $u->setGenre('HOMME');
-        $u->setRoleMetier($roleMetier);
-        $u->setStatutCompte($statut);
 
-        $this->em->persist($u);
-        $this->em->flush();
-
-        return $u;
-    }
 
     private function createPendingDocument(Utilisateur $user, string $filename = 'doc_test.txt'): DocumentIdentite
     {
@@ -90,13 +78,13 @@ final class AdminVerificationTest extends WebTestCase
         $this->assertStringContainsString('/admin', $this->client->getResponse()->headers->get('Location') ?? '');
 
         // User classique => accès refusé
-        $user = $this->createUser('user@example.com', 'USER', Utilisateur::ROLE_UTILISATEUR);
+        $user = $this->createTestUser($this->em, ['email' => 'user@example.com', 'prenom' => 'USER', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR]);
         $this->client->loginUser($user);
         $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseStatusCodeSame(403);
 
         // Modérateur => OK
-        $mod = $this->createUser('mod@example.com', 'MOD', Utilisateur::ROLE_MODERATEUR);
+        $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
         $this->client->loginUser($mod);
         $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
@@ -108,8 +96,8 @@ final class AdminVerificationTest extends WebTestCase
      */
     public function testVerificationQueueAndDetailRequirePendingStatus(): void
     {
-        $mod = $this->createUser('mod@example.com', 'MOD', Utilisateur::ROLE_MODERATEUR);
-        $user = $this->createUser('pending@example.com', 'PENDING', Utilisateur::ROLE_UTILISATEUR, Utilisateur::STATUT_EN_ATTENTE_VALIDATION);
+        $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
+        $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user);
 
         $this->client->loginUser($mod);
@@ -141,8 +129,8 @@ final class AdminVerificationTest extends WebTestCase
      */
     public function testApproveUpdatesDocumentAndActivatesUser(): void
     {
-        $mod = $this->createUser('mod@example.com', 'MOD', Utilisateur::ROLE_MODERATEUR);
-        $user = $this->createUser('pending@example.com', 'PENDING', Utilisateur::ROLE_UTILISATEUR, Utilisateur::STATUT_EN_ATTENTE_VALIDATION);
+        $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
+        $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user, 'approve.txt');
 
         $this->client->loginUser($mod);
@@ -174,8 +162,8 @@ final class AdminVerificationTest extends WebTestCase
      */
     public function testRejectUpdatesDocumentKeepsUserStatusAndStoresCombinedComment(): void
     {
-        $mod = $this->createUser('mod@example.com', 'MOD', Utilisateur::ROLE_MODERATEUR);
-        $user = $this->createUser('pending@example.com', 'PENDING', Utilisateur::ROLE_UTILISATEUR, Utilisateur::STATUT_EN_ATTENTE_VALIDATION);
+        $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
+        $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user, 'reject.txt');
 
         $this->client->loginUser($mod);
@@ -208,8 +196,8 @@ final class AdminVerificationTest extends WebTestCase
      */
     public function testInvalidDecisionRedirectsBackToDetail(): void
     {
-        $mod = $this->createUser('mod@example.com', 'MOD', Utilisateur::ROLE_MODERATEUR);
-        $user = $this->createUser('pending@example.com', 'PENDING', Utilisateur::ROLE_UTILISATEUR, Utilisateur::STATUT_EN_ATTENTE_VALIDATION);
+        $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
+        $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user, 'invalid.txt');
 
         $this->client->loginUser($mod);
@@ -227,8 +215,8 @@ final class AdminVerificationTest extends WebTestCase
      */
     public function testDocumentFileIsServedToModeratorAndForbiddenToNormalUser(): void
     {
-        $mod = $this->createUser('mod@example.com', 'MOD', Utilisateur::ROLE_MODERATEUR);
-        $user = $this->createUser('pending@example.com', 'PENDING', Utilisateur::ROLE_UTILISATEUR, Utilisateur::STATUT_EN_ATTENTE_VALIDATION);
+        $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
+        $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user, 'file.txt');
 
         // Un user normal ne peut pas voir les fichiers admin
@@ -249,7 +237,7 @@ final class AdminVerificationTest extends WebTestCase
      */
     public function testDocumentFileNotFoundReturns404(): void
     {
-        $mod = $this->createUser('mod@example.com', 'MOD', Utilisateur::ROLE_MODERATEUR);
+        $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
         $this->client->loginUser($mod);
 
         // Document inexistant
@@ -262,8 +250,8 @@ final class AdminVerificationTest extends WebTestCase
      */
     public function testDecideOnAlreadyProcessedDocumentRedirects(): void
     {
-        $mod = $this->createUser('mod@example.com', 'MOD', Utilisateur::ROLE_MODERATEUR);
-        $user = $this->createUser('pending@example.com', 'PENDING', Utilisateur::ROLE_UTILISATEUR, Utilisateur::STATUT_EN_ATTENTE_VALIDATION);
+        $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
+        $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user, 'processed.txt');
 
         $this->client->loginUser($mod);
@@ -290,7 +278,7 @@ final class AdminVerificationTest extends WebTestCase
      */
     public function testAdminLoginRedirectsIfAlreadyModerator(): void
     {
-        $mod = $this->createUser('mod@example.com', 'MOD', Utilisateur::ROLE_MODERATEUR);
+        $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
         $this->client->loginUser($mod);
 
         $this->client->request('GET', '/admin');
@@ -302,7 +290,7 @@ final class AdminVerificationTest extends WebTestCase
      */
     public function testAdminLoginRedirectsNormalUserToHome(): void
     {
-        $user = $this->createUser('user@example.com', 'USER', Utilisateur::ROLE_UTILISATEUR);
+        $user = $this->createTestUser($this->em, ['email' => 'user@example.com', 'prenom' => 'USER', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR]);
         $this->client->loginUser($user);
 
         $this->client->request('GET', '/admin');

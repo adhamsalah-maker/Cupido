@@ -4,30 +4,26 @@ namespace App\Tests\Controller;
 
 use App\Entity\Utilisateur;
 use App\Repository\UtilisateurRepository;
+use App\Tests\Traits\TestUserTrait;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Doctrine\ORM\Tools\SchemaTool;
-// A FAIRE :
-//creation de fonction pour tester si le mail est vaide si il exite dans la bdd
-// le test dereset de password ( avec un mail de test )
-// regarder avec le otp erroné si il ya bien le message d erreur attendu
-// meme chose avec l otp correct et verifier qu on est bien rediriger vers la page
-//je dois set un nouveau mot de passe et verifier si il ya bien les contraintes ( les carateres tout ça )
-// tester le routresend
-//quand out est bien correct on se redirige vers reset-password/success
-//il faut tester que l utilisateur ne pas pas aller vers une etape seulement si il etait dans la bonne juste avant
 final class ResetPasswordControllerTest extends WebTestCase
 {
-    private $client;
+    use TestUserTrait;
+
+    private KernelBrowser $client;
 
     /**
      * Cette méthode s'exécute avant CHAQUE test.
+     * @throws \DateMalformedStringException
      */
     protected function setUp(): void
     {
-        $this->client = static::createClient();
+        $this->client = ResetPasswordControllerTest::createClient();
 
         // 1. Réinitialisation complète de la base de données de test
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager = ResetPasswordControllerTest::getContainer()->get('doctrine')->getManager();
         $schemaTool = new SchemaTool($entityManager);
         $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
 
@@ -36,15 +32,12 @@ final class ResetPasswordControllerTest extends WebTestCase
         $schemaTool->createSchema($metadata);
 
         // 2. Création de l'utilisateur de test
-        $user = new Utilisateur();
-        $user->setEmail('test@example.com');
-        $user->setPseudo('Tester');
-        $user->setAge(25);
-        $user->setGenre('HOMME');
-        $user->setMotDePasse('old_password_secure'); // Vérifiez que cette méthode existe dans votre entité (ou setPassword)
-
-        $entityManager->persist($user);
-        $entityManager->flush();
+        $this->createTestUser($entityManager, [
+            'email' => 'test@example.com',
+            'prenom' => 'Tester',
+            'statutCompte' => Utilisateur::STATUT_ACTIF,
+            'motDePasse' => 'old_password_secure',
+        ]);
     }
 
     // --- TEST 1 : L'email n'existe pas ---
@@ -147,7 +140,7 @@ final class ResetPasswordControllerTest extends WebTestCase
         $this->assertResponseRedirects('/reset-password/success');
 
         // Vérification en BDD
-        $user = static::getContainer()->get(UtilisateurRepository::class)->findOneBy(['email' => 'test@example.com']);
+        $user = ResetPasswordControllerTest::getContainer()->get(UtilisateurRepository::class)->findOneBy(['email' => 'test@example.com']);
 
         // CORRECTION ICI : Utilisation de getPassword() au lieu de getMotDePasse()
         // getPassword() est la méthode standard de l'interface UserInterface de Symfony

@@ -6,18 +6,25 @@ use App\Entity\Utilisateur;
 use App\Entity\CentreInteret;
 use App\Entity\UtilisateurCentreInteret;
 use App\Repository\UtilisateurRepository;
+use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class ProfileControllerTest extends WebTestCase
 {
-    private $client;
+    use TestUserTrait;
 
+    private KernelBrowser $client;
+
+    /**
+     * @throws \DateMalformedStringException
+     */
     protected function setUp(): void
     {
-        $this->client = static::createClient();
+        $this->client = ProfileControllerTest::createClient();
 
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager = ProfileControllerTest::getContainer()->get('doctrine')->getManager();
         $schemaTool = new SchemaTool($entityManager);
         $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
 
@@ -25,17 +32,11 @@ final class ProfileControllerTest extends WebTestCase
         $schemaTool->createSchema($metadata);
 
         // Création utilisateur test
-        $user = new Utilisateur();
-        $user->setEmail('test@example.com');
-        $user->setPseudo('Tester');
-        $user->setAge(25);
-        $user->setGenre('HOMME');
-        $user->setMotDePasse('password');
-
-
-        $user->setStatutCompte(Utilisateur::STATUT_ACTIF);
-
-        $entityManager->persist($user);
+        $this->createTestUser($entityManager, [
+            'email' => 'test@example.com',
+            'prenom' => 'Tester',
+            'statutCompte' => Utilisateur::STATUT_ACTIF,
+        ]);
 
         // Création centre d'intérêt
         $centre = new CentreInteret();
@@ -47,7 +48,7 @@ final class ProfileControllerTest extends WebTestCase
 
     private function loginUser(): void
     {
-        $user = static::getContainer()
+        $user = ProfileControllerTest::getContainer()
             ->get(UtilisateurRepository::class)
             ->findOneBy(['email' => 'test@example.com']);
 
@@ -77,7 +78,7 @@ final class ProfileControllerTest extends WebTestCase
 
         // Soumission via le name du bouton (plus fiable)
         $this->client->submitForm('profile_form[save]', [
-            'profile_form[pseudo]' => 'NewPseudo',
+            'profile_form[prenom]' => 'NewPseudo',
             'profile_form[ville]' => 'Paris',
             'profile_form[description]' => 'Nouvelle description',
         ]);
@@ -85,11 +86,11 @@ final class ProfileControllerTest extends WebTestCase
         $this->assertResponseRedirects('/profile');
         $this->client->followRedirect();
 
-        $user = static::getContainer()
+        $user = ProfileControllerTest::getContainer()
             ->get(UtilisateurRepository::class)
             ->findOneBy(['email' => 'test@example.com']);
 
-        $this->assertSame('NewPseudo', $user->getPseudo());
+        $this->assertSame('NewPseudo', $user->getPrenom());
         $this->assertSame('Paris', $user->getVille());
     }
 
@@ -99,7 +100,7 @@ final class ProfileControllerTest extends WebTestCase
     {
         $this->loginUser();
 
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager = ProfileControllerTest::getContainer()->get('doctrine')->getManager();
 
         $centre = $entityManager
             ->getRepository(CentreInteret::class)
@@ -126,7 +127,7 @@ final class ProfileControllerTest extends WebTestCase
     {
         $this->loginUser();
 
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $entityManager = ProfileControllerTest::getContainer()->get('doctrine')->getManager();
 
         $centre = $entityManager->getRepository(CentreInteret::class)
             ->findOneBy(['nom' => 'Sport']);
@@ -134,7 +135,7 @@ final class ProfileControllerTest extends WebTestCase
         $user = $entityManager->getRepository(Utilisateur::class)
             ->findOneBy(['email' => 'test@example.com']);
 
-        $uci = new \App\Entity\UtilisateurCentreInteret($user, $centre);
+        $uci = new UtilisateurCentreInteret($user, $centre);
         $user->addUtilisateurCentreInteret($uci);
 
         $entityManager->persist($uci);

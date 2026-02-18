@@ -4,6 +4,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\DocumentIdentite;
 use App\Entity\Utilisateur;
+use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -13,6 +14,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 
 class DocumentIdentiteTest extends WebTestCase {
+    use TestUserTrait;
+
     private ?EntityManagerInterface $entityManager = null;
 
     protected function setUp(): void {
@@ -47,7 +50,9 @@ class DocumentIdentiteTest extends WebTestCase {
      */
     private function setupTestEnvironmentWithUser(): array {
         $client = $this->setupTestEnvironment();
-        $user   = $this->createUserAwaitingDocument();
+        $user   = $this->createTestUser($this->entityManager, [
+            'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_DOC,
+        ]);
         $this->setupRegistrationSession($client, $user);
 
         return [$client, $user];
@@ -166,15 +171,11 @@ class DocumentIdentiteTest extends WebTestCase {
         $client = $this->setupTestEnvironment();
 
         // Create user with ACTIF status
-        $user = new Utilisateur();
-        $user->setPseudo('testuser');
-        $user->setEmail('test@example.com');
-        $user->setMotDePasse('hashedpassword');
-        $user->setAge(25);
-        $user->setStatutCompte(Utilisateur::STATUT_ACTIF);
-
-        $this->entityManager->persist($user);
-        $this->entityManager->flush();
+        $user = $this->createTestUser($this->entityManager, [
+            'prenom' => 'testuser',
+            'email' => 'test@example.com',
+            'statutCompte' => Utilisateur::STATUT_ACTIF,
+        ]);
 
         // Setup session
         $this->setupRegistrationSession($client, $user);
@@ -235,25 +236,7 @@ class DocumentIdentiteTest extends WebTestCase {
         $client->submit($form);
     }
 
-    /**
-     * Create a test user with EN_ATTENTE_DOC status
-     */
-    private function createUserAwaitingDocument(): Utilisateur {
-        $user_random_test_id = substr(bin2hex(random_bytes(4)), 0, 6);
 
-        $user = new Utilisateur();
-        $user->setPseudo('test_' . $user_random_test_id);
-        $user->setEmail('test_' . $user_random_test_id . '@test.com');
-        $user->setMotDePasse('test123!');
-        $user->setAge(20);
-        $user->setGenre('HOMME');
-        $user->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_DOC);
-
-        $this->entityManager->persist($user);
-        $this->entityManager->flush();
-
-        return $user;
-    }
 
     /**
      * Load a fixture file

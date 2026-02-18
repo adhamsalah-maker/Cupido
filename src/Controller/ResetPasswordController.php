@@ -118,8 +118,8 @@ final class ResetPasswordController extends AbstractController {
             $newPassword     = $request->request->get('new_password');
             $confirmPassword = $request->request->get('confirm_password');
 
-            if (strlen($newPassword) < 6) {
-                $this->addFlash('error', 'Le mot de passe doit contenir au moins 6 caractères.');
+            if (strlen($newPassword) < 8) {
+                $this->addFlash('error', 'Le mot de passe doit contenir au moins 8 caractères.');
                 return $this->redirectToRoute('app_reset_password_reset');
             }
 

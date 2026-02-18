@@ -3,21 +3,25 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Utilisateur;
+use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class SignInControllerTest extends WebTestCase
 {
-    private $client;
+    use TestUserTrait;
+
+    private KernelBrowser $client;
+    private $entityManager;
 
     protected function setUp(): void
     {
-        $this->client = static::createClient();
-
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
-        $schemaTool = new SchemaTool($entityManager);
-        $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
+        $this->client = SignInControllerTest::createClient();
+        $this->entityManager = SignInControllerTest::getContainer()->get('doctrine')->getManager();
+        $schemaTool = new SchemaTool($this->entityManager);
+        $metadata = $this->entityManager->getMetadataFactory()->getAllMetadata();
 
         $schemaTool->dropSchema($metadata);
         $schemaTool->createSchema($metadata);
@@ -32,25 +36,7 @@ final class SignInControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
-    // HELPER CREATION UTILISATEUR
-    private function createUser(string $email, string $statut): void
-    {
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
-        $passwordHasher = static::getContainer()->get(UserPasswordHasherInterface::class);
 
-        $user = new Utilisateur();
-        $user->setEmail($email);
-        $user->setPseudo('TestUser');
-        $user->setAge(25);
-        $user->setGenre('HOMME');
-        $user->setStatutCompte($statut);
-
-        $hashedPassword = $passwordHasher->hashPassword($user, 'password123');
-        $user->setMotDePasse($hashedPassword);
-
-        $entityManager->persist($user);
-        $entityManager->flush();
-    }
 
     private function login(string $email): void
     {
@@ -58,7 +44,7 @@ final class SignInControllerTest extends WebTestCase
 
         $this->client->submitForm("S'AUTHENTIFIER", [
             'email' => $email,
-            'password' => 'password123',
+            'password' => 'Test123!',
         ]);
     }
 
@@ -67,7 +53,7 @@ final class SignInControllerTest extends WebTestCase
     // UTILISATEUR ACTIF
     public function testLoginActifUser(): void
     {
-        $this->createUser('actif@test.com', Utilisateur::STATUT_ACTIF);
+        $this->createTestUser($this->entityManager, ['email' => 'actif@test.com', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
 
         $this->login('actif@test.com');
 
@@ -78,10 +64,10 @@ final class SignInControllerTest extends WebTestCase
     // EN ATTENTE VALIDATION (BLOQUE)
     public function testLoginEnAttenteValidation(): void
     {
-        $this->createUser(
-            'validation@test.com',
-            Utilisateur::STATUT_EN_ATTENTE_VALIDATION
-        );
+        $this->createTestUser($this->entityManager, [
+            'email' => 'validation@test.com',
+            'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION
+        ]);
 
         $this->login('validation@test.com');
 
@@ -95,10 +81,10 @@ final class SignInControllerTest extends WebTestCase
     // BLOQUE
     public function testLoginBlockedUser(): void
     {
-        $this->createUser(
-            'blocked@test.com',
-            Utilisateur::STATUT_BLOQUE
-        );
+        $this->createTestUser($this->entityManager, [
+            'email' => 'blocked@test.com',
+            'statutCompte' => Utilisateur::STATUT_BLOQUE
+        ]);
 
         $this->login('blocked@test.com');
 
@@ -111,10 +97,10 @@ final class SignInControllerTest extends WebTestCase
     // SUPPRIME
     public function testLoginDeletedUser(): void
     {
-        $this->createUser(
-            'deleted@test.com',
-            Utilisateur::STATUT_SUPPRIME
-        );
+        $this->createTestUser($this->entityManager, [
+            'email' => 'deleted@test.com',
+            'statutCompte' => Utilisateur::STATUT_SUPPRIME
+        ]);
 
         $this->login('deleted@test.com');
 

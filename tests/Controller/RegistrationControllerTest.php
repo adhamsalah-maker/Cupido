@@ -2,14 +2,17 @@
 
 namespace App\Tests\Controller;
 
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use App\Repository\UtilisateurRepository;
+use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\Tools\SchemaTool;
 
 class RegistrationControllerTest extends WebTestCase {
 
-    private $client;
-    private $entityManager;
+    use TestUserTrait;
+
+    private KernelBrowser $client;
 
     protected function setUp(): void
     {
@@ -17,15 +20,15 @@ class RegistrationControllerTest extends WebTestCase {
         // On crée le client une seule fois ici
         $this->client = static::createClient();
 
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
-        $schemaTool = new SchemaTool($this->entityManager);
-        $metadata = $this->entityManager->getMetadataFactory()->getAllMetadata();
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $schemaTool = new SchemaTool($entityManager);
+        $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
 
         // On s'assure que la structure est à jour
-        $schemaTool->updateSchema($metadata, true);
+        $schemaTool->updateSchema($metadata);
 
         // Nettoyage des données
-        $connection = $this->entityManager->getConnection();
+        $connection = $entityManager->getConnection();
         $connection->executeStatement('TRUNCATE TABLE utilisateur, user_like RESTART IDENTITY CASCADE');
     }
 
@@ -37,9 +40,10 @@ class RegistrationControllerTest extends WebTestCase {
         $crawler = $this->client->request('GET', '/register');
 
         $form = $crawler->selectButton('Register')->form([
-            'registration_form[pseudo]' => 'MonPseudoTest',
+            'registration_form[prenom]' => 'MonPseudoTest',
             'registration_form[email]' => 'test@example.com',
-            'registration_form[age]' => 22,
+            'registration_form[dateNaissance]' => '2004-01-01',
+            'registration_form[ville]' => 'Paris',
             'registration_form[genre]' => 'HOMME',
             'registration_form[plainPassword][first]' => 'password123',
             'registration_form[plainPassword][second]' => 'password123',
@@ -51,7 +55,7 @@ class RegistrationControllerTest extends WebTestCase {
         $user = static::getContainer()->get(UtilisateurRepository::class)->findOneBy(['email' => 'test@example.com']);
 
         $this->assertNotNull($user);
-        $this->assertEquals('MonPseudoTest', $user->getPseudo());
+        $this->assertEquals('MonPseudoTest', $user->getPrenom());
         $this->assertEquals(22, $user->getAge());
         $this->assertEquals('HOMME', $user->getGenre());
         $this->assertNotEquals('password123', $user->getPassword(), "Sécurité: le MDP est en clair !");
@@ -62,7 +66,7 @@ class RegistrationControllerTest extends WebTestCase {
     // ==========================================
 
     public function testPseudoPasRenseigne() {
-        $this->submitInvalid(['registration_form[pseudo]' => '']);
+        $this->submitInvalid(['registration_form[prenom]' => '']);
     }
 
     public function testMailPasRenseigne() {
@@ -74,15 +78,11 @@ class RegistrationControllerTest extends WebTestCase {
     }
 
     public function testAgePasRenseigne() {
-        $this->submitInvalid(['registration_form[age]' => '']);
-    }
-
-    public function testAgeAvecLettre() {
-        $this->submitInvalid(['registration_form[age]' => 'ABC']);
+        $this->submitInvalid(['registration_form[dateNaissance]' => '']);
     }
 
     public function testAgeTropJeune() {
-        $this->submitInvalid(['registration_form[age]' => 10]);
+        $this->submitInvalid(['registration_form[dateNaissance]' => date('Y-m-d', strtotime('-10 years'))]);
     }
 
     public function testGenrePasRenseigne() {
@@ -110,20 +110,39 @@ class RegistrationControllerTest extends WebTestCase {
     /**
      * Helper pour centraliser les tests d'erreurs
      */
-    private function submitInvalid(array $overrides) {
+    private function submitInvalid(array $overrides): void
+    {
         $crawler = $this->client->request('GET', '/register');
 
         $defaultValues = [
-            'registration_form[pseudo]' => 'TestUser',
+            'registration_form[prenom]' => 'TestUser',
             'registration_form[email]' => 'error@test.com',
-            'registration_form[age]' => 25,
+            'registration_form[dateNaissance]' => '2000-01-01',
+            'registration_form[ville]' => 'Paris',
             'registration_form[genre]' => 'HOMME',
             'registration_form[plainPassword][first]' => 'password123',
             'registration_form[plainPassword][second]' => 'password123',
         ];
 
-        $form = $crawler->selectButton('Register')->form(array_merge($defaultValues, $overrides));
-        $this->client->submit($form);
+        $form = $crawler->selectButton('Register')->form();
+        
+        // On fusionne les valeurs par défaut avec les overrides
+        $formData = array_merge($defaultValues, $overrides);
+        
+        foreach ($formData as $key => $value) {
+            if ($form->has($key)) {
+                $field = $form[$key];
+                if (method_exists($field, 'disableValidation')) {
+                    $field->disableValidation();
+                }
+                $field->setValue((string)$value);
+            }
+        }
+
+        $this->client->submit($form, [
+             'registration_form[latitude]' => 48.8566,
+             'registration_form[longitude]' => 2.3522,
+        ]);
 
         // On s'attend à ce que le serveur renvoie une erreur (422) et ne redirige pas
         $this->assertResponseStatusCodeSame(422);

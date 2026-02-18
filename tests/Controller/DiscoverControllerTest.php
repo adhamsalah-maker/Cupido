@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Entity\Like;
 use App\Entity\Notification;
 use App\Entity\Utilisateur;
+use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -18,6 +19,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class DiscoverControllerTest extends WebTestCase
 {
+    use TestUserTrait;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
 
@@ -36,29 +39,7 @@ final class DiscoverControllerTest extends WebTestCase
         $schemaTool->createSchema($metadata);
     }
 
-    private function createUser(
-        string $email,
-        string $pseudo,
-        int $age,
-        ?string $genre,
-        bool $visible = true,
-        string $roleMetier = Utilisateur::ROLE_UTILISATEUR,
-        string $statut = Utilisateur::STATUT_ACTIF
-    ): Utilisateur {
-        $u = new Utilisateur();
-        $u->setEmail($email);
-        $u->setPseudo($pseudo);
-        $u->setMotDePasse('hashed');
-        $u->setAge($age);
-        $u->setGenre($genre);
-        $u->setStatutVisibilite($visible);
-        $u->setRoleMetier($roleMetier);
-        $u->setStatutCompte($statut);
 
-        $this->em->persist($u);
-        $this->em->flush();
-        return $u;
-    }
 
     /**
      * Vérifie que le dashboard n'est pas accessible sans connexion.
@@ -74,7 +55,7 @@ final class DiscoverControllerTest extends WebTestCase
      */
     public function testDashboardShowsEmptyStateWhenNoSuggestions(): void
     {
-        $u1 = $this->createUser('u1@example.com', 'U1', 25, 'HOMME', true);
+        $u1 = $this->createTestUser($this->em, ['email' => 'u1@example.com', 'prenom' => 'U1', 'age' => 25, 'genre' => 'HOMME', 'statutVisibilite' => true]);
         $this->client->loginUser($u1);
 
         $this->client->request('GET', '/discover');
@@ -93,17 +74,26 @@ final class DiscoverControllerTest extends WebTestCase
     public function testDashboardRecommendationsApplyRepositoryFilters(): void
     {
         // User connecté : homme de 25 ans => cherche femme entre 20 et 30 ans
-        $u1 = $this->createUser('u1@example.com', 'U1', 25, 'HOMME', true);
+        $u1 = $this->createTestUser($this->em, [
+            'email' => 'u1@example.com',
+            'prenom' => 'U1',
+            'age' => 25,
+            'genre' => 'HOMME',
+            'statutVisibilite' => true,
+            'filtreGenre' => 'FEMME',
+            'filtreAgeMin' => 20,
+            'filtreAgeMax' => 30
+        ]);
 
         // Profils candidats
-        $included = $this->createUser('f1@example.com', 'F_IN', 24, 'FEMME', true);        // OK
-        $ageOut   = $this->createUser('f2@example.com', 'F_AGE_OUT', 40, 'FEMME', true);   // Trop vieille
-        $wrongG   = $this->createUser('m2@example.com', 'M_WRONG', 26, 'HOMME', true);     // Même genre
-        $hidden   = $this->createUser('f3@example.com', 'F_HIDDEN', 26, 'FEMME', false);   // Profil masqué
-        $moder    = $this->createUser('mod@example.com', 'MOD', 26, 'FEMME', true, Utilisateur::ROLE_MODERATEUR);
+        $included = $this->createTestUser($this->em, ['email' => 'f1@example.com', 'prenom' => 'F_IN', 'age' => 24, 'genre' => 'FEMME', 'statutVisibilite' => true]);        // OK
+        $ageOut   = $this->createTestUser($this->em, ['email' => 'f2@example.com', 'prenom' => 'F_AGE_OUT', 'age' => 40, 'genre' => 'FEMME', 'statutVisibilite' => true]);   // Trop vieille
+        $wrongG   = $this->createTestUser($this->em, ['email' => 'm2@example.com', 'prenom' => 'M_WRONG', 'age' => 26, 'genre' => 'HOMME', 'statutVisibilite' => true]);     // Même genre
+        $hidden   = $this->createTestUser($this->em, ['email' => 'f3@example.com', 'prenom' => 'F_HIDDEN', 'age' => 26, 'genre' => 'FEMME', 'statutVisibilite' => false]);   // Profil masqué
+        $moder    = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'age' => 26, 'genre' => 'FEMME', 'statutVisibilite' => true, 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
 
         // Déjà likée => exclue
-        $liked = $this->createUser('f4@example.com', 'F_LIKED', 26, 'FEMME', true);
+        $liked = $this->createTestUser($this->em, ['email' => 'f4@example.com', 'prenom' => 'F_LIKED', 'age' => 26, 'genre' => 'FEMME', 'statutVisibilite' => true]);
         $this->em->persist(new Like($u1, $liked));
         $this->em->flush();
 
@@ -133,7 +123,7 @@ final class DiscoverControllerTest extends WebTestCase
      */
     public function testDashboardNotificationBadgeShows99PlusWhenOver99Unread(): void
     {
-        $u1 = $this->createUser('u1@example.com', 'U1', 25, 'HOMME', true);
+        $u1 = $this->createTestUser($this->em, ['email' => 'u1@example.com', 'prenom' => 'U1', 'age' => 25, 'genre' => 'HOMME', 'statutVisibilite' => true]);
 
         // Crée 120 notifications non lues
         for ($i = 0; $i < 120; $i++) {
