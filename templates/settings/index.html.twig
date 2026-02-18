@@ -85,7 +85,7 @@
                         {{ form_widget(form.visibiliteProfil) }}
                     </div>
 
-                    <div id="advanced-visibility-filters" class="space-y-4">
+                    <div id="advanced-visibility-filters" class="space-y-4 hidden">
                         <hr class="border-gray-300 my-4">
                         <h3 class="font-black uppercase text-lg">Filtres avancés</h3>
                         <p class="text-xs text-gray-500 mb-4">Ces filtres s'appliquent uniquement si votre profil est visible.</p>
@@ -136,16 +136,17 @@
         });
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-        // Toggle Visibilité Avancée
+    (function() {
         const selecteur = document.getElementById('visibility-toggle') || document.querySelector('select[name$="[visibiliteProfil]"]');
         const filtres = document.getElementById('advanced-visibility-filters');
 
         if (selecteur && filtres) {
-            const update = () => filtres.classList.toggle('hidden', selecteur.value !== 'TOUT_LE_MONDE');
+            const update = () => {
+                filtres.classList.toggle('hidden', selecteur.value !== 'TOUT_LE_MONDE');
+            };
             update();
             selecteur.addEventListener('change', update);
         }
-    });
+    })();
 </script>
 {% endblock %}
