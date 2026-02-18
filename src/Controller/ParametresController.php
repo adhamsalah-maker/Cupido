@@ -25,7 +25,7 @@ class ParametresController extends AbstractController
 
         if ($params === null) {
             $this->addFlash('danger', 'Paramètres utilisateur introuvables.');
-            return $this->redirectToRoute('home_page');
+            return $this->redirectToRoute('app_home_page');
         }
 
         $form = $this->createForm(ParametresCompletType::class, $params);
