@@ -61,10 +61,6 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[Assert\Length(max: 50)]
     private ?string $ville = null;
 
-    #[ORM\Column(name: 'quartier', length: 50, nullable: true)]
-    #[Assert\Length(max: 50)]
-    private ?string $quartier = null;
-
     #[ORM\Column(name: 'description', length: 500, nullable: true)]
     #[Assert\Length(max: 500)]
     private ?string $description = null;
@@ -132,9 +128,6 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getGenre(): ?string { return $this->genre; }
     public function setGenre(?string $genre): self { $this->genre = $genre; return $this; }
-
-    public function getQuartier(): ?string { return $this->quartier; }
-    public function setQuartier(?string $quartier): self { $this->quartier = $quartier; return $this; }
 
     public function getDescription(): ?string { return $this->description; }
     public function setDescription(?string $description): self { $this->description = $description; return $this; }

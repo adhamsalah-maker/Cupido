@@ -38,7 +38,6 @@ final class AccountDeletionService
         // Données personnelles
         $user->setDescription(null);
         $user->setVille(null);
-        $user->setQuartier(null);
         $user->setPhotos(null);
 
         // Option : on peut aussi vider le genre si vous le considérez comme perso
