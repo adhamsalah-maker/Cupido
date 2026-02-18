@@ -1,0 +1,214 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Cupido - Discover{% endblock %}
+
+{% block body %}
+    <div class="flex flex-col min-h-screen bg-gray-50 font-mono overflow-hidden">
+
+        {# --- HEADER --- #}
+        <header class="w-full py-6 px-8 border-b-2 border-gray-100 flex justify-between items-center bg-white sticky top-0 z-50">
+            <div class="text-2xl font-bold tracking-tighter text-red-600 uppercase">CUPIDO</div>
+            {% if app.user %}
+                <div class="flex gap-3 items-center">
+                    <div class="hidden md:block text-xs font-bold uppercase px-4 py-2">
+                        Bonjour {{ app.user.prenom }}
+                    </div>
+
+                    {% set unread = unread_notifications_count() %}
+
+                    <a href="{{ path('app_profile') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Profil
+                    </a>
+
+                    <a href="{{ path('app_notifications') }}"
+                       class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Notifications
+                        {% if unread > 0 %}
+                            <span class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center border-2 border-black">
+                                {{ unread > 99 ? '99+' : unread }}
+                            </span>
+                        {% endif %}
+                    </a>
+
+                    <a href="{{ path('app_settings') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
+                        Paramètres
+                    </a>
+
+                    <a href="{{ path('app_logout') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
+                        Se déconnecter
+                    </a>
+                </div>
+            {% else %}
+                <div class="flex gap-4">
+                    <a href="{{ path('app_sign_in') }}"
+                       class="text-xs font-bold uppercase border-none hover:bg-transparent px-4 py-2 transition-colors">
+                        Se connecter
+                    </a>
+                    <a href="{{ path('app_register') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
+                        S'inscrire
+                    </a>
+                </div>
+            {% endif %}
+        </header>
+
+        {# --- MAIN : LE SWIPE --- #}
+        <main class="flex-1 flex flex-col items-center justify-center p-4 relative w-full">
+
+            {% if suggestions is empty %}
+                <div class="text-center p-12 border-4 border-dashed border-gray-300 rounded-lg bg-white/50 backdrop-blur-sm">
+                    <p class="text-xl font-bold uppercase text-gray-400">Aucun profil à proximité</p>
+                    <p class="text-sm text-gray-500 mt-2">Revenez plus tard !</p>
+                </div>
+            {% else %}
+
+                <div class="relative w-full max-w-[400px] h-[650px] md:h-[700px]">
+                    {% for suggestion in suggestions %}
+                        {% set profil = suggestion.profil %}
+                        {% set distanceValue = suggestion.distance %}
+
+                        <div class="profile-card absolute inset-0 bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-200 flex flex-col transition-all duration-500 transform {{ not loop.first ? 'hidden scale-95 opacity-0' : 'scale-100 opacity-100 z-10' }}"
+                             data-index="{{ loop.index0 }}"
+                             data-user-id="{{ profil.id }}">
+
+                            {# --- PHOTO --- #}
+                            <div class="relative h-[60%] bg-gray-100 overflow-hidden group">
+                                {% if profil.photos is not empty %}
+                                    <div class="w-full h-full flex overflow-x-auto snap-x snap-mandatory scrollbar-hide">
+                                        {% for photo in profil.photos %}
+                                            <div class="w-full h-full flex-shrink-0 snap-center">
+                                                <img src="{{ asset('uploads/photos/' ~ photo) }}" alt="Photo de {{ profil.prenom }}" class="w-full h-full object-cover">
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <div class="w-full h-full bg-gradient-to-b from-gray-100 to-gray-300 flex items-center justify-center">
+                                        <span class="text-8xl opacity-20">👤</span>
+                                    </div>
+                                {% endif %}
+
+                                {# Badge Distance #}
+                                <div class="absolute top-4 left-4 bg-black/60 backdrop-blur-md text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-lg border border-white/10">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    <span>à {{ distanceValue|round }} km</span>
+                                </div>
+                            </div>
+
+                            {# --- INFOS & BIO --- #}
+                            <div class="flex-1 flex flex-col p-6 bg-white relative">
+                                <div class="mb-4">
+                                    <h2 class="text-xl font-black text-gray-900 uppercase tracking-tighter leading-none flex items-center gap-2">
+                                        {{ profil.prenom }}
+                                        <span class="text-lg font-normal text-gray-400">{{ profil.age }}</span>
+                                    </h2>
+                                    <div class="flex items-center gap-3 mt-1.5">
+                                        <p class="text-[10px] font-bold text-red-600 border border-red-200 bg-red-50 px-2 py-0.5 rounded uppercase tracking-widest">
+                                            {{ profil.genre|default('N/A') }}
+                                        </p>
+                                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                            {{ profil.ville|default('Localisation inconnue') }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="relative flex-1 overflow-hidden">
+                                    <div class="bio-text text-sm text-gray-600 leading-relaxed line-clamp-4 transition-all duration-300">
+                                        {{ profil.description|default("Biographie vide...") }}
+                                    </div>
+                                    {% if profil.description and profil.description|length > 100 %}
+                                        <button class="toggle-bio text-[10px] font-black uppercase text-red-600 mt-1 hover:underline">Lire la suite</button>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            {# --- ACTIONS --- #}
+                            <div class="p-6 pt-0 grid grid-cols-2 gap-4 bg-white z-20">
+                                <button id="btn-pass-{{ loop.index0 }}" class="btn-pass group flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-gray-100 text-gray-400 hover:border-red-100 hover:bg-red-50 hover:text-red-500 transition-all active:scale-95">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                    <span class="font-bold uppercase text-xs tracking-widest">Passer</span>
+                                </button>
+
+                                <button id="btn-like-{{ loop.index0 }}" class="btn-like group flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-black text-white shadow-xl shadow-black/20 hover:bg-gray-800 hover:scale-[1.02] transition-all active:scale-95">
+                                    <span class="font-bold uppercase text-xs tracking-widest">Liker</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" class="text-red-500"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </main>
+    </div>
+
+    <style>
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.profile-card');
+            if (cards.length === 0) return;
+
+            let currentIndex = 0;
+            let isAnimating = false;
+
+            function showNextCard(direction) {
+                if (currentIndex >= cards.length || isAnimating) return;
+                isAnimating = true;
+
+                const currentCard = cards[currentIndex];
+                currentCard.classList.add(direction === 'left' ? 'slide-out-left' : 'slide-out-right');
+
+                currentIndex++;
+                if (currentIndex < cards.length) {
+                    const nextCard = cards[currentIndex];
+                    setTimeout(() => {
+                        nextCard.classList.remove('hidden', 'scale-95', 'opacity-0');
+                        nextCard.classList.add('scale-100', 'opacity-100', 'z-10');
+                        isAnimating = false;
+                    }, 50);
+                } else {
+                    setTimeout(() => { location.reload(); }, 600);
+                }
+            }
+
+            cards.forEach((card, index) => {
+                const userId = card.dataset.userId;
+
+                // PASS
+                document.getElementById('btn-pass-' + index)?.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    if(isAnimating) return;
+                    fetch(`/action/pass/${userId}`, { method: 'POST' })
+                        .then(res => { if (res.ok) showNextCard('left'); })
+                        .catch(err => console.error(err));
+                });
+
+                // LIKE
+                document.getElementById('btn-like-' + index)?.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    if(isAnimating) return;
+                    fetch(`/action/like/${userId}`, { method: 'POST' })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.match) alert(`C'est un match avec ${data.message} !`);
+                            showNextCard('right');
+                        })
+                        .catch(err => console.error(err));
+                });
+
+                // Bio Toggle
+                card.querySelector('.toggle-bio')?.addEventListener('click', function() {
+                    const bioText = card.querySelector('.bio-text');
+                    bioText.classList.toggle('line-clamp-4');
+                    this.textContent = bioText.classList.contains('line-clamp-4') ? 'Lire la suite' : 'Réduire';
+                });
+            });
+        });
+    </script>
+{% endblock %}

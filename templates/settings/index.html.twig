@@ -1,0 +1,151 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paramètres - Cupido{% endblock %}
+
+{% macro champ(field, help = null) %}
+    <div class="mb-4">
+        {{ form_label(field, null, {'label_attr': {'class': 'block font-bold text-sm uppercase mb-2'}}) }}
+        {{ form_widget(field, {'attr': {'class': 'w-full p-3 border-2 border-black font-mono text-sm'}}) }}
+        {% if help %}
+            <p class="text-xs text-gray-500 mt-1">{{ help }}</p>
+        {% endif %}
+        {{ form_errors(field) }}
+    </div>
+{% endmacro %}
+
+{% macro toggle(field) %}
+    <div class="flex items-center gap-3 mb-4">
+        {{ form_widget(field, {'attr': {'class': 'w-5 h-5 border-2 border-black rounded-none focus:ring-0'}}) }}
+        {{ form_label(field, null, {'label_attr': {'class': 'font-bold text-sm uppercase m-0'}}) }}
+    </div>
+{% endmacro %}
+
+{% block body %}
+<div class="flex flex-col min-h-screen bg-gray-50 font-mono">
+    {# --- HEADER --- #}
+    <header class="w-full py-6 px-8 border-b-2 border-gray-100 flex justify-between items-center bg-white sticky top-0 z-50">
+        <div class="text-2xl font-bold tracking-tighter text-red-600 uppercase">CUPIDO</div>
+        <div class="flex gap-3 items-center">
+            <a href="{{ path('app_discover') }}" class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">Retour</a>
+            <a href="{{ path('app_logout') }}" class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">Se déconnecter</a>
+        </div>
+    </header>
+
+    {# --- MAIN --- #}
+    <main class="flex-1 p-8">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-4xl font-black uppercase tracking-tight mb-8">Paramètres</h1>
+
+            {% for label, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="mb-6 p-4 border-2 font-bold uppercase text-sm {{ label == 'success' ? 'bg-green-100 border-green-600 text-green-800' : 'bg-red-100 border-red-600 text-red-800' }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endfor %}
+
+            {{ form_start(form) }}
+
+            {# Navigation #}
+            <div class="flex gap-2 mb-6 border-b-2 border-gray-200" role="tablist">
+                {% for tab in ['decouverte', 'visibilite', 'notifications'] %}
+                    <button type="button" onclick="switchTab('{{ tab }}')"
+                            class="tab-btn px-6 py-3 font-bold uppercase text-sm border-2 border-transparent hover:border-black transition-colors {{ loop.first ? 'bg-black text-white' : '' }}"
+                            data-tab="{{ tab }}">
+                        {{ tab|capitalize }}
+                    </button>
+                {% endfor %}
+            </div>
+
+            {# --- CONTENU DES ONGLETS --- #}
+
+            {# 1. DÉCOUVERTE #}
+            <div id="tab-decouverte" class="tab-content">
+                <div class="bg-white border-2 border-black p-6 mb-6">
+                    <h2 class="text-2xl font-black uppercase mb-4">Filtres de découverte</h2>
+                    <p class="text-sm text-gray-600 mb-6">Définissez qui vous voulez voir dans vos recommandations</p>
+
+                    {{ _self.champ(form.filtreGenre) }}
+                    <div class="grid grid-cols-2 gap-4">
+                        {{ _self.champ(form.filtreAgeMin) }}
+                        {{ _self.champ(form.filtreAgeMax) }}
+                    </div>
+                    {{ _self.champ(form.filtreProximite, "Laissez vide pour une portée illimitée") }}
+                </div>
+            </div>
+
+            {# 2. VISIBILITÉ #}
+            <div id="tab-visibilite" class="tab-content hidden">
+                <div class="bg-white border-2 border-black p-6 mb-6">
+                    <h2 class="text-2xl font-black uppercase mb-4">Visibilité de mon profil</h2>
+                    <p class="text-sm text-gray-600 mb-6">Contrôlez qui peut voir votre profil</p>
+
+                    <div class="mb-4">
+                        {{ form_label(form.visibiliteProfil, null, {'label_attr': {'class': 'block font-bold text-sm uppercase mb-2'}}) }}
+                        {{ form_widget(form.visibiliteProfil) }}
+                    </div>
+
+                    <div id="advanced-visibility-filters" class="space-y-4">
+                        <hr class="border-gray-300 my-4">
+                        <h3 class="font-black uppercase text-lg">Filtres avancés</h3>
+                        <p class="text-xs text-gray-500 mb-4">Ces filtres s'appliquent uniquement si votre profil est visible.</p>
+
+                        {{ _self.champ(form.visibiliteGenre) }}
+                        <div class="grid grid-cols-2 gap-4">
+                            {{ _self.champ(form.visibiliteAgeMin) }}
+                            {{ _self.champ(form.visibiliteAgeMax) }}
+                        </div>
+                        {{ _self.champ(form.visibiliteDistanceMax) }}
+                    </div>
+                </div>
+            </div>
+
+            {# 3. NOTIFICATIONS #}
+            <div id="tab-notifications" class="tab-content hidden">
+                <div class="bg-white border-2 border-black p-6 mb-6">
+                    <h2 class="text-2xl font-black uppercase mb-4">Notifications</h2>
+                    <p class="text-sm text-gray-600 mb-6">Gérez vos préférences de notifications</p>
+
+                    {{ _self.toggle(form.notifMessages) }}
+                    {{ _self.toggle(form.notifMatchs) }}
+                    {{ _self.toggle(form.notifProfilsRecommandes) }}
+                    <hr class="border-gray-300 my-4">
+                    {{ _self.toggle(form.notifEmail) }}
+                </div>
+            </div>
+
+            <button type="submit" class="w-full py-4 bg-red-600 text-white font-black uppercase text-lg border-2 border-black hover:bg-red-700 transition-colors">
+                Enregistrer tous mes paramètres
+            </button>
+
+            {{ form_end(form) }}
+        </div>
+    </main>
+</div>
+
+<script>
+    function switchTab(nom) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById('tab-' + nom)?.classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.toggle('bg-black', btn.dataset.tab === nom);
+            btn.classList.toggle('text-white', btn.dataset.tab === nom);
+            btn.classList.toggle('bg-transparent', btn.dataset.tab !== nom);
+            btn.classList.toggle('text-black', btn.dataset.tab !== nom);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Toggle Visibilité Avancée
+        const selecteur = document.getElementById('visibility-toggle') || document.querySelector('select[name$="[visibiliteProfil]"]');
+        const filtres = document.getElementById('advanced-visibility-filters');
+
+        if (selecteur && filtres) {
+            const update = () => filtres.classList.toggle('hidden', selecteur.value !== 'TOUT_LE_MONDE');
+            update();
+            selecteur.addEventListener('change', update);
+        }
+    });
+</script>
+{% endblock %}

@@ -1,6 +1,6 @@
 {% extends 'admin/base.html.twig' %}
 
-{% block title %}Vérification - {{ document.utilisateur.pseudo }} - Admin - Cupido{% endblock %}
+{% block title %}Vérification - {{ document.utilisateur.prenom }} - Admin - Cupido{% endblock %}
 
 {% block admin_content %}
 <div class="space-y-4">
@@ -60,8 +60,8 @@
             {% set user = document.utilisateur %}
             <div class="space-y-3 text-sm border-b border-gray-200 pb-4">
                 <div class="flex justify-between">
-                    <span class="text-gray-600 font-bold">Pseudo:</span>
-                    <span class="font-mono">{{ user.pseudo }}</span>
+                    <span class="text-gray-600 font-bold">Prénom :</span>
+                    <span class="font-mono">{{ user.prenom }}</span>
                 </div>
                 <div class="flex justify-between">
                     <span class="text-gray-600 font-bold">Email:</span>

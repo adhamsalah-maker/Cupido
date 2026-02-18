@@ -71,7 +71,7 @@ final class SignInControllerTest extends WebTestCase
 
         $this->login('actif@test.com');
 
-        $this->assertResponseRedirects('/dashboard');
+        $this->assertResponseRedirects('/discover');
     }
 
 

@@ -50,7 +50,7 @@ class DocumentIdentiteRequiredListenerTest extends WebTestCase
         $client->loginUser($user);
 
         // Essayer d'accéder au dashboard
-        $client->request('GET', '/dashboard');
+        $client->request('GET', '/discover');
 
         // Devrait être redirigé vers /register/identity
         $this->assertResponseRedirects('/register/identity');
@@ -86,7 +86,7 @@ class DocumentIdentiteRequiredListenerTest extends WebTestCase
     }
 
     /**
-     * Test que les utilisateurs ACTIF authentifiés peuvent accéder à /dashboard
+     * Test que les utilisateurs ACTIF authentifiés peuvent accéder à /discover
      */
     public function testAuthenticatedActiveUserCanAccessDashboard(): void
     {
@@ -108,7 +108,7 @@ class DocumentIdentiteRequiredListenerTest extends WebTestCase
         $client->loginUser($user);
 
         // Accéder au dashboard
-        $client->request('GET', '/dashboard');
+        $client->request('GET', '/discover');
 
         // Ne devrait PAS être redirigé (statut 200 ou 404 si la page n'existe pas, mais pas 302)
         $this->assertFalse($client->getResponse()->isRedirect());

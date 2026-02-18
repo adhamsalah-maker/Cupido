@@ -16,7 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Tests fonctionnels pour le dashboard utilisateur.
  * Couvre l'accès, les recommandations de profils et le badge de notifications.
  */
-final class DashboardTest extends WebTestCase
+final class DiscoverTest extends WebTestCase
 {
     private KernelBrowser $client;
     private EntityManagerInterface $em;
@@ -65,7 +65,7 @@ final class DashboardTest extends WebTestCase
      */
     public function testDashboardRequiresAuthentication(): void
     {
-        $this->client->request('GET', '/dashboard');
+        $this->client->request('GET', '/discover');
         $this->assertResponseRedirects('/signin');
     }
 
@@ -77,7 +77,7 @@ final class DashboardTest extends WebTestCase
         $u1 = $this->createUser('u1@example.com', 'U1', 25, 'HOMME', true);
         $this->client->loginUser($u1);
 
-        $this->client->request('GET', '/dashboard');
+        $this->client->request('GET', '/discover');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('body', 'Aucun profil à proximité');
     }
@@ -108,7 +108,7 @@ final class DashboardTest extends WebTestCase
         $this->em->flush();
 
         $this->client->loginUser($u1);
-        $this->client->request('GET', '/dashboard');
+        $this->client->request('GET', '/discover');
         $this->assertResponseIsSuccessful();
 
         // F_IN doit apparaître
@@ -142,7 +142,7 @@ final class DashboardTest extends WebTestCase
         $this->em->flush();
 
         $this->client->loginUser($u1);
-        $this->client->request('GET', '/dashboard');
+        $this->client->request('GET', '/discover');
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('a[href="/notifications"]', 'Notifications');

@@ -29,7 +29,7 @@
                         {% set interval  = date().diff(document.dateDepot) %}
                         {% set submitted = interval.d > 0 ? interval.d ~ 'j' : (interval.h > 0 ? interval.h ~ 'h' : interval.i ~ 'min') %}
                         <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-3 font-bold">{{ user.pseudo }}</td>
+                            <td class="px-6 py-4 border-2 border-black font-mono text-sm">{{ user.prenom }}</td>
                             <td class="px-4 py-3">{{ document.typeDocument }}</td>
                             <td class="px-4 py-3">il y a {{ submitted }}</td>
                             <td class="px-4 py-3">

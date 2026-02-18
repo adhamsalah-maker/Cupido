@@ -22,7 +22,7 @@ final class SignInController extends AbstractController {
                 return $this->redirectToRoute('app_admin_dashboard');
             }
 
-            return $this->redirectToRoute('app_dashboard');
+            return $this->redirectToRoute('app_discover');
         }
 
         // Get the login error if there is

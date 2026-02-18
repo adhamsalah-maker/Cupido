@@ -7,24 +7,58 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\LessThan;
 
 class RegistrationFormType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('pseudo', null, [
-                'label' => 'Pseudo',
+            ->add('prenom', TextType::class, [
+                'label' => 'Prénom',
+                'required' => true,
             ])
             ->add('email', null, [
                 'label' => 'Email',
             ])
-            ->add('age', null, [
-                'label' => 'Âge',
+            ->add('dateNaissance', DateType::class, [
+                'label' => 'Date de naissance',
+                'widget' => 'single_text',
+                'constraints' => [
+                    new NotBlank(),
+                    new LessThan(value: '-18 years', message: 'Vous devez avoir au moins 18 ans.'),
+                ],
+            ])
+            ->add('ville', TextType::class, [
+                'label' => 'Ville',
+                'required' => true,
+                'attr' => [
+                    'placeholder' => 'Localisez-vous ou tapez votre ville...',
+                    'class' => 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black bg-white',
+                    'autocomplete' => 'off',
+                ],
+                'constraints' => [
+                    new NotBlank(message: 'La ville est obligatoire.'),
+                ],
+            ])
+            ->add('latitude', NumberType::class, [
+                'required' => true,
+                'mapped' => false,
+                'label' => false,
+                'attr' => ['class' => 'hidden'],
+            ])
+            ->add('longitude', NumberType::class, [
+                'required' => true,
+                'mapped' => false,
+                'label' => false,
+                'attr' => ['class' => 'hidden'],
             ])
             ->add('genre', ChoiceType::class, [
                 'label' => 'Genre',
@@ -56,8 +90,8 @@ class RegistrationFormType extends AbstractType
                     new NotBlank(message: 'Veuillez saisir un mot de passe'),
                     new Length(
                         min: 8,
-                        minMessage: 'Le mot de passe doit faire au moins {{ limit }} caractères',
-                        max: 4096
+                        max: 4096,
+                        minMessage: 'Le mot de passe doit faire au moins {{ limit }} caractères'
                     ),
                 ],
             ])

@@ -13,7 +13,7 @@ final class HomePageController extends AbstractController {
         $user = $this->getUser();
 
         if ($user) {
-            return $this->redirectToRoute('app_dashboard');
+            return $this->redirectToRoute('app_discover');
         }
 
         return $this->render('home_page/index.html.twig');

@@ -15,9 +15,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'utilisateur')]
-#[ORM\UniqueConstraint(name: 'uniq_utilisateur_pseudo', columns: ['pseudo'])]
-#[ORM\UniqueConstraint(name: 'uniq_utilisateur_email', columns: ['email'])]
-#[UniqueEntity(fields: ['pseudo'], message: 'Ce pseudo est déjà utilisé.')]
 #[UniqueEntity(fields: ['email'], message: 'Cette adresse email est déjà utilisée.')]
 class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 {
@@ -35,10 +32,10 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'id_utilisateur', type: Types::INTEGER)]
     private ?int $id = null;
 
-    #[ORM\Column(name: 'pseudo', length: 30, unique: true)]
+    #[ORM\Column(name: 'prenom', length: 50, nullable: false)]
+    #[Assert\Length(max: 50)]
     #[Assert\NotBlank]
-    #[Assert\Length(max: 30)]
-    private string $pseudo;
+    private ?string $prenom = null;
 
     #[ORM\Column(name: 'email', length: 50, unique: true)]
     #[Assert\NotBlank]
@@ -49,14 +46,16 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'mot_de_passe', length: 255)]
     private string $motDePasse;
 
-    #[ORM\Column(name: 'age', type: Types::INTEGER)]
+    #[ORM\Column(name: 'date_naissance', type: Types::DATE_IMMUTABLE)]
     #[Assert\NotNull]
-    #[Assert\GreaterThanOrEqual(18)]
-    private int $age;
+    private ?\DateTimeImmutable $dateNaissance = null;
 
     #[ORM\Column(name: 'genre', length: 10, nullable: true)]
     #[Assert\Length(max: 10)]
     private ?string $genre = null;
+
+    #[ORM\Column(type: 'geography', nullable: true, options: ['geometry_type' => 'POINT', 'srid' => 4326])]
+    private $location;
 
     #[ORM\Column(name: 'ville', length: 50, nullable: true)]
     #[Assert\Length(max: 50)]
@@ -70,6 +69,12 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[Assert\Length(max: 500)]
     private ?string $description = null;
 
+    // La latitude et la longitude sont utilisées par le formulaire et pour construire le point PostGIS
+    // Elles ne sont PAS persistées en base en tant que colonnes distinctes
+    private ?float $latitude = null;
+
+    private ?float $longitude = null;
+
     /**
      * Dictionnaire : "photos : Liste de fichiers"
      * En base : on stocke une liste de chemins/URLs (JSON).
@@ -79,9 +84,6 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(name: 'date_creation_compte', type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $dateCreationCompte;
-
-    #[ORM\Column(name: 'statut_visibilite', type: Types::BOOLEAN, options: ['default' => true])]
-    private bool $statutVisibilite = true;
 
     #[ORM\Column(name: 'role', length: 20)]
     #[Assert\Choice(choices: [self::ROLE_UTILISATEUR, self::ROLE_MODERATEUR])]
@@ -111,20 +113,25 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getId(): ?int { return $this->id; }
 
-    public function getPseudo(): string { return $this->pseudo; }
-    public function setPseudo(string $pseudo): self { $this->pseudo = $pseudo; return $this; }
+    public function getPrenom(): ?string { return $this->prenom; }
+    public function setPrenom(?string $prenom): self { $this->prenom = $prenom; return $this; }
 
     public function getEmail(): string { return $this->email; }
     public function setEmail(string $email): self { $this->email = $email; return $this; }
 
-    public function getAge(): int { return $this->age; }
-    public function setAge(int $age): self { $this->age = $age; return $this; }
+    public function getDateNaissance(): ?\DateTimeImmutable { return $this->dateNaissance; }
+    public function setDateNaissance(?\DateTimeImmutable $dateNaissance): self { $this->dateNaissance = $dateNaissance; return $this; }
+
+    public function getAge(): int
+    {
+        if ($this->dateNaissance === null) {
+            return 0;
+        }
+        return $this->dateNaissance->diff(new \DateTimeImmutable())->y;
+    }
 
     public function getGenre(): ?string { return $this->genre; }
     public function setGenre(?string $genre): self { $this->genre = $genre; return $this; }
-
-    public function getVille(): ?string { return $this->ville; }
-    public function setVille(?string $ville): self { $this->ville = $ville; return $this; }
 
     public function getQuartier(): ?string { return $this->quartier; }
     public function setQuartier(?string $quartier): self { $this->quartier = $quartier; return $this; }
@@ -132,13 +139,49 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public function getDescription(): ?string { return $this->description; }
     public function setDescription(?string $description): self { $this->description = $description; return $this; }
 
+    public function getVille(): ?string { return $this->ville; }
+    public function setVille(?string $ville): self { $this->ville = $ville; return $this; }
+
+    public function getLatitude(): ?float
+    {
+        if ($this->location) {
+            if (is_object($this->location) && method_exists($this->location, 'getLatitude')) {
+                return $this->location->getLatitude();
+            }
+            if (is_string($this->location) && preg_match('/POINT\((-?\d+\.?\d*) (-?\d+\.?\d*)\)/i', $this->location, $matches)) {
+                 return (float)$matches[2];
+            }
+            if (is_array($this->location) && isset($this->location[1])) {
+                return (float)$this->location[1];
+            }
+        }
+        return null;
+    }
+
+    public function getLongitude(): ?float
+    {
+        if ($this->location) {
+            if (is_object($this->location) && method_exists($this->location, 'getLongitude')) {
+                return $this->location->getLongitude();
+            }
+            if (is_string($this->location) && preg_match('/POINT\((-?\d+\.?\d*) (-?\d+\.?\d*)\)/i', $this->location, $matches)) {
+                return (float)$matches[1];
+            }
+            if (is_array($this->location) && isset($this->location[0])) {
+                return (float)$this->location[0];
+            }
+        }
+
+        return null;
+    }
+
+    public function getLocation() { return $this->location; }
+    public function setLocation($location): self { $this->location = $location; return $this; }
+
     public function getPhotos(): ?array { return $this->photos; }
     public function setPhotos(?array $photos): self { $this->photos = $photos; return $this; }
 
     public function getDateCreationCompte(): \DateTimeImmutable { return $this->dateCreationCompte; }
-
-    public function isStatutVisibilite(): bool { return $this->statutVisibilite; }
-    public function setStatutVisibilite(bool $statutVisibilite): self { $this->statutVisibilite = $statutVisibilite; return $this; }
 
     public function getRoleMetier(): string { return $this->roleMetier; }
     public function setRoleMetier(string $roleMetier): self { $this->roleMetier = $roleMetier; return $this; }

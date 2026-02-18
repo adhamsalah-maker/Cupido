@@ -44,8 +44,8 @@ security:
         - { path: ^/home, roles: PUBLIC_ACCESS }
 
         # User dashboard: any authenticated normal user (ROLE_USER)
-        - { path: ^/dashboard$, roles: ROLE_USER }
-        - { path: ^/dashboard/, roles: ROLE_USER }
+        - { path: ^/discover$, roles: ROLE_USER }
+        - { path: ^/discover/, roles: ROLE_USER }
 
 when@test:
     security:

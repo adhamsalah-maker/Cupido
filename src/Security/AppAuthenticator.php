@@ -92,7 +92,7 @@ class AppAuthenticator extends AbstractLoginFormAuthenticator
         }
 
         // Sinon, on envoie vers la page d'accueil "connectée".
-        return new RedirectResponse($this->urlGenerator->generate('app_dashboard'));
+        return new RedirectResponse($this->urlGenerator->generate('app_discover'));
     }
 
     protected function getLoginUrl(Request $request): string

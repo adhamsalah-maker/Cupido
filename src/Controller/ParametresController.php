@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Form\NotificationSettingsType;
+use App\Entity\Utilisateur;
+use App\Form\ParametresCompletType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,32 +14,30 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_USER')]
-class NotificationSettingsController extends AbstractController
+class ParametresController extends AbstractController
 {
-    #[Route('/settings/notifications', name: 'settings_notifications', methods: ['GET', 'POST'])]
+    #[Route('/settings', name: 'app_settings', methods: ['GET', 'POST'])]
     public function index(Request $request, EntityManagerInterface $em): Response
     {
-        /** @var \App\Entity\Utilisateur $user */
+        /** @var Utilisateur $user */
         $user = $this->getUser();
-        $params = $user->getParametres(); // doit exister dans Utilisateur (OneToOne)
+        $params = $user->getParametres();
 
         if ($params === null) {
-            // Normalement ça n'arrive pas car créé à l'inscription,
-            // mais on sécurise.
             $this->addFlash('danger', 'Paramètres utilisateur introuvables.');
             return $this->redirectToRoute('home_page');
         }
 
-        $form = $this->createForm(NotificationSettingsType::class, $params);
+        $form = $this->createForm(ParametresCompletType::class, $params);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $em->flush();
-            $this->addFlash('success', 'Paramètres de notifications enregistrés.');
-            return $this->redirectToRoute('settings_notifications');
+            $this->addFlash('success', 'Vos paramètres ont été enregistrés avec succès.');
+            return $this->redirectToRoute('app_settings');
         }
 
-        return $this->render('settings/notifications.html.twig', [
+        return $this->render('settings/index.html.twig', [
             'form' => $form,
         ]);
     }

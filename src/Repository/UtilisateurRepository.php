@@ -3,100 +3,146 @@
 namespace App\Repository;
 
 use App\Entity\Utilisateur;
+use App\Entity\ParametresUtilisateur;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
  * @extends ServiceEntityRepository<Utilisateur>
  */
-class UtilisateurRepository extends ServiceEntityRepository
-{
-    public function __construct(ManagerRegistry $registry)
-    {
+class UtilisateurRepository extends ServiceEntityRepository {
+    public function __construct(ManagerRegistry $registry) {
         parent::__construct($registry, Utilisateur::class);
     }
 
-    //    /**
-    //     * @return Utilisateur[] Returns an array of Utilisateur objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('u')
-    //            ->andWhere('u.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('u.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
-
-    //    public function findOneBySomeField($value): ?Utilisateur
-    //    {
-    //        return $this->createQueryBuilder('u')
-    //            ->andWhere('u.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
-
-
-    //Partie modifiée le 12/02/2026 SK
-    // src/Repository/UtilisateurRepository.php
-
     /**
-     * Trouve des profils recommandés selon le profil de l'utilisateur connecté
+     * Trouve des profils recommandés pour l'utilisateur connecté
+     *
+     * Cette méthode applique deux types de filtres :
+     * 1. FILTRES DE VISIBILITÉ : Les profils cibles doivent accepter d'etre vus par moi
+     * 2. FILTRES DE DÉCOUVERTE : J'applique mes préférences de recherche
+     *
+     * @param Utilisateur $user L'utilisateur connecté
+     * @return Utilisateur[] Liste des profils recommandés (max 20)
      */
-    // src/Repository/UtilisateurRepository.php
-
-    // src/Repository/UtilisateurRepository.php
-
-    public function findRecommandations(Utilisateur $user): array
-    {
+    public function findRecommandations(Utilisateur $user) {
         $qb = $this->createQueryBuilder('u');
 
-        // 1. Sous-requête pour trouver les ID des gens déjà likés/passés
-        // CORRECTION ICI : On utilise getEntityManager() au lieu de _em
-        $subQuery = $this->getEntityManager()->createQueryBuilder()
-            ->select('IDENTITY(l.cible)')
-            ->from('App\Entity\Like', 'l')
-            ->where('l.emetteur = :userId');
+        $userLat = $user->getLatitude();
+        $userLon = $user->getLongitude();
 
-        // 2. Requête principale
+        // SELECT avec calcul de distance (badge sur le card de l'utilisateur: ex: 5km away)
+        if ($userLat !== null && $userLon !== null) {
+            $qb->select('u as profil', 'ST_Distance(u.location, ST_SetSRID(ST_MakePoint(:refLon, :refLat), 4326)) / 1000 as distance');
+            $qb->setParameter('refLon', $userLon);
+            $qb->setParameter('refLat', $userLat);
+        } else {
+            $qb->select('u as profil', '0 as distance');
+        }
+
+        $mesParametres = $user->getParametres();
+
+        // ====================
+        // EXCLUSIONS DE BASE
+        // ====================
+
+        // Exclure mon propre profil
         $qb->where('u.id != :userId')
             ->setParameter('userId', $user->getId());
 
-        // --- EXCLUSION DES DÉJÀ VUS ---
-        $qb->andWhere($qb->expr()->notIn('u.id', $subQuery->getDQL()));
+        // Exclure les profils déjà likés/passés
+        $qb->andWhere('NOT EXISTS (
+            SELECT 1
+            FROM App\Entity\Like l
+            WHERE l.cible = u
+            AND l.emetteur = :userId
+        )');
 
-        // 3. Visibilité
-        $qb->andWhere('u.statutVisibilite = :visible')
-            ->setParameter('visible', true);
-
-        // 4. Exclure les Admins
+        // Exclure les modérateurs/admins
         $qb->andWhere('u.roleMetier != :roleAdmin')
             ->setParameter('roleAdmin', Utilisateur::ROLE_MODERATEUR);
 
-        // 5. Genre
-        if ($user->getGenre() === 'HOMME') {
-            $qb->andWhere('u.genre = :targetGenre')
-                ->setParameter('targetGenre', 'FEMME');
-        } elseif ($user->getGenre() === 'FEMME') {
-            $qb->andWhere('u.genre = :targetGenre')
-                ->setParameter('targetGenre', 'HOMME');
+        // ====================
+        // FILTRES DE VISIBILITÉ
+        // ====================
+
+        $qb->leftJoin('u.parametres', 'p');
+
+        // Critere 1 : Profil non visible
+        // Si le profil cible a mis son compte en mode invisible, je ne le vois pas
+        $qb->andWhere('p.visibiliteProfil != :invisible OR p.visibiliteProfil IS NULL')
+            ->setParameter('invisible', ParametresUtilisateur::VISIBILITE_INVISIBLE);
+
+        // Critere 2 : Visibilité par age (mon age)
+        // Si le profil cible a défini une tranche d'age, mon age doit etre dedans
+        $qb->andWhere('p.visibiliteAgeMin IS NULL OR :monAge >= p.visibiliteAgeMin')
+            ->andWhere('p.visibiliteAgeMax IS NULL OR :monAge <= p.visibiliteAgeMax')
+            ->setParameter('monAge', $user->getAge());
+
+        // Critere 3 : Visibilité par genre (mon genre)
+        // Si le profil cible a défini un genre, mon genre doit correspondre
+        if ($user->getGenre()) {
+            $qb->andWhere('p.visibiliteGenre IS NULL OR p.visibiliteGenre = :monGenre')
+                ->setParameter('monGenre', $user->getGenre());
         }
 
-        // 6. Age (+/- 5 ans)
-        if ($user->getAge()) {
-            $minAge = $user->getAge() - 5;
-            $maxAge = $user->getAge() + 5;
-            $qb->andWhere('u.age BETWEEN :minAge AND :maxAge')
-                ->setParameter('minAge', $minAge)
-                ->setParameter('maxAge', $maxAge);
+        // Critere 4 : Visibilité par distance
+        // Si le profil cible a défini une distance max, je dois être dans ce rayon
+        $userLat = $user->getLatitude();
+        $userLon = $user->getLongitude();
+
+        if ($userLat !== null && $userLon !== null) {
+            $qb->andWhere('p.visibiliteDistanceMax IS NULL OR ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:userLon, :userLat), 4326), (p.visibiliteDistanceMax * 1000)) = true')
+                ->setParameter('userLon', $userLon)
+                ->setParameter('userLat', $userLat);
+        } else {
+            $qb->andWhere('p.visibiliteDistanceMax IS NULL');
         }
 
-        $qb->setMaxResults(20);
+        // ====================
+        // FILTRES DE DECOUVERTE
+        // (Quels profils que JE veux voir ?)
+        // ====================
+
+        // Si l'utilisateur a défini des paramètres de découverte, on les applique
+        // Sinon, on n'applique aucun filtre de découverte (tous les profils visibles sont affichés)
+        if ($mesParametres) {
+            // Critere 5 : Genre recherché
+            // Je veux voir uniquement le genre que j'ai spécifié dans mes paramètres
+            if ($mesParametres->getFiltreGenre()) {
+                $qb->andWhere('u.genre = :filtreGenre')
+                    ->setParameter('filtreGenre', $mesParametres->getFiltreGenre());
+            }
+
+            // Critere 6 : age minimum recherché
+            if ($mesParametres->getFiltreAgeMin()) {
+                $dateMin = new \DateTimeImmutable('-' . $mesParametres->getFiltreAgeMin() . ' years');
+                $qb->andWhere('u.dateNaissance <= :dateMin')
+                    ->setParameter('dateMin', $dateMin);
+            }
+
+            // Critere 7 : age maximum recherché
+            if ($mesParametres->getFiltreAgeMax()) {
+                $dateMax = new \DateTimeImmutable('-' . $mesParametres->getFiltreAgeMax() . ' years');
+                $qb->andWhere('u.dateNaissance >= :dateMax')
+                    ->setParameter('dateMax', $dateMax);
+            }
+
+            // Critere 8 : Proximité géographique
+            $distanceKm  = $mesParametres->getFiltreProximite();
+            $maLatitude  = $user->getLatitude();
+            $maLongitude = $user->getLongitude();
+
+            if ($distanceKm && $maLatitude !== null && $maLongitude !== null) {
+                $qb->andWhere('ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:maLongitude, :maLatitude), 4326), :radius) = true') // 4326 c'est une ref de PostGIS
+                   ->setParameter('maLongitude', $maLongitude)
+                   ->setParameter('maLatitude', $maLatitude)
+                   ->setParameter('radius', $distanceKm * 1000);
+            }
+        }
+
+
+        $qb->setMaxResults(20); // On limite à 20 résultats à la fois
 
         return $qb->getQuery()->getResult();
     }

@@ -53,7 +53,7 @@ class LikeController extends AbstractController
 
             return $this->json([
                 'match' => true,
-                'message' => $targetUser->getPseudo()
+                'message' => $targetUser->getPrenom()
             ]);
         }
 

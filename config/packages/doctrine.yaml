@@ -1,6 +1,11 @@
 doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
+        # ...
+        types:
+            geography: Jsor\Doctrine\PostGIS\Types\GeographyType
+            geometry: Jsor\Doctrine\PostGIS\Types\GeometryType
+        # ...
 
         # IMPORTANT: You MUST configure your server version,
         # either here or in the DATABASE_URL env var (see .env file)
@@ -21,6 +26,17 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Entity'
                 prefix: 'App\Entity'
                 alias: App
+        dql:
+            string_functions:
+                ST_SetSRID: Jsor\Doctrine\PostGIS\Functions\ST_SetSRID
+                ST_MakePoint: Jsor\Doctrine\PostGIS\Functions\ST_MakePoint
+                ST_DWithin: Jsor\Doctrine\PostGIS\Functions\ST_DWithin
+                ST_Distance: Jsor\Doctrine\PostGIS\Functions\ST_Distance
+            numeric_functions:
+                st_area: Jsor\Doctrine\PostGIS\Functions\ST_Area
+                st_length: Jsor\Doctrine\PostGIS\Functions\ST_Length
+                st_semimajoraxis: Jsor\Doctrine\PostGIS\Functions\ST_SemiMajorAxis
+                st_semiminoraxis: Jsor\Doctrine\PostGIS\Functions\ST_SemiMinorAxis
         controller_resolver:
             auto_mapping: false
 

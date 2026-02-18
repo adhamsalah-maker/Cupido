@@ -4,6 +4,7 @@ namespace App\Command;
 
 use App\Entity\Utilisateur;
 use Doctrine\ORM\EntityManagerInterface;
+use Faker\Factory;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -29,6 +30,7 @@ class CreateTestUserCommand extends Command {
 
     protected function execute(InputInterface $input, OutputInterface $output): int {
         $io = new SymfonyStyle($input, $output);
+        $faker = Factory::create('fr_FR');
 
         // Vérifier qu'on est en environnement dev
         if ($_ENV['APP_ENV'] !== 'dev') {
@@ -38,42 +40,79 @@ class CreateTestUserCommand extends Command {
 
         $io->title('Création d\'un utilisateur de test');
 
-        // Générer un pseudo par défaut avec des caractères aléatoires
-        $randomChars = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz0123456789'), 0, 6);
-        $defaultUsername = 'test-' . $randomChars;
+        $mode = $io->choice('Mode de création', ['Automatique (Faker)', 'Manuel'], 'Automatique (Faker)');
 
-        // Demander le pseudo
-        $username = $io->ask('Pseudo', $defaultUsername);
+        if ($mode === 'Automatique (Faker)') {
+            $genre = $faker->randomElement(['HOMME', 'FEMME']);
+            $prenom = ($genre === 'HOMME') ? $faker->firstNameMale : $faker->firstNameFemale;
+            $email = strtolower($prenom) . '.' . $faker->lastName . '@' . $faker->freeEmailDomain;
+            $age = $faker->numberBetween(18, 50);
+            $description = $faker->realText(200);
+            $role = 'utilisateur';
+            $status = 'actif';
+            $distance = 10;
+        } else {
+            // Générer un prénom par défaut
+            $randomChars = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 4);
+            $defaultPrenom = 'User-' . ucfirst($randomChars);
+
+            // Demander le prénom
+            $prenom = $io->ask('Prénom', $defaultPrenom);
+
+            // Générer un email automatique
+            $defaultEmail = strtolower($prenom) . '-' . mt_rand(100, 999) . '@example.com';
+            $email = $io->ask('Email', $defaultEmail);
+
+            // Demander l'âge
+            $age = (int) $io->ask('Âge', '23');
+
+            // Demander le genre
+            $genre = $io->choice('Genre', ['HOMME', 'FEMME', 'NONBINAIRE', 'AUTRE'], 'HOMME');
+
+            // Demander le rôle
+            $role = $io->choice('Rôle', ['utilisateur', 'admin'], 'utilisateur');
+
+            // Demander le statut
+            $status = $io->choice('Statut', ['actif', 'inactif'], 'actif');
+
+            // Localisation
+            $distance = (int) $io->ask('Rayon autour de Nancy (km)', '0');
+
+            $description = "Bonjour ! Je suis nouveau ici et j'ai hâte de faire des rencontres.";
+        }
 
         // Vérifier si l'utilisateur existe déjà
-        $existingUser = $this->entityManager->getRepository(Utilisateur::class)->findOneBy(['pseudo' => $username]);
+        $existingUser = $this->entityManager->getRepository(Utilisateur::class)->findOneBy(['email' => $email]);
 
         if ($existingUser) {
-            $io->error("L'utilisateur '{$username}' existe déjà.");
+            $io->error("L'utilisateur avec l'email '{$email}' existe déjà.");
             return Command::FAILURE;
         }
 
-        // Email automatique basé sur le pseudo
-        $email = $username . '@gmail.com';
-
-        // Demander l'âge
-        $age = (int) $io->ask('Âge', '23');
-
-        // Demander le genre
-        $genre = $io->choice('Genre', ['HOMME', 'FEMME'], 'HOMME');
-
-        // Demander le rôle
-        $role = $io->choice('Rôle', ['utilisateur', 'admin'], 'utilisateur');
-
-        // Demander le statut
-        $status = $io->choice('Statut', ['actif', 'inactif'], 'actif');
-
         // Créer l'utilisateur
         $user = new Utilisateur();
-        $user->setPseudo($username);
+        $user->setPrenom($prenom);
         $user->setEmail($email);
-        $user->setAge($age);
         $user->setGenre($genre);
+        $user->setDescription($description);
+        $birthYear = (int)date('Y') - $age;
+        $user->setDateNaissance(new \DateTimeImmutable("$birthYear-01-01"));
+
+        // Localisation (Nancy par défaut ou alentours)
+        $nancyLat = 48.692054;
+        $nancyLon = 6.184417;
+
+        if ($distance > 0) {
+            $latOffset = mt_rand(-$distance * 1000, $distance * 1000) / 1000 / 111;
+            $lonOffset = mt_rand(-$distance * 1000, $distance * 1000) / 1000 / 75;
+
+            $finalLat = $nancyLat + $latOffset;
+            $finalLon = $nancyLon + $lonOffset;
+        } else {
+            $finalLat = $nancyLat;
+            $finalLon = $nancyLon;
+        }
+        $user->setLocation(sprintf('POINT(%F %F)', $finalLon, $finalLat));
 
         // Mot de passe par défaut: "Test123!"
         $hashedPassword = $this->passwordHasher->hashPassword($user, 'Test123!');
@@ -96,11 +135,12 @@ class CreateTestUserCommand extends Command {
 
         $io->success([
             "Utilisateur de test créé avec succès !",
-            "Pseudo: {$username}",
+            "Prénom: {$prenom}",
             "Email: {$email}",
             "Âge: {$age}",
             "Genre: {$genre}",
             "Mot de passe: Test123!",
+            "Ville (via API): " . ($user->getVille() ?? 'Nancy (défaut)'),
             "Rôle: " . ($role === 'admin' ? 'ADMIN (MODERATEUR)' : 'UTILISATEUR'),
             "Statut: " . $user->getStatutCompte(),
         ]);

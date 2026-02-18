@@ -41,6 +41,15 @@ class RegistrationController extends AbstractController
             $parametres = new ParametresUtilisateur($user);
             $user->setParametres($parametres);
 
+             // Gestion de la localisation PostGIS
+            $lat = $form->get('latitude')->getData();
+            $lon = $form->get('longitude')->getData();
+
+            if ($lat !== null && $lon !== null) {
+                $pointWKT = sprintf('POINT(%F %F)', $lon, $lat);
+                $user->setLocation($pointWKT);
+            }
+
             // Persister les deux entités
             $entityManager->persist($user);
             $entityManager->persist($parametres);
