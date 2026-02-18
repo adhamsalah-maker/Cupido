@@ -149,7 +149,7 @@ final class AdminController extends AbstractController {
             $email = (new TemplatedEmail())
                 ->from($this->fromEmail)
                 ->to($user->getEmail())
-                ->subject('Cupido - Inscription validée ✅')
+                ->subject('Cupido - Inscription validée')
                 ->htmlTemplate('emails/moderation/approved.html.twig')
                 ->context([
                     'user' => $user,
@@ -164,11 +164,12 @@ final class AdminController extends AbstractController {
             $email = (new TemplatedEmail())
                 ->from($this->fromEmail)
                 ->to($user->getEmail())
-                ->subject('Cupido - Inscription refusée ❌')
+                ->subject('Cupido - Inscription refusée')
                 ->htmlTemplate('emails/moderation/rejected.html.twig')
                 ->context([
                     'user' => $user,
-                    'comment' => $fullComment ?: 'Document refusé',
+                    'reason' => $reason ?: 'Document refusé',
+                    'message' => $comment,
                 ]);
 
         } else {

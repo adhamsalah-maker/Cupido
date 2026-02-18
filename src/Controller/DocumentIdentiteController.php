@@ -12,6 +12,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\String\Slugger\SluggerInterface;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 
 class DocumentIdentiteController extends AbstractController
 {
@@ -20,7 +22,9 @@ class DocumentIdentiteController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         SluggerInterface $slugger,
-        string $identityDocumentsDir
+        string $identityDocumentsDir,
+        MailerInterface $mailer,
+        string $fromEmail
     ): Response {
         $user = $this->getUser();
 
@@ -76,6 +80,19 @@ class DocumentIdentiteController extends AbstractController
                 $utilisateur->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_VALIDATION);
 
                 $entityManager->flush();
+
+                try {
+                    $email = (new TemplatedEmail())
+                        ->from($fromEmail)
+                        ->to($utilisateur->getEmail())
+                        ->subject('Inscription Reçue - Cupido')
+                        ->htmlTemplate('emails/registration_success.html.twig')
+                        ->context([
+                            'user' => $utilisateur,
+                        ]);
+
+                    $mailer->send($email);
+                } catch (\Exception $e) {}
 
                 $request->getSession()->remove('registration_user_id');
 
