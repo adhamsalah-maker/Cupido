@@ -26,3 +26,4 @@
 /.idea/copilot.data.migration.edit.xml
 /.idea/laravel-idea.xml
 /vendor/.gitignore
+/public/uploads/

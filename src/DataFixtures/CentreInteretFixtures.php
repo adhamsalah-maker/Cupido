@@ -19,9 +19,11 @@ final class CentreInteretFixtures extends Fixture
         ];
 
         foreach ($noms as $nom) {
-            $ci = new CentreInteret();
-            $ci->setNom($nom);
-            $manager->persist($ci);
+            if (!$manager->getRepository(CentreInteret::class)->findOneBy(['nom' => $nom])) {
+                $ci = new CentreInteret();
+                $ci->setNom($nom);
+                $manager->persist($ci);
+            }
         }
 
         $manager->flush();
