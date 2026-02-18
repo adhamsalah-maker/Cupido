@@ -88,13 +88,15 @@
                     </div>
 
                     <script>
-                        document.addEventListener('DOMContentLoaded', function() {
+                        (function() {
                             const btn            = document.getElementById('btn-geoloc');
                             const inputVille     = document.querySelector('input[name="registration_form[ville]"]');
                             const inputLat       = document.querySelector('input[name="registration_form[latitude]"]');
                             const inputLon       = document.querySelector('input[name="registration_form[longitude]"]');
                             const errorDiv       = document.getElementById('geoloc-error');
                             const suggestionsDiv = document.getElementById('ville-suggestions');
+
+                            if (!btn && !inputVille) return;
 
                             let debounceTimer;
 
@@ -204,7 +206,7 @@
                                     }
                                 });
                             }
-                        });
+                        })();
                     </script>
 
                     <div>

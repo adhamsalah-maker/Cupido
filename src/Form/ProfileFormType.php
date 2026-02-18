@@ -30,11 +30,6 @@ class ProfileFormType extends AbstractType
                             'required' => true,
                             'attr' => ['class' => 'form-control']
                         ])
-            ->add('quartier', TextType::class, [
-                            'label' => 'Quartier',
-                            'required' => false,
-                            'attr' => ['class' => 'form-control']
-                        ])
             ->add('description', TextareaType::class, [
                             'label' => 'Description',
                             'required' => false,

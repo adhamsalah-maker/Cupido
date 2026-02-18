@@ -79,7 +79,6 @@ final class ProfileControllerTest extends WebTestCase
         $this->client->submitForm('profile_form[save]', [
             'profile_form[pseudo]' => 'NewPseudo',
             'profile_form[ville]' => 'Paris',
-            'profile_form[quartier]' => 'Montmartre',
             'profile_form[description]' => 'Nouvelle description',
         ]);
 
@@ -92,7 +91,6 @@ final class ProfileControllerTest extends WebTestCase
 
         $this->assertSame('NewPseudo', $user->getPseudo());
         $this->assertSame('Paris', $user->getVille());
-        $this->assertSame('Montmartre', $user->getQuartier());
     }
 
 

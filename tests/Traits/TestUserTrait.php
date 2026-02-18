@@ -38,7 +38,7 @@ trait TestUserTrait {
             $user->setDateNaissance($overrides['dateNaissance']);
         } elseif (isset($overrides['age'])) {
             $age = (int)$overrides['age'];
-            $date = new DateTimeImmutable()->modify("-{$age} years");
+            $date = (new DateTimeImmutable())->modify("-{$age} years");
             $user->setDateNaissance($date);
         } else {
             $dateNaissance = DateTimeImmutable::createFromMutable($faker->dateTimeBetween('-50 years', '-18 years'));
