@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\CentreInteret;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use App\Repository\UtilisateurRepository;
@@ -29,7 +30,14 @@ class RegistrationControllerTest extends WebTestCase {
 
         // Nettoyage des données
         $connection = $entityManager->getConnection();
-        $connection->executeStatement('TRUNCATE TABLE utilisateur, user_like RESTART IDENTITY CASCADE');
+        // On vide aussi les tables liées aux centres d'intérêt
+        $connection->executeStatement('TRUNCATE TABLE utilisateur, user_like, centre_interet, utilisateur_centre_interet RESTART IDENTITY CASCADE');
+
+        // Création d'un centre d'intérêt pour les tests
+        $ci = new CentreInteret();
+        $ci->setNom('Sport');
+        $entityManager->persist($ci);
+        $entityManager->flush();
     }
 
     // ==========================================
@@ -39,6 +47,9 @@ class RegistrationControllerTest extends WebTestCase {
     public function testInscriptionToutValide() {
         $crawler = $this->client->request('GET', '/register');
 
+        // Récupérer le centre d'intérêt créé
+        $ci = static::getContainer()->get('doctrine')->getRepository(CentreInteret::class)->findOneBy(['nom' => 'Sport']);
+
         $form = $crawler->selectButton('Register')->form([
             'registration_form[prenom]' => 'MonPseudoTest',
             'registration_form[email]' => 'test@example.com',
@@ -47,9 +58,15 @@ class RegistrationControllerTest extends WebTestCase {
             'registration_form[genre]' => 'HOMME',
             'registration_form[plainPassword][first]' => 'password123',
             'registration_form[plainPassword][second]' => 'password123',
+            'registration_form[centresInteret]' => [$ci->getId()],
         ]);
 
-        $this->client->submit($form);
+        $values = $form->getPhpValues();
+        $values['registration_form']['latitude']  = 48.8566;
+        $values['registration_form']['longitude'] = 2.3522;
+
+        $this->client->request($form->getMethod(), $form->getUri(), $values, $form->getPhpFiles());
+
         $this->assertResponseRedirects(); // Succès
 
         $user = static::getContainer()->get(UtilisateurRepository::class)->findOneBy(['email' => 'test@example.com']);
@@ -125,10 +142,10 @@ class RegistrationControllerTest extends WebTestCase {
         ];
 
         $form = $crawler->selectButton('Register')->form();
-        
+
         // On fusionne les valeurs par défaut avec les overrides
         $formData = array_merge($defaultValues, $overrides);
-        
+
         foreach ($formData as $key => $value) {
             if ($form->has($key)) {
                 $field = $form[$key];
