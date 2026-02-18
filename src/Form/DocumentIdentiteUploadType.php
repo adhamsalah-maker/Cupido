@@ -22,6 +22,7 @@ class DocumentIdentiteUploadType extends AbstractType
                     'Passeport' => 'PASSEPORT',
                     'Permis de conduire' => 'PERMIS',
                 ],
+                'placeholder' => 'Choisir un type...',
                 'constraints' => [
                     new NotBlank(message: 'Veuillez sélectionner un type de document.'),
                 ],
