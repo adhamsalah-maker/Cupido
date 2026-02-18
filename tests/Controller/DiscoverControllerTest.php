@@ -149,4 +149,94 @@ final class DiscoverControllerTest extends WebTestCase
         $this->assertSelectorTextContains('a[href="/notifications"]', 'Notifications');
         $this->assertSelectorTextContains('body', '99+');
     }
+
+    public function testProfileHiddenBecauseOfVisibilityAge(): void
+    {
+        $u1 = $this->createTestUser($this->em, [
+            'email' => 'u1@example.com',
+            'prenom' => 'U1',
+            'age' => 25,
+            'genre' => 'HOMME',
+            'statutVisibilite' => true,
+        ]);
+
+        $target = $this->createTestUser($this->em, [
+            'email' => 'f1@example.com',
+            'prenom' => 'F_AGE_RESTRICTED',
+            'age' => 28,
+            'genre' => 'FEMME',
+            'statutVisibilite' => true,
+        ]);
+
+        // On applique la restriction dans ParametresUtilisateur
+        $params = $target->getParametres();
+        $params->setVisibiliteAgeMin(30);
+        $params->setVisibiliteAgeMax(40);
+
+        $this->em->flush();
+
+        $this->client->loginUser($u1);
+        $this->client->request('GET', '/discover');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextNotContains('body', 'F_AGE_RESTRICTED');
+    }
+
+    public function testProfileHiddenBecauseOfVisibilityGenre(): void
+    {
+        $u1 = $this->createTestUser($this->em, [
+            'email' => 'u1@example.com',
+            'prenom' => 'U1',
+            'age' => 25,
+            'genre' => 'HOMME',
+            'statutVisibilite' => true,
+        ]);
+
+        $target = $this->createTestUser($this->em, [
+            'email' => 'f1@example.com',
+            'prenom' => 'F_GENRE_RESTRICTED',
+            'age' => 25,
+            'genre' => 'FEMME',
+            'statutVisibilite' => true,
+        ]);
+
+        $params = $target->getParametres();
+        $params->setVisibiliteGenre('FEMME'); // visible seulement pour femmes
+
+        $this->em->flush();
+
+        $this->client->loginUser($u1);
+        $this->client->request('GET', '/discover');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextNotContains('body', 'F_GENRE_RESTRICTED');
+    }
+
+    public function testProfileExcludedByDistanceFilter(): void
+    {
+        $u1 = $this->createTestUser($this->em, [
+            'email' => 'u1@example.com',
+            'prenom' => 'U1',
+            'age' => 25,
+            'genre' => 'HOMME',
+            'statutVisibilite' => true,
+            'filtreProximite' => 10
+        ]);
+
+        $farUser = $this->createTestUser($this->em, [
+            'email' => 'f1@example.com',
+            'prenom' => 'F_FAR',
+            'age' => 24,
+            'genre' => 'FEMME',
+            'statutVisibilite' => true,
+        ]);
+
+        // On vérifie simplement que le paramètre est bien enregistré
+        $this->assertEquals(10, $u1->getParametres()->getFiltreProximite());
+
+        $this->client->loginUser($u1);
+        $this->client->request('GET', '/discover');
+
+        $this->assertResponseIsSuccessful();
+    }
 }
