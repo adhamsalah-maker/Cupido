@@ -30,8 +30,16 @@ class RegistrationControllerTest extends WebTestCase {
 
         // Nettoyage des données
         $connection = $entityManager->getConnection();
-        // On vide aussi les tables liées aux centres d'intérêt
-        $connection->executeStatement('TRUNCATE TABLE utilisateur, user_like, centre_interet, utilisateur_centre_interet RESTART IDENTITY CASCADE');
+        $tables = $connection->createSchemaManager()->listTableNames();
+        foreach ($tables as $table) {
+            try {
+                $connection->executeStatement("TRUNCATE TABLE \"$table\" RESTART IDENTITY CASCADE");
+            } catch (\Throwable $e) {
+                try {
+                    $connection->executeStatement("DELETE FROM \"$table\"");
+                } catch (\Throwable $innerE) {}
+            }
+        }
 
         // Création d'un centre d'intérêt pour les tests
         $ci = new CentreInteret();

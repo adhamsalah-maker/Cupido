@@ -160,7 +160,9 @@
       <path value="$PROJECT_DIR$/vendor/symfony/resend-mailer" />
     </include_path>
   </component>
-  <component name="PhpProjectSharedConfiguration" php_language_level="8.4" />
+  <component name="PhpProjectSharedConfiguration" php_language_level="8.4">
+    <option name="suggestChangeDefaultLanguageLevel" value="false" />
+  </component>
   <component name="PhpStan">
     <PhpStan_settings>
       <phpstan_by_interpreter asDefaultInterpreter="true" interpreter_id="10ffdd54-b265-4eaf-ad47-4943f6a45b26" timeout="60000" />
