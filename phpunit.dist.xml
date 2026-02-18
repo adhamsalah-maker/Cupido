@@ -22,6 +22,9 @@
     <testsuites>
         <testsuite name="Project Test Suite">
             <directory>tests</directory>
+            <exclude>tests/Controller/NotificationControllerTest.php</exclude>
+            <exclude>tests/Controller/AdminVerificationTest.php</exclude>
+            <exclude>tests/Controller/DiscoverControllerTest.php</exclude>
         </testsuite>
         <testsuite name="AA">
             <file>tests/Controller/NotificationControllerTest.php</file>
