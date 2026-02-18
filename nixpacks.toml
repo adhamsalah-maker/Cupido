@@ -8,6 +8,7 @@ cmd = "APP_ENV=prod APP_DEBUG=0 php -S 0.0.0.0:$PORT -t public"
 [phases.build]
 cmds = [
     "php bin/console doctrine:migrations:migrate --no-interaction --env=prod --no-debug",
+    "php bin/console doctrine:fixtures:load --append --no-interaction --env=prod --no-debug",
     "php bin/console cache:clear --env=prod --no-debug",
     "php bin/console cache:warmup --env=prod --no-debug",
     "php bin/console asset-map:compile"
