@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\ParametresUtilisateur;
+use App\Entity\UtilisateurCentreInteret;
 use App\Entity\Utilisateur;
 use App\Form\RegistrationFormType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -48,6 +49,13 @@ class RegistrationController extends AbstractController
             if ($lat !== null && $lon !== null) {
                 $pointWKT = sprintf('POINT(%F %F)', $lon, $lat);
                 $user->setLocation($pointWKT);
+            }
+
+            // Gestion des centres d'intérêt
+            $centres = $form->get('centresInteret')->getData();
+            foreach ($centres as $centre) {
+                $uci = new UtilisateurCentreInteret($user, $centre);
+                $entityManager->persist($uci);
             }
 
             // Persister les deux entités

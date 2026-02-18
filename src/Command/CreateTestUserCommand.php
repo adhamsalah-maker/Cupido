@@ -7,12 +7,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Faker\Factory;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\String\Slugger\AsciiSlugger;
 
 #[AsCommand(
     name: 'app:create-test-user',
@@ -45,7 +44,18 @@ class CreateTestUserCommand extends Command {
         if ($mode === 'Automatique (Faker)') {
             $genre = $faker->randomElement(['HOMME', 'FEMME']);
             $prenom = ($genre === 'HOMME') ? $faker->firstNameMale() : $faker->firstNameFemale();
-            $email = strtolower($prenom) . '.' . $faker->lastName() . '@' . $faker->freeEmailDomain();
+            $nom = $faker->lastName();
+
+            $slugger = new AsciiSlugger();
+            $cleanPrenom = strtolower($slugger->slug($prenom)->toString());
+            $cleanNom = strtolower($slugger->slug($nom)->toString());
+
+            // Supprimer tout ce qui n'est pas une lettre (accents déjà gérés par slugger)
+            $cleanPrenom = preg_replace('/[^a-z]/', '', $cleanPrenom);
+            $cleanNom = preg_replace('/[^a-z]/', '', $cleanNom);
+
+            $email = $cleanPrenom . '.' . $cleanNom . '@' . $faker->freeEmailDomain();
+
             $age = $faker->numberBetween(18, 50);
             $description = $faker->realText(200);
             $role = 'utilisateur';
@@ -60,7 +70,9 @@ class CreateTestUserCommand extends Command {
             $prenom = $io->ask('Prénom', $defaultPrenom);
 
             // Générer un email automatique
-            $defaultEmail = strtolower($prenom) . '-' . mt_rand(100, 999) . '@example.com';
+            $slugger = new AsciiSlugger();
+            $cleanPrenom = preg_replace('/[^a-z]/', '', strtolower($slugger->slug($prenom)->toString()));
+            $defaultEmail = $cleanPrenom . '-' . mt_rand(100, 999) . '@example.com';
             $email = $io->ask('Email', $defaultEmail);
 
             // Demander l'âge
@@ -114,8 +126,8 @@ class CreateTestUserCommand extends Command {
         }
         $user->setLocation(sprintf('POINT(%F %F)', $finalLon, $finalLat));
 
-        // Mot de passe par défaut: "Test123!"
-        $hashedPassword = $this->passwordHasher->hashPassword($user, 'Test123!');
+        // Mot de passe par défaut: "password"
+        $hashedPassword = $this->passwordHasher->hashPassword($user, 'password');
         $user->setMotDePasse($hashedPassword);
 
         // Définir le rôle
@@ -139,7 +151,7 @@ class CreateTestUserCommand extends Command {
             "Email: {$email}",
             "Âge: {$age}",
             "Genre: {$genre}",
-            "Mot de passe: Test123!",
+            "Mot de passe: password",
             "Ville (via API): " . ($user->getVille() ?? 'Nancy (défaut)'),
             "Rôle: " . ($role === 'admin' ? 'ADMIN (MODERATEUR)' : 'UTILISATEUR'),
             "Statut: " . $user->getStatutCompte(),

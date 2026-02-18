@@ -95,6 +95,20 @@ class RegistrationFormType extends AbstractType
                     ),
                 ],
             ])
+            ->add('centresInteret', \Symfony\Bridge\Doctrine\Form\Type\EntityType::class, [
+                'mapped' => false,
+                'class' => \App\Entity\CentreInteret::class,
+                'choice_label' => 'nom',
+                'multiple' => true,
+                'expanded' => true,
+                'label' => 'Centres d\'intérêt (1 minimum)',
+                'constraints' => [
+                    new \Symfony\Component\Validator\Constraints\Count(
+                        min: 1,
+                        minMessage: 'Vous devez sélectionner au moins un centre d\'intérêt.'
+                    ),
+                ],
+            ])
         ;
     }
 

@@ -113,6 +113,15 @@
                                             {{ profil.ville|default('Localisation inconnue') }}
                                         </p>
                                     </div>
+
+                                    {# CENTRES D'INTERT #}
+                                    <div class="flex flex-wrap gap-1.5 mt-3 mb-1">
+                                        {% for uci in profil.utilisateurCentresInteret %}
+                                            <span class="px-2 py-1 bg-gray-100 border border-gray-200 text-[10px] font-bold uppercase tracking-wider text-gray-600">
+                                                {{ uci.centreInteret.nom }}
+                                            </span>
+                                        {% endfor %}
+                                    </div>
                                 </div>
 
                                 <div class="relative flex-1 overflow-hidden">

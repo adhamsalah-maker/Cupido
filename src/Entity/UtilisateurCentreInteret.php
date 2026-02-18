@@ -15,7 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
 class UtilisateurCentreInteret
 {
     #[ORM\Id]
-    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class, inversedBy: 'utilisateurCentresInteret')]
     #[ORM\JoinColumn(name: 'id_utilisateur', referencedColumnName: 'id_utilisateur', nullable: false, onDelete: 'CASCADE')]
     private Utilisateur $utilisateur;
 

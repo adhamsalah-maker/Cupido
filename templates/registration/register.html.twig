@@ -240,8 +240,24 @@
                         {{ form_widget(registrationForm.plainPassword.second, {
                             attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
                         }) }}
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(registrationForm.centresInteret) }}
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            {% for choice in registrationForm.centresInteret %}
+                                <label class="cursor-pointer select-none">
+                                    {{ form_widget(choice, {'attr': {'class': 'hidden peer'}}) }}
+                                    <div class="px-3 py-1 border-2 border-black text-xs font-mono font-bold uppercase transition-colors peer-checked:bg-black peer-checked:text-white hover:bg-gray-200">
+                                        {{ choice.vars.label }}
+                                    </div>
+                                </label>
+                            {% endfor %}
+                        </div>
                         <div class="text-red-700 text-xs font-mono mt-1">
-                            {{ form_errors(registrationForm.plainPassword.second) }}
+                            {{ form_errors(registrationForm.centresInteret) }}
                         </div>
                     </div>
                 </div>
