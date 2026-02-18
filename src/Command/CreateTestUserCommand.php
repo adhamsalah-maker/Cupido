@@ -44,8 +44,8 @@ class CreateTestUserCommand extends Command {
 
         if ($mode === 'Automatique (Faker)') {
             $genre = $faker->randomElement(['HOMME', 'FEMME']);
-            $prenom = ($genre === 'HOMME') ? $faker->firstNameMale : $faker->firstNameFemale;
-            $email = strtolower($prenom) . '.' . $faker->lastName . '@' . $faker->freeEmailDomain;
+            $prenom = ($genre === 'HOMME') ? $faker->firstNameMale() : $faker->firstNameFemale();
+            $email = strtolower($prenom) . '.' . $faker->lastName() . '@' . $faker->freeEmailDomain();
             $age = $faker->numberBetween(18, 50);
             $description = $faker->realText(200);
             $role = 'utilisateur';

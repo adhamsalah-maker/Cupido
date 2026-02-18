@@ -30,7 +30,7 @@ final class AccountDeletionService
 
         // 2) Anonymisation minimale (choix B)
         $user->setStatutCompte(Utilisateur::STATUT_SUPPRIME);
-        $user->setPseudo('Utilisateur supprimé #'.$id);
+        $user->setPrenom('Utilisateur supprimé #'.$id);
 
         // Email unique pour éviter collisions (email est unique)
         $user->setEmail(sprintf('deleted_%d_%s@example.invalid', $id, bin2hex(random_bytes(6))));

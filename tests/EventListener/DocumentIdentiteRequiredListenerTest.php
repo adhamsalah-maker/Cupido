@@ -37,10 +37,10 @@ class DocumentIdentiteRequiredListenerTest extends WebTestCase
 
         // Créer un utilisateur EN_ATTENTE_DOC
         $user = new Utilisateur();
-        $user->setPseudo('testuser');
+        $user->setPrenom('testuser');
         $user->setEmail('test@example.com');
         $user->setMotDePasse('hashedpassword');
-        $user->setAge(25);
+        $user->setDateNaissance(new \DateTimeImmutable('-25 years'));
         $user->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_DOC);
 
         $this->entityManager->persist($user);
@@ -66,10 +66,10 @@ class DocumentIdentiteRequiredListenerTest extends WebTestCase
 
         // Créer un utilisateur EN_ATTENTE_DOC
         $user = new Utilisateur();
-        $user->setPseudo('testuser');
+        $user->setPrenom('testuser');
         $user->setEmail('test@example.com');
         $user->setMotDePasse('hashedpassword');
-        $user->setAge(25);
+        $user->setDateNaissance(new \DateTimeImmutable('-25 years'));
         $user->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_DOC);
 
         $this->entityManager->persist($user);
@@ -95,10 +95,10 @@ class DocumentIdentiteRequiredListenerTest extends WebTestCase
 
         // Créer un utilisateur ACTIF
         $user = new Utilisateur();
-        $user->setPseudo('testuser');
+        $user->setPrenom('testuser');
         $user->setEmail('test@example.com');
         $user->setMotDePasse('hashedpassword');
-        $user->setAge(25);
+        $user->setDateNaissance(new \DateTimeImmutable('-25 years'));
         $user->setStatutCompte(Utilisateur::STATUT_ACTIF);
 
         $this->entityManager->persist($user);
