@@ -138,8 +138,7 @@ final class ResetPasswordController extends AbstractController {
                 $entityManager->flush();
 
                 $this->clearOtpSession($session);
-                $this->addFlash('success', 'Mot de passe mis à jour avec succès!');
-
+                                
                 return $this->redirectToRoute('app_reset_password_success');
             }
         }
