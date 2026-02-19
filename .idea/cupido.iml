@@ -146,6 +146,8 @@
       <excludeFolder url="file://$MODULE_DIR$/vendor/resend/resend-php" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/symfony/resend-mailer" />
       <excludeFolder url="file://$MODULE_DIR$/var" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/paragonie/sodium_compat" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/pusher/pusher-php-server" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
