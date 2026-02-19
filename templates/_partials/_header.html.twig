@@ -19,7 +19,10 @@
                    class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') starts with 'chat_' ? 'bg-black text-white' : '' }}">
                     Chats
                 </a>
-
+                <a href="{{ path('app_matches') }}"
+                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_matches' ? 'bg-black text-white' : '' }}">
+                    Matchs
+                </a>
                 <a href="{{ path('app_profile') }}"
                    class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_profile' ? 'bg-black text-white' : '' }}">
                     Profil
