@@ -9,36 +9,38 @@
                 Bonjour {{ app.user.prenom }}
             </div>
 
-            <a href="{{ path('app_discover') }}"
-               class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_discover' ? 'bg-black text-white' : '' }}">
-                Discover
-            </a>
+            {% if app.user.statutCompte == 'ACTIF' or 'ROLE_MODERATEUR' in app.user.roles %}
+                <a href="{{ path('app_discover') }}"
+                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_discover' ? 'bg-black text-white' : '' }}">
+                    Discover
+                </a>
 
-            <a href="{{ path('chat_index') }}"
-               class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') starts with 'chat_' ? 'bg-black text-white' : '' }}">
-                Chats
-            </a>
+                <a href="{{ path('chat_index') }}"
+                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') starts with 'chat_' ? 'bg-black text-white' : '' }}">
+                    Chats
+                </a>
 
-            <a href="{{ path('app_profile') }}"
-               class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_profile' ? 'bg-black text-white' : '' }}">
-                Profil
-            </a>
+                <a href="{{ path('app_profile') }}"
+                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_profile' ? 'bg-black text-white' : '' }}">
+                    Profil
+                </a>
 
-            <a href="{{ path('app_notifications') }}"
-               class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_notifications' ? 'bg-black text-white' : '' }}">
-                Notifications
-                {% set unread = unread_notifications_count() %}
-                {% if unread > 0 %}
-                    <span class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center border-2 border-black">
-                        {{ unread > 10 ? '10+' : unread }}
-                    </span>
-                {% endif %}
-            </a>
+                <a href="{{ path('app_notifications') }}"
+                   class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_notifications' ? 'bg-black text-white' : '' }}">
+                    Notifications
+                    {% set unread = unread_notifications_count() %}
+                    {% if unread > 0 %}
+                        <span class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center border-2 border-black">
+                            {{ unread > 10 ? '10+' : unread }}
+                        </span>
+                    {% endif %}
+                </a>
 
-            <a href="{{ path('app_settings') }}"
-               class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_settings' ? 'bg-black text-white' : '' }}">
-                Paramètres
-            </a>
+                <a href="{{ path('app_settings') }}"
+                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_settings' ? 'bg-black text-white' : '' }}">
+                    Paramètres
+                </a>
+            {% endif %}
 
             <a href="{{ path('app_logout') }}"
                class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">

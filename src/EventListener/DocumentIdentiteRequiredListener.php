@@ -10,14 +10,13 @@ use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
-#[AsEventListener(event: KernelEvents::REQUEST, priority: 8)]
+#[AsEventListener(event: KernelEvents::REQUEST, priority: -10)]
 final class DocumentIdentiteRequiredListener
 {
     private const ALLOWED_ROUTES = [
         // Routes pour les utilisateurs EN_ATTENTE_DOC
         'app_register_identity',  // Page de transmission du document
         'app_logout',             // Logout
-        'app_home_page',          // Page d'accueil (pour afficher un message)
 
         // Routes publiques (avant authentification)
         'app_sign_in',            // Sign in
