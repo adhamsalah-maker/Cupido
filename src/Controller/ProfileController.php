@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\CentreInteret;
+use App\Entity\Utilisateur;
 use App\Entity\UtilisateurCentreInteret;
 use App\Form\ProfileFormType;
 use App\Form\ChangePasswordFormType;
@@ -26,7 +27,7 @@ final class ProfileController extends AbstractController
         UserPasswordHasherInterface $passwordHasher
     ): Response
     {
-        $user = $this->getUser();
+        $user = $this->getUser(); /** @var Utilisateur $user */
 
         if (!$user) {
             return $this->redirectToRoute('app_sign_in');
@@ -85,8 +86,15 @@ final class ProfileController extends AbstractController
             }
 
             // Mise à jour de la location
-            if ($user->getLatitude() && $user->getLongitude()) {
-                $user->setLocation($user->getLatitude(), $user->getLongitude());
+            $latitude = $form->get('latitude')->getData();
+            $longitude = $form->get('longitude')->getData();
+
+            if ($latitude !== null && $longitude !== null) {
+                $lat = (float) $latitude;
+                $lon = (float) $longitude;
+
+                $pointWKT = sprintf('POINT(%F %F)', $lon, $lat);
+                $user->setLocation($pointWKT);
             }
 
             $entityManager->flush();
@@ -108,13 +116,19 @@ final class ProfileController extends AbstractController
             return !in_array($ci, $centresInteretUtilisateur, true);
         });
 
+        // Check for form errors to return strictly 422 for Turbo
+        $status = 200;
+        if (($form->isSubmitted() && !$form->isValid()) || ($passwordForm->isSubmitted() && !$passwordForm->isValid())) {
+            $status = 422;
+        }
+
         return $this->render('profile/index.html.twig', [
             'profileForm' => $form->createView(),
             'passwordForm' => $passwordForm->createView(),
             'user' => $user,
             'centresInteretUtilisateur' => $centresInteretUtilisateur,
             'centresInteretDisponibles' => $centresInteretDisponibles,
-        ]);
+        ], new Response(null, $status));
     }
 
     #[Route('/profile/centre-interet/add/{id}', name: 'app_profile_centre_interet_add', methods: ['POST'])]

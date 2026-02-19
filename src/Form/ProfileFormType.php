@@ -34,11 +34,11 @@ class ProfileFormType extends AbstractType
                             'attr' => ['class' => 'form-control']
                         ])
             ->add('latitude', HiddenType::class, [
-                'mapped' => true,
+                'mapped' => false,
                 'required' => false,
             ])
             ->add('longitude', HiddenType::class, [
-                'mapped' => true,
+                'mapped' => false,
                 'required' => false,
             ])
             ->add('description', TextareaType::class, [
