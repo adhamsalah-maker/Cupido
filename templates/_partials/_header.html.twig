@@ -5,10 +5,6 @@
 
     {% if app.user %}
         <div class="flex gap-3 items-center">
-            <div class="hidden md:block text-xs font-bold uppercase px-4 py-2">
-                Bonjour {{ app.user.prenom }}
-            </div>
-
             {% if app.user.statutCompte == 'ACTIF' or 'ROLE_MODERATEUR' in app.user.roles %}
                 <a href="{{ path('app_discover') }}"
                    class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_discover' ? 'bg-black text-white' : '' }}">
@@ -22,10 +18,6 @@
                 <a href="{{ path('app_matches') }}"
                    class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_matches' ? 'bg-black text-white' : '' }}">
                     Matchs
-                </a>
-                <a href="{{ path('app_profile') }}"
-                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_profile' ? 'bg-black text-white' : '' }}">
-                    Profil
                 </a>
 
                 <a href="{{ path('app_notifications') }}"
@@ -42,6 +34,26 @@
                 <a href="{{ path('app_settings') }}"
                    class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_settings' ? 'bg-black text-white' : '' }}">
                     Paramètres
+                </a>
+
+                {# Photo de profil cliquable #}
+                <a href="{{ path('app_profile') }}"
+                   class="block w-10 h-10 rounded-full border-2 border-black overflow-hidden hover:border-red-600 transition-colors {{ app.request.attributes.get('_route') == 'app_profile' ? 'border-red-600' : '' }}"
+                   title="Mon profil">
+                    {% if app.user.photoProfil %}
+                        <img src="{{ asset('uploads/photos/' ~ app.user.photoProfil) }}"
+                             alt="Photo de profil"
+                             class="w-full h-full object-cover">
+                    {% elseif app.user.photos is not empty and app.user.photos[0] is defined %}
+                        <img src="{{ asset('uploads/photos/' ~ app.user.photos[0]) }}"
+                             alt="Photo de profil"
+                             class="w-full h-full object-cover">
+                    {% else %}
+                        {# Avatar par défaut avec initiale #}
+                        <div class="w-full h-full bg-gray-200 flex items-center justify-center text-gray-600 font-bold text-sm">
+                            {{ app.user.prenom|slice(0, 1)|upper }}
+                        </div>
+                    {% endif %}
                 </a>
             {% endif %}
 

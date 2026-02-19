@@ -3,8 +3,10 @@
 namespace App\Controller;
 
 use App\Entity\CentreInteret;
+use App\Entity\Utilisateur;
 use App\Entity\UtilisateurCentreInteret;
 use App\Form\ProfileFormType;
+use App\Form\ChangePasswordFormType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,13 +15,19 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\String\Slugger\SluggerInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class ProfileController extends AbstractController
 {
     #[Route('/profile', name: 'app_profile')]
-    public function index(Request $request, EntityManagerInterface $entityManager, SluggerInterface $slugger): Response
+    public function index(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        SluggerInterface $slugger,
+        UserPasswordHasherInterface $passwordHasher
+    ): Response
     {
-        $user = $this->getUser();
+        $user = $this->getUser(); /** @var Utilisateur $user */
 
         if (!$user) {
             return $this->redirectToRoute('app_sign_in');
@@ -28,12 +36,57 @@ final class ProfileController extends AbstractController
         $form = $this->createForm(ProfileFormType::class, $user);
         $form->handleRequest($request);
 
+        // Formulaire de changement de mot de passe
+        $passwordForm = $this->createForm(ChangePasswordFormType::class);
+        $passwordForm->handleRequest($request);
+
+        if ($passwordForm->isSubmitted() && $passwordForm->isValid()) {
+            // Récupérer le nouveau mot de passe
+            $plainPassword = $passwordForm->get('plainPassword')->getData();
+
+            // Hasher et mettre à jour le mot de passe
+            $hashedPassword = $passwordHasher->hashPassword($user, $plainPassword);
+            $user->setMotDePasse($hashedPassword);
+
+            $entityManager->flush();
+
+            $this->addFlash('success', 'Mot de passe modifié avec succès !');
+            return $this->redirectToRoute('app_profile');
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             // Vérifier qu'il y a au moins un centre d'intérêt
             if ($user->getUtilisateurCentresInteret()->count() === 0) {
                 $this->addFlash('error', 'Vous devez sélectionner au moins un centre d\'intérêt.');
                 return $this->redirectToRoute('app_profile');
+            }
+
+            // Gestion de la photo de profil
+            $profilePhotoFile = $form->get('profilePhoto')->getData();
+            if ($profilePhotoFile) {
+                $originalFilename = pathinfo($profilePhotoFile->getClientOriginalName(), PATHINFO_FILENAME);
+                $safeFilename = $slugger->slug($originalFilename);
+                $newFilename = 'profile-' . $safeFilename . '-' . uniqid() . '.' . $profilePhotoFile->guessExtension();
+
+                try {
+                    $profilePhotoFile->move(
+                        $this->getParameter('photos_directory'),
+                        $newFilename
+                    );
+
+                    // Supprimer l'ancienne photo de profil si elle existe
+                    $oldPhoto = $user->getPhotoProfil();
+                    if ($oldPhoto) {
+                        $oldPhotoPath = $this->getParameter('photos_directory') . '/' . $oldPhoto;
+                        if (file_exists($oldPhotoPath)) {
+                            unlink($oldPhotoPath);
+                        }
+                    }
+
+                    $user->setPhotoProfil($newFilename);
+                } catch (FileException $e) {
+                    $this->addFlash('error', 'Erreur lors de l\'upload de la photo de profil');
+                }
             }
 
             // Gestion de l'upload des photos
@@ -60,6 +113,18 @@ final class ProfileController extends AbstractController
                 }
             }
 
+            // Mise à jour de la location
+            $latitude = $form->get('latitude')->getData();
+            $longitude = $form->get('longitude')->getData();
+
+            if ($latitude !== null && $longitude !== null) {
+                $lat = (float) $latitude;
+                $lon = (float) $longitude;
+
+                $pointWKT = sprintf('POINT(%F %F)', $lon, $lat);
+                $user->setLocation($pointWKT);
+            }
+
             $entityManager->flush();
             $this->addFlash('success', 'Profil mis à jour avec succès !');
 
@@ -79,12 +144,19 @@ final class ProfileController extends AbstractController
             return !in_array($ci, $centresInteretUtilisateur, true);
         });
 
+        // Check for form errors to return strictly 422 for Turbo
+        $status = 200;
+        if (($form->isSubmitted() && !$form->isValid()) || ($passwordForm->isSubmitted() && !$passwordForm->isValid())) {
+            $status = 422;
+        }
+
         return $this->render('profile/index.html.twig', [
             'profileForm' => $form->createView(),
+            'passwordForm' => $passwordForm->createView(),
             'user' => $user,
             'centresInteretUtilisateur' => $centresInteretUtilisateur,
             'centresInteretDisponibles' => $centresInteretDisponibles,
-        ]);
+        ], new Response(null, $status));
     }
 
     #[Route('/profile/centre-interet/add/{id}', name: 'app_profile_centre_interet_add', methods: ['POST'])]

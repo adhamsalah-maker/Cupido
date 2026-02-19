@@ -82,8 +82,29 @@
                             {# Ville #}
                             <div>
                                 {{ form_label(profileForm.ville, null, {'label_attr': {'class': 'block text-xs font-bold uppercase tracking-wider mb-2'}}) }}
-                                {{ form_widget(profileForm.ville, {'attr': {'class': 'w-full px-4 py-3 border-2 border-black focus:outline-none focus:ring-2 focus:ring-red-600 font-mono'}}) }}
+                                <div class="flex gap-2 relative">
+                                    {{ form_widget(profileForm.ville, {'attr': {'class': 'w-full px-4 py-3 border-2 border-black focus:outline-none focus:ring-2 focus:ring-red-600 font-mono', 'id': 'input-ville'}}) }}
+                                    <button type="button" id="btn-geoloc" class="bg-black text-white px-4 py-3 font-mono font-bold text-xs uppercase hover:bg-gray-800 transition border-2 border-black" title="Me géolocaliser">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                                          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                {# Autocomplete des villes #}
+                                <div id="ville-suggestions" class="hidden absolute z-50 w-full bg-white border-2 border-black mt-1 max-h-48 overflow-y-auto shadow-lg"></div>
+
+                                <div class="text-red-700 text-xs font-mono mt-1" id="geoloc-error"></div>
                                 {{ form_errors(profileForm.ville) }}
+
+                                {# Champs cachés pour lat/long #}
+                                {% if profileForm.latitude is defined %}
+                                    {{ form_widget(profileForm.latitude, {'attr': {'id': 'input-latitude'}}) }}
+                                {% endif %}
+                                {% if profileForm.longitude is defined %}
+                                    {{ form_widget(profileForm.longitude, {'attr': {'id': 'input-longitude'}}) }}
+                                {% endif %}
                             </div>
 
                             {# Description #}
@@ -138,10 +159,38 @@
                         </div>
                     </div>
 
-                    {# Galerie Photos - 1/3 de la largeur #}
+                    {# Galerie Photos #}
                     <div class="lg:col-span-1">
                         <div class="border-2 border-black p-6 sticky top-24 space-y-6">
                             <h2 class="text-2xl font-bold tracking-tighter uppercase">Mes Photos</h2>
+
+                            {# Photo de profil principale #}
+                            <div class="p-4">
+                                <h3 class="text-sm font-bold uppercase tracking-wider mb-3">Photo de profil</h3>
+
+                                {# Photo actuelle #}
+                                {% if user.photoProfil %}
+                                    <div class="mb-3">
+                                        <img src="{{ asset('uploads/photos/' ~ user.photoProfil) }}"
+                                             class="w-full aspect-square object-cover border-2 border-black"
+                                             alt="Photo de profil actuelle">
+                                    </div>
+                                {% else %}
+                                    <div class="mb-3 w-full aspect-square bg-gray-200 border-2 border-black flex items-center justify-center">
+                                        <span class="text-4xl text-gray-400">{{ user.prenom|slice(0, 1)|upper }}</span>
+                                    </div>
+                                {% endif %}
+
+                                {# Upload nouvelle photo de profil #}
+                                <div>
+                                    {{ form_label(profileForm.profilePhoto, 'Changer la photo de profil', {'label_attr': {'class': 'block text-xs font-bold uppercase tracking-wider mb-2'}}) }}
+                                    {{ form_widget(profileForm.profilePhoto, {'attr': {'class': 'w-full px-4 py-3 border-2 border-black focus:outline-none focus:ring-2 focus:ring-red-600 font-mono text-xs'}}) }}
+                                    {{ form_errors(profileForm.profilePhoto) }}
+                                    <p class="text-xs text-gray-500 mt-1">JPG, PNG - Max 5Mo</p>
+                                </div>
+                            </div>
+
+                            <hr class="border-t-2 border-gray-200">
 
                             {# Upload de nouvelles photos #}
                             <div>
@@ -184,6 +233,75 @@
                 </div>
 
                 {{ form_end(profileForm) }}
+
+                {# Section Modification Mot de Passe #}
+                <div class="mt-12 border-2 border-black p-6 space-y-6 max-w-2xl">
+                    <h2 class="text-2xl font-bold tracking-tighter uppercase">Modifier le Mot de Passe</h2>
+
+                    {{ form_start(passwordForm) }}
+
+                    {# Erreurs globales du formulaire en haut #}
+                    {% if passwordForm.vars.errors|length > 0 or passwordForm.plainPassword.vars.errors|length > 0 %}
+                        <div class="bg-red-50 text-red-700 border-2 border-red-600 p-3 mb-4 text-xs font-mono">
+                            {{ form_errors(passwordForm) }}
+                            {{ form_errors(passwordForm.plainPassword) }}
+                        </div>
+                    {% endif %}
+
+                    {# Mot de passe actuel #}
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(passwordForm.currentPassword) }}
+                        </div>
+                        {{ form_widget(passwordForm.currentPassword, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        {% if passwordForm.currentPassword.vars.errors|length > 0 %}
+                            <div class="text-red-700 text-xs font-mono mt-1">
+                                {{ form_errors(passwordForm.currentPassword) }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {# Nouveau mot de passe #}
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(passwordForm.plainPassword.first) }}
+                        </div>
+                        {{ form_widget(passwordForm.plainPassword.first, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        {% if passwordForm.plainPassword.first.vars.errors|length > 0 %}
+                            <div class="text-red-700 text-xs font-mono mt-1">
+                                {{ form_errors(passwordForm.plainPassword.first) }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {# Répéter nouveau mot de passe #}
+                    <div>
+                        <div class="text-xs font-mono font-bold uppercase mb-1">
+                            {{ form_label(passwordForm.plainPassword.second) }}
+                        </div>
+                        {{ form_widget(passwordForm.plainPassword.second, {
+                            attr: { class: 'w-full border-2 border-black p-2 font-mono focus:outline-none focus:ring-2 focus:ring-black' }
+                        }) }}
+                        {% if passwordForm.plainPassword.second.vars.errors|length > 0 %}
+                            <div class="text-red-700 text-xs font-mono mt-1">
+                                {{ form_errors(passwordForm.plainPassword.second) }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {# Bouton Modifier le mot de passe #}
+                    <div>
+                        <button type="submit" class="w-full px-8 py-4 bg-red-600 text-white border-2 border-red-600 hover:bg-red-700 transition-colors font-bold uppercase text-sm tracking-wider cursor-pointer">
+                            Modifier le mot de passe
+                        </button>
+                    </div>
+
+                    {{ form_end(passwordForm) }}
+                </div>
             </div>
         </main>
 
@@ -194,6 +312,127 @@
     </div>
 
     <script>
+        // Géolocalisation & Autocomplete
+        (function() {
+            const btn            = document.getElementById('btn-geoloc');
+            const inputVille     = document.getElementById('input-ville') || document.querySelector('input[name$="[ville]"]');
+            const inputLat       = document.getElementById('input-latitude') || document.querySelector('input[name$="[latitude]"]');
+            const inputLon       = document.getElementById('input-longitude') || document.querySelector('input[name$="[longitude]"]');
+            const errorDiv       = document.getElementById('geoloc-error');
+            const suggestionsDiv = document.getElementById('ville-suggestions');
+
+            if (!btn && !inputVille) return;
+
+            let debounceTimer;
+
+            // Fonction pour géolocalisation GPS
+            if(btn) {
+                btn.addEventListener('click', function() {
+                    if (errorDiv) errorDiv.textContent = '';
+                    btn.disabled = true;
+                    btn.classList.add('opacity-50');
+
+                    if (!navigator.geolocation) {
+                        if (errorDiv) errorDiv.textContent = "Géolocalisation non supportée.";
+                        btn.disabled = false;
+                        btn.classList.remove('opacity-50');
+                        return;
+                    }
+
+                    navigator.geolocation.getCurrentPosition((position) => {
+                            const lat = position.coords.latitude;
+                            const lon = position.coords.longitude;
+
+                            if(inputLat) inputLat.value = lat;
+                            if(inputLon) inputLon.value = lon;
+
+                            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`, {
+                                headers: { 'User-Agent': 'CupidoApp/1.0' }
+                            })
+                            .then(res => res.json())
+                            .then(data => {
+                                const addr = data.address;
+                                const ville = addr.city || addr.town || addr.village || addr.municipality || addr.hamlet || addr.suburb || addr.district || addr.county || addr.state_district;
+
+                                if(ville) {
+                                    inputVille.value = ville;
+                                } else {
+                                    inputVille.value = (data.display_name || '').split(',')[0] || "Position GPS";
+                                }
+                            })
+                            .catch(() => {
+                                if(inputVille) inputVille.value = "Position GPS (" + lat.toFixed(2) + ", " + lon.toFixed(2) + ")";
+                            })
+                            .finally(() => {
+                                btn.disabled = false;
+                                btn.classList.remove('opacity-50');
+                            });
+                        },
+                        (err) => {
+                            let msg = "Erreur GPS.";
+
+                            if (err.code === 1)      msg = "Accès refusé.";
+                            else if (err.code === 2) msg = "Position indisponible.";
+                            else if (err.code === 3) msg = "Délai dépassé.";
+
+                            if (errorDiv) errorDiv.textContent = msg;
+                            btn.disabled = false;
+                            btn.classList.remove('opacity-50');
+                        },
+                        { enableHighAccuracy: true, timeout: 10000 }
+                    );
+                });
+            }
+
+            // Fonction recherche manuelle (Autocomplete)
+            if(inputVille && suggestionsDiv) {
+                inputVille.addEventListener('input', function() {
+                    const query = this.value.trim();
+
+                    clearTimeout(debounceTimer);
+                    suggestionsDiv.classList.add('hidden');
+                    suggestionsDiv.innerHTML = '';
+
+                    if(query.length < 3) return;
+
+                    debounceTimer = setTimeout(() => {
+                        fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&addressdetails=1&limit=5`, {
+                            headers: { 'User-Agent': 'CupidoApp/1.0' }
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            if(data.length > 0) {
+                                suggestionsDiv.classList.remove('hidden');
+                                data.forEach(place => {
+                                    const div = document.createElement('div');
+                                    div.className = "p-2 hover:bg-gray-100 cursor-pointer text-xs font-mono border-b last:border-b-0 border-gray-100";
+                                    // On affiche le nom affichable complet
+                                    div.textContent = place.display_name;
+
+                                    div.addEventListener('click', () => {
+                                        inputVille.value = place.address.city || place.address.town || place.address.village || place.name;
+
+                                        if(inputLat) inputLat.value = place.lat;
+                                        if(inputLon) inputLon.value = place.lon;
+
+                                        suggestionsDiv.classList.add('hidden');
+                                    });
+                                    suggestionsDiv.appendChild(div);
+                                });
+                            }
+                        });
+                    }, 500);
+                });
+
+                // Cacher les suggestions si on clique ailleurs
+                document.addEventListener('click', function(e) {
+                    if (!inputVille.contains(e.target) && !suggestionsDiv.contains(e.target)) {
+                        suggestionsDiv.classList.add('hidden');
+                    }
+                });
+            }
+        })();
+
         // Ajouter un centre d'intérêt
         document.getElementById('centreInteretSelect')?.addEventListener('change', function() {
             const centreInteretId = this.value;

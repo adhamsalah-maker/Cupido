@@ -2,7 +2,9 @@
 
 namespace App\Form;
 
+use App\Entity\CentreInteret;
 use App\Entity\Utilisateur;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
@@ -12,9 +14,11 @@ use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\LessThan;
+use Symfony\Component\Validator\Constraints\GreaterThan;
 class RegistrationFormType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -36,6 +40,7 @@ class RegistrationFormType extends AbstractType
                 'constraints' => [
                     new NotBlank(),
                     new LessThan(value: '-18 years', message: 'Vous devez avoir au moins 18 ans.'),
+                    new GreaterThan(value: '-116 years', message: 'L\'âge maximum autorisé est de 116 ans.'), // Âge du doyen de l'humanité, pour éviter les erreurs de saisie.
                 ],
             ])
             ->add('ville', TextType::class, [
@@ -97,15 +102,15 @@ class RegistrationFormType extends AbstractType
                     ),
                 ],
             ])
-            ->add('centresInteret', \Symfony\Bridge\Doctrine\Form\Type\EntityType::class, [
+            ->add('centresInteret', EntityType::class, [
                 'mapped' => false,
-                'class' => \App\Entity\CentreInteret::class,
+                'class' => CentreInteret::class,
                 'choice_label' => 'nom',
                 'multiple' => true,
                 'expanded' => true,
                 'label' => 'Centres d\'intérêt (1 minimum)',
                 'constraints' => [
-                    new \Symfony\Component\Validator\Constraints\Count(
+                    new Count(
                         min: 1,
                         minMessage: 'Vous devez sélectionner au moins un centre d\'intérêt.'
                     ),

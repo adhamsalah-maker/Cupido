@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Twig;
+namespace App\Repository\Twig;
 
 use App\Entity\Utilisateur;
 use App\Repository\NotificationRepository;
