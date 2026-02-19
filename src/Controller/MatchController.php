@@ -40,11 +40,24 @@ class MatchController extends AbstractController
                 'profil'       => $autreUser,
                 'conversation' => $conversation,
                 'dateLike'     => $like->getDateLike(),
+                'elapsed'      => $this->getElapsed($like->getDateLike()),
             ];
         }
 
         return $this->render('matches/index.html.twig', [
             'matches' => $matches,
         ]);
+    }
+    private function getElapsed(\DateTimeImmutable $date): string
+    {
+        $diff = $date->diff(new \DateTimeImmutable());
+
+        if ($diff->y > 0)  return 'Il y a ' . $diff->y . ' an' . ($diff->y > 1 ? 's' : '');
+        if ($diff->m > 0)  return 'Il y a ' . $diff->m . ' mois';
+        if ($diff->d > 0)  return 'Il y a ' . $diff->d . ' jour' . ($diff->d > 1 ? 's' : '');
+        if ($diff->h > 0)  return 'Il y a ' . $diff->h . ' heure' . ($diff->h > 1 ? 's' : '');
+        if ($diff->i > 0)  return 'Il y a ' . $diff->i . ' minute' . ($diff->i > 1 ? 's' : '');
+
+        return 'À l\'instant';
     }
 }
