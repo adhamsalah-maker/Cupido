@@ -1,0 +1,149 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes Matchs - Cupido{% endblock %}
+
+{% block body %}
+    <div class="flex flex-col h-screen bg-gray-50 font-mono overflow-hidden">
+
+        {% if matches is empty %}
+            <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                <div class="p-12 border-4 border-dashed border-gray-300 bg-white">
+                    <p class="text-xl font-bold uppercase text-gray-400">Aucun match pour l'instant</p>
+                    <p class="text-sm text-gray-500 mt-2 font-bold uppercase">Continuez à swiper !</p>
+                    <a href="{{ path('app_discover') }}" class="inline-block mt-6 px-6 py-3 bg-black text-white font-bold uppercase text-sm border-2 border-black hover:bg-gray-800 transition-colors">
+                        Découvrir des profils
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <div class="flex-1 flex min-h-0">
+                <div class="w-1/3 md:w-1/4 min-w-[300px] border-r-2 border-black bg-white flex flex-col overflow-hidden">
+                    <div class="p-4 border-b-2 border-black bg-gray-50">
+                        <h1 class="text-lg font-black uppercase tracking-tight">Mes Matchs ({{ matches|length }})</h1>
+                    </div>
+                    <div class="flex-1 overflow-y-auto scrollbar-hide">
+                        {% for match in matches %}
+                            {% set profil = match.profil %}
+                            {% set conversation = match.conversation %}
+                            {% set activeClass = loop.first ? 'bg-yellow-50 border-r-4 border-r-black' : '' %}
+
+                            <div class="match-item cursor-pointer p-4 border-b border-gray-200 hover:bg-gray-100 transition-all flex items-center gap-3 {{ activeClass }}"
+                                 data-id="{{ profil.id }}"
+                                 onclick="selectMatch(this, {{ profil.id }})">
+                                
+                                <div class="w-12 h-12 rounded-full border-2 border-black overflow-hidden bg-gray-200 shrink-0">
+                                    {% if profil.photos is not empty %}
+                                        <img src="{{ asset('uploads/photos/' ~ profil.photos[0]) }}" class="w-full h-full object-cover">
+                                    {% else %}
+                                        <div class="w-full h-full flex items-center justify-center text-xl grayscale">👤</div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="overflow-hidden">
+                                    <h3 class="font-bold text-sm uppercase truncate">{{ profil.prenom }}</h3>
+                                    <p class="text-[10px] text-gray-500 font-mono uppercase truncate">Il y a {{ match.dateLike|date('d') }} jours</p>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="flex-1 bg-gray-50 relative overflow-y-auto p-8" id="profile-container">
+                    {% for match in matches %}
+                        {% set profil = match.profil %}
+                        {% set conversation = match.conversation %}
+                        
+                        <div id="profile-{{ profil.id }}" class="profile-detail {{ not loop.first ? 'hidden' : '' }} max-w-2xl mx-auto">
+                            <div class="bg-white border-2 border-black p-6">
+                                
+                                <!-- Photo + info perso -->
+                                <div class="flex gap-6 items-start mb-6">
+                                    <div class="w-32 h-32 border-2 border-black overflow-hidden bg-gray-100 shrink-0">
+                                        {% if profil.photos is not empty %}
+                                            <img src="{{ asset('uploads/photos/' ~ profil.photos[0]) }}" class="w-full h-full object-cover">
+                                        {% else %}
+                                            <div class="w-full h-full flex items-center justify-center text-4xl grayscale">👤</div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="flex-1">
+                                        <h2 class="text-3xl font-black uppercase leading-none">{{ profil.prenom }} <span class="text-gray-400 text-2xl stroke-1">{{ profil.age }}</span></h2>
+                                        <div class="flex flex-wrap gap-2 mt-3">
+                                            <span class="px-2 py-1 bg-gray-100 border border-black text-[10px] font-bold uppercase">{{ profil.ville|default('N/A') }}</span>
+                                            <span class="px-2 py-1 bg-gray-100 border border-black text-[10px] font-bold uppercase">{{ profil.genre|default('N/A') }}</span>
+                                        </div>
+                                        <div class="mt-4">
+                                            <a href="{{ path('chat_show', {userId: profil.id}) }}" 
+                                               class="inline-flex items-center gap-2 px-6 py-3 bg-black text-white font-black uppercase text-xs hover:bg-yellow-400 hover:text-black hover:border-black border-2 border-transparent transition-all">
+                                                <span>Envoyer un message</span>
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                                </svg>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <hr class="border-t-2 border-black my-6">
+
+                                <!-- More Photos -->
+                                {% if profil.photos|length > 1 %}
+                                    <div class="mb-6">
+                                        <h3 class="font-black uppercase text-lg mb-3">Photos</h3>
+                                        <div class="flex gap-2 overflow-x-auto pb-2">
+                                            {% for photo in profil.photos|slice(1) %}
+                                                <div class="w-24 h-24 border-2 border-black shrink-0 overflow-hidden">
+                                                    <img src="{{ asset('uploads/photos/' ~ photo) }}" class="w-full h-full object-cover">
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                {% endif %}
+
+                                <!-- Description -->
+                                <div class="mb-6">
+                                    <h3 class="font-black uppercase text-lg mb-2">À propos</h3>
+                                    <p class="font-mono text-sm leading-relaxed uppercase">{{ profil.description|default('Aucune description.') }}</p>
+                                </div>
+
+                                <!-- Interests -->
+                                {% if profil.utilisateurCentresInteret is not empty %}
+                                    <div>
+                                        <h3 class="font-black uppercase text-lg mb-3">Intérêts</h3>
+                                        <div class="flex flex-wrap gap-2">
+                                            {% for uci in profil.utilisateurCentresInteret %}
+                                                <span class="px-3 py-1 bg-white border-2 border-black text-xs font-bold uppercase hover:bg-black hover:text-white transition-colors cursor-default">
+                                                    {{ uci.centreInteret.nom }}
+                                                </span>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <script>
+                function selectMatch(el, id) {
+                    document.querySelectorAll('.match-item').forEach(item => {
+                        item.classList.remove('bg-yellow-50', 'border-r-4', 'border-r-black');
+                    });
+                    el.classList.add('bg-yellow-50', 'border-r-4', 'border-r-black');
+
+                    document.querySelectorAll('.profile-detail').forEach(detail => {
+                        detail.classList.add('hidden');
+                    });
+
+                    const target = document.getElementById('profile-' + id);
+                    if (target) {
+                        target.classList.remove('hidden');
+                    }
+                }
+            </script>
+        {% endif %}
+
+    </div>
+{% endblock %}

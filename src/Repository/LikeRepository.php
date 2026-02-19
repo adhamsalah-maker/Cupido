@@ -31,4 +31,16 @@ class LikeRepository extends ServiceEntityRepository
             'cible' => $moi
         ]);
     }
+    public function findMatchesForUser(Utilisateur $user): array
+    {
+        return $this->createQueryBuilder('l')
+            ->where('l.emetteur = :user')
+            ->andWhere('l.estMatch = true')
+            ->andWhere('l.type = :type')
+            ->setParameter('user', $user)
+            ->setParameter('type', 'LIKE')
+            ->orderBy('l.dateLike', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
 }

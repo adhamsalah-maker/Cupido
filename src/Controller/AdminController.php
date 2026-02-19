@@ -23,6 +23,7 @@ final class AdminController extends AbstractController {
         private readonly EntityManagerInterface $entityManager,
         private readonly MailerInterface $mailer,
         private readonly string $fromEmail,
+        private readonly string $identityDocumentsDir,
     ) {}
 
     /**
@@ -103,8 +104,6 @@ final class AdminController extends AbstractController {
 
     /**
      * Process verification decision (approve or reject)
-     *
-     * TODO: send the usr en email when either approved or rejected
      */
     #[Route('/verification/{id}/decide', name: 'app_admin_verification_decide', methods: ['POST'])]
     public function verificationDecide(int $id, Request $request): Response
@@ -144,9 +143,13 @@ final class AdminController extends AbstractController {
                 $user->setStatutCompte(Utilisateur::STATUT_ACTIF);
             }
 
+            // 1) Supprimer le document d'identité (sensible) + fichier
+            $this->deleteIdentityFileIfExists($document->getPhotoDocument());
+            $this->entityManager->remove($document);
+
             $this->addFlash('success', 'Document approuvé avec succès.');
 
-            $email = (new TemplatedEmail())
+            $email = new TemplatedEmail()
                 ->from($this->fromEmail)
                 ->to($user->getEmail())
                 ->subject('Cupido - Inscription validée')
@@ -155,13 +158,21 @@ final class AdminController extends AbstractController {
                     'user' => $user,
                     'comment' => $fullComment ?: null,
                 ]);
-
         } elseif ($decision === 'reject') {
-            $document->decider($moderator, DocumentIdentite::STATUT_REFUSE, $fullComment ?: 'Document refusé');
+            $document->decider($moderator, DocumentIdentite::STATUT_REFUSE, $fullComment ?: null);
+
+            // Update user status to active
+            $user->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_DOC);
+
+            $this->entityManager->persist($user);
+
+            // 1) Supprimer le document d'identité (sensible) + fichier
+            $this->deleteIdentityFileIfExists($document->getPhotoDocument());
+            $this->entityManager->remove($document);
 
             $this->addFlash('success', 'Document refusé. L\'utilisateur a été notifié.');
 
-            $email = (new TemplatedEmail())
+            $email = new TemplatedEmail()
                 ->from($this->fromEmail)
                 ->to($user->getEmail())
                 ->subject('Cupido - Inscription refusée')
@@ -212,5 +223,12 @@ final class AdminController extends AbstractController {
         $response->headers->set('Content-Disposition', 'inline; filename="' . basename($filePath) . '"');
 
         return $response;
+    }
+
+    private function deleteIdentityFileIfExists(string $filename): void {
+        $filePath = $this->identityDocumentsDir . '/' . $filename;
+        if (file_exists($filePath)) {
+            unlink($filePath);
+        }
     }
 }

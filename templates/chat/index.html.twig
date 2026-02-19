@@ -189,11 +189,15 @@
                                     this.input.value = '';
 
                                     try {
-                                        await fetch(this.sendUrl, {
+                                        const res = await fetch(this.sendUrl, {
                                             method: 'POST',
                                             headers: { 'Content-Type': 'application/json' },
                                             body: JSON.stringify({ content }),
                                         });
+
+                                        if (!res.ok) {
+                                            throw new Error('Erreur lors de l\'envoi');
+                                        }
                                     } catch (err) {
                                         console.error(err);
                                     }
@@ -201,7 +205,7 @@
 
                                 // Réception des messages
                                 handleIncomingMessage({ sender_id, content, time }) {
-                                    if (sender_id !== this.myId) {
+                                    if (sender_id != this.myId) {
                                         this.appendMessage(content, false, time);
                                     }
                                 },
