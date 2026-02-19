@@ -8,13 +8,13 @@
             <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)]">
                 <h1 class="text-2xl font-bold font-mono uppercase mb-2">Inscription</h1>
                 <p class="text-sm font-mono text-gray-700 mb-6">
-                    Crée ton compte pour accéder à Cupido. Tu transmettras ensuite ton document d’identité.
+                    Crée ton compte pour accéder à Cupido.<br>Tu transmettras ensuite ton document d’identité.<br>Tout les champs sont obligatoires.<br>Pas de panique, tu pourras les modifier plus tard dans ton profil !
                 </p>
 
                 {# Flash messages (au cas où) #}
                 {{ include('_partials/_flashes.html.twig') }}
 
-                {{ form_start(registrationForm) }}
+                {{ form_start(registrationForm, {'attr': {'data-controller': 'registration-validation'}}) }}
 
                 {# Erreurs globales du formulaire #}
                 {% if registrationForm.vars.errors|length > 0 %}
@@ -134,6 +134,8 @@
                                                 } else {
                                                     inputVille.value = (data.display_name || '').split(',')[0] || "Position GPS";
                                                 }
+                                                inputVille.dataset.villeValidee = 'true';
+                                                inputVille.dispatchEvent(new Event('change'));
                                             })
                                             .catch(() => {
                                                 if(inputVille) inputVille.value = "Position GPS (" + lat.toFixed(2) + ", " + lon.toFixed(2) + ")";
@@ -164,6 +166,11 @@
                                 inputVille.addEventListener('input', function() {
                                     const query = this.value.trim();
 
+                                    // Réinitialiser lat/lon quand l'utilisateur tape manuellement
+                                    if(inputLat) inputLat.value = '';
+                                    if(inputLon) inputLon.value = '';
+                                    inputVille.dataset.villeValidee = 'false';
+
                                     clearTimeout(debounceTimer);
                                     suggestionsDiv.classList.add('hidden');
                                     suggestionsDiv.innerHTML = '';
@@ -189,6 +196,8 @@
 
                                                         if(inputLat) inputLat.value = place.lat;
                                                         if(inputLon) inputLon.value = place.lon;
+                                                        inputVille.dataset.villeValidee = 'true';
+                                                        inputVille.dispatchEvent(new Event('change'));
 
                                                         suggestionsDiv.classList.add('hidden');
                                                     });
