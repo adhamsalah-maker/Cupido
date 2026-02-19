@@ -85,20 +85,19 @@
         const cards = Array.from(document.querySelectorAll('.profile-card'));
         if (!cards.length) return;
 
-        let activeIndex = 0;
+        const handleSwipe = async (action, card) => {
+            if (!card || card.classList.contains('hidden')) return;
 
-        const handleSwipe = async (action) => {
-            if (activeIndex >= cards.length) return;
+            const userId = card.dataset.userId;
+            const cardIndex = cards.indexOf(card);
+            const isLastCard = cardIndex === cards.length - 1;
 
-            const currentCard = cards[activeIndex];
-            const userId      = currentCard.dataset.userId;
-            const isLastCard  = activeIndex === cards.length - 1;
+            // Masquer la carte actuelle
+            card.classList.add('hidden');
 
-            currentCard.classList.add('hidden');
-            activeIndex++;
-
-            if (activeIndex < cards.length) {
-                const nextCard = cards[activeIndex];
+            // Afficher la suivante
+            if (!isLastCard) {
+                const nextCard = cards[cardIndex + 1];
                 nextCard.classList.remove('hidden', 'pointer-events-none');
                 nextCard.classList.add('z-10');
             }
@@ -111,7 +110,7 @@
                 if (action === 'like') {
                     const data = await res.json();
                     if (data && data.match) {
-                        alert(`VOUS AVEZ MATCH AVEC ${data.message}!`);
+                        alert(`VOUS AVEZ MATCH AVEC ${data.message || 'QUELQU\'UN'}!`);
                     }
                 }
             } catch (err) {
@@ -128,7 +127,8 @@
                 e.preventDefault();
                 e.stopPropagation();
                 const action = e.currentTarget.dataset.action;
-                handleSwipe(action);
+                const card = e.currentTarget.closest('.profile-card');
+                handleSwipe(action, card);
             });
         });
     });
