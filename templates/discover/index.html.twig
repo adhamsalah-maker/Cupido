@@ -28,15 +28,24 @@
 
                     {# --- PHOTO --- #}
                     <div class="relative h-[65%] bg-gray-100 border-b-2 border-black group photo-section transition-all duration-300">
-                        {% if profil.photos is not empty %}
+
+                        {# 1. Si une photo de profil principale est définie #}
+                        {% if profil.photoProfil %}
+                            <div class="w-full h-full">
+                                <img src="{{ asset('uploads/photos/' ~ profil.photoProfil) }}" class="w-full h-full object-cover" alt="Photo de profil de {{ profil.prenom }}">
+                            </div>
+                        {# 2. Sinon, s'il y a des photos dans la galerie #}
+                        {% elseif profil.photos is not empty %}
                             <div class="w-full h-full flex overflow-x-auto snap-x snap-mandatory scrollbar-hide">
                                 {% for photo in profil.photos %}
                                     <img src="{{ asset('uploads/photos/' ~ photo) }}" class="w-full h-full object-cover flex-shrink-0 snap-center" alt="Photo">
                                 {% endfor %}
                             </div>
+                        {# 3. Sinon, on affiche la première lettre du prénom #}
                         {% else %}
-                            <div class="w-full h-full bg-white flex items-center justify-center">
-                                <span class="text-8xl opacity-20 grayscale"></span>
+                            <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                {# Le filtre slice(0, 1) récupère la 1ère lettre, upper la met en majuscule #}
+                                <span class="text-9xl font-black text-gray-400 uppercase">{{ profil.prenom|slice(0, 1)|upper }}</span>
                             </div>
                         {% endif %}
 
