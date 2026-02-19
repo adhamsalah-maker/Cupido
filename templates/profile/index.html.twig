@@ -18,7 +18,7 @@
         {% endfor %}
 
         {# Main Content #}
-        <main class="flex-1 p-8">
+        <main class="flex-1 p-8" data-controller="profile-validation">
             <div class="max-w-7xl mx-auto">
                 <h1 class="text-5xl font-bold tracking-tighter text-black mb-8 uppercase">Mon Profil</h1>
 
@@ -323,6 +323,11 @@
 
             if (!btn && !inputVille) return;
 
+            // Initialiser data-ville-validee si lat/lon déjà remplis (ville existante)
+            if (inputVille && inputLat && inputLon && inputLat.value && inputLon.value) {
+                inputVille.dataset.villeValidee = 'true';
+            }
+
             let debounceTimer;
 
             // Fonction pour géolocalisation GPS
@@ -359,6 +364,8 @@
                                 } else {
                                     inputVille.value = (data.display_name || '').split(',')[0] || "Position GPS";
                                 }
+                                inputVille.dataset.villeValidee = 'true';
+                                inputVille.dispatchEvent(new Event('change'));
                             })
                             .catch(() => {
                                 if(inputVille) inputVille.value = "Position GPS (" + lat.toFixed(2) + ", " + lon.toFixed(2) + ")";
@@ -389,6 +396,11 @@
                 inputVille.addEventListener('input', function() {
                     const query = this.value.trim();
 
+                    // Réinitialiser lat/lon quand l'utilisateur tape manuellement
+                    if(inputLat) inputLat.value = '';
+                    if(inputLon) inputLon.value = '';
+                    inputVille.dataset.villeValidee = 'false';
+
                     clearTimeout(debounceTimer);
                     suggestionsDiv.classList.add('hidden');
                     suggestionsDiv.innerHTML = '';
@@ -414,6 +426,8 @@
 
                                         if(inputLat) inputLat.value = place.lat;
                                         if(inputLon) inputLon.value = place.lon;
+                                        inputVille.dataset.villeValidee = 'true';
+                                        inputVille.dispatchEvent(new Event('change'));
 
                                         suggestionsDiv.classList.add('hidden');
                                     });
