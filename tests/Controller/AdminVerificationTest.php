@@ -70,6 +70,9 @@ final class AdminVerificationTest extends WebTestCase
         return $doc;
     }
 
+    /**
+     * @throws \ReflectionException
+     */
     private static function getPrivate(object $obj, string $prop): mixed
     {
         $rp = new \ReflectionProperty($obj, $prop);
@@ -79,6 +82,7 @@ final class AdminVerificationTest extends WebTestCase
     /**
      * Vérifie que seuls les modérateurs peuvent accéder au dashboard admin.
      * Un visiteur non connecté doit être redirigé, un user normal reçoit un 403.
+     * @throws \DateMalformedStringException
      */
     public function testAdminDashboardRequiresModeratorRole(): void
     {
@@ -109,6 +113,7 @@ final class AdminVerificationTest extends WebTestCase
         $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
         $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user);
+        $docId = $doc->getId();
 
         $this->client->loginUser($mod);
 
@@ -117,24 +122,25 @@ final class AdminVerificationTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         // Le détail d'un doc en attente est accessible
-        $this->client->request('GET', '/admin/verification/' . $doc->getId());
+        $this->client->request('GET', '/admin/verification/' . $docId);
         $this->assertResponseIsSuccessful();
 
         // On refuse le document
-        $this->client->request('POST', '/admin/verification/' . $doc->getId() . '/decide', [
+        $this->client->request('POST', '/admin/verification/' . $docId . '/decide', [
             'decision' => 'reject',
             'reason'   => 'Document expiré',
             'comment'  => 'Test',
         ]);
         $this->assertResponseRedirects('/admin/verification');
 
-        // Maintenant que le doc est traité, son détail redirige
-        $this->client->request('GET', '/admin/verification/' . $doc->getId());
+        // Maintenant que le doc est traité (et supprimé), son détail doit rediriger (car non trouvé)
+        $this->client->request('GET', '/admin/verification/' . $docId);
+        // Le controller redirige vers la liste si doc non trouvé
         $this->assertResponseRedirects('/admin/verification');
     }
 
     /**
-     * Vérifie qu'approuver un document passe son statut à VALIDE
+     * Vérifie qu'approuver un document passe son statut à VALIDE (supprime le doc)
      * et active le compte utilisateur associé.
      */
     public function testApproveUpdatesDocumentAndActivatesUser(): void
@@ -142,10 +148,11 @@ final class AdminVerificationTest extends WebTestCase
         $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
         $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user, 'approve.txt');
+        $docId = $doc->getId();
 
         $this->client->loginUser($mod);
 
-        $this->client->request('POST', '/admin/verification/' . $doc->getId() . '/decide', [
+        $this->client->request('POST', '/admin/verification/' . $docId . '/decide', [
             'decision' => 'approve',
             'reason'   => '',
             'comment'  => 'OK',
@@ -153,32 +160,30 @@ final class AdminVerificationTest extends WebTestCase
 
         $this->assertResponseRedirects('/admin/verification');
 
-        $this->em->refresh($doc);
-        $this->em->refresh($user);
+        // Le user doit être mis à jour
+        $this->em->clear();
+        $refreshedUser = $this->em->getRepository(Utilisateur::class)->find($user->getId());
+        $this->assertSame(Utilisateur::STATUT_ACTIF, $refreshedUser->getStatutCompte());
 
-        // Le document passe en VALIDE et l'utilisateur devient ACTIF
-        $this->assertSame(DocumentIdentite::STATUT_VALIDE, $doc->getStatutVerification());
-        $this->assertSame(Utilisateur::STATUT_ACTIF, $user->getStatutCompte());
-
-        // Les infos du modérateur et la date sont enregistrées
-        $this->assertInstanceOf(Utilisateur::class, self::getPrivate($doc, 'moderateur'));
-        $this->assertNotNull(self::getPrivate($doc, 'dateVerification'));
-        $this->assertSame('OK', self::getPrivate($doc, 'commentaireModerateur'));
+        // Le document doit être supprimé
+        $deletedDoc = $this->em->getRepository(DocumentIdentite::class)->find($docId);
+        $this->assertNull($deletedDoc, 'Le document devrait être supprimé après approbation');
     }
 
     /**
-     * Vérifie qu'un refus marque le document comme REFUSE sans activer le compte.
-     * Le commentaire final combine la raison et le commentaire libre.
+     * Vérifie qu'un refus marque le document comme REFUSE (supprime le doc)
+     * et met le statut utilisateur à EN_ATTENTE_DOC.
      */
     public function testRejectUpdatesDocumentKeepsUserStatusAndStoresCombinedComment(): void
     {
         $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
         $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user, 'reject.txt');
+        $docId = $doc->getId();
 
         $this->client->loginUser($mod);
 
-        $this->client->request('POST', '/admin/verification/' . $doc->getId() . '/decide', [
+        $this->client->request('POST', '/admin/verification/' . $docId . '/decide', [
             'decision' => 'reject',
             'reason'   => 'Document illisible ou de mauvaise qualité',
             'comment'  => 'Veuillez renvoyer une photo plus nette',
@@ -186,19 +191,15 @@ final class AdminVerificationTest extends WebTestCase
 
         $this->assertResponseRedirects('/admin/verification');
 
-        $this->em->refresh($doc);
-        $this->em->refresh($user);
+        $this->em->clear();
+        $refreshedUser = $this->em->getRepository(Utilisateur::class)->find($user->getId());
 
-        $this->assertSame(DocumentIdentite::STATUT_REFUSE, $doc->getStatutVerification());
+        // Le compte doit passer en attente de doc
+        $this->assertSame(Utilisateur::STATUT_EN_ATTENTE_DOC, $refreshedUser->getStatutCompte());
 
-        // La raison et le commentaire sont concaténés
-        $this->assertSame(
-            'Document illisible ou de mauvaise qualité - Veuillez renvoyer une photo plus nette',
-            self::getPrivate($doc, 'commentaireModerateur')
-        );
-
-        // Le compte reste en attente de validation
-        $this->assertSame(Utilisateur::STATUT_EN_ATTENTE_VALIDATION, $user->getStatutCompte());
+        // Le document doit être supprimé
+        $deletedDoc = $this->em->getRepository(DocumentIdentite::class)->find($docId);
+        $this->assertNull($deletedDoc, 'Le document devrait être supprimé après refus');
     }
 
     /**
@@ -209,15 +210,16 @@ final class AdminVerificationTest extends WebTestCase
         $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
         $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user, 'invalid.txt');
+        $docId = $doc->getId();
 
         $this->client->loginUser($mod);
 
-        $this->client->request('POST', '/admin/verification/' . $doc->getId() . '/decide', [
+        $this->client->request('POST', '/admin/verification/' . $docId . '/decide', [
             'decision' => 'request_new_doc',
         ]);
 
         // Décision non reconnue => retour au détail
-        $this->assertResponseRedirects('/admin/verification/' . $doc->getId());
+        $this->assertResponseRedirects('/admin/verification/' . $docId);
     }
 
     /**
@@ -228,15 +230,16 @@ final class AdminVerificationTest extends WebTestCase
         $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
         $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user, 'file.txt');
+        $docId = $doc->getId();
 
         // Un user normal ne peut pas voir les fichiers admin
         $this->client->loginUser($user);
-        $this->client->request('GET', '/admin/document/' . $doc->getId() . '/file');
+        $this->client->request('GET', '/admin/document/' . $docId . '/file');
         $this->assertResponseStatusCodeSame(403);
 
         // Le modérateur peut consulter le fichier
         $this->client->loginUser($mod);
-        $this->client->request('GET', '/admin/document/' . $doc->getId() . '/file');
+        $this->client->request('GET', '/admin/document/' . $docId . '/file');
         $this->assertResponseIsSuccessful();
         $this->assertStringContainsString('inline', $this->client->getResponse()->headers->get('Content-Disposition') ?? '');
         $this->assertSame('fixture', $this->client->getResponse()->getContent());
@@ -263,11 +266,12 @@ final class AdminVerificationTest extends WebTestCase
         $mod = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
         $user = $this->createTestUser($this->em, ['email' => 'pending@example.com', 'prenom' => 'PENDING', 'roleMetier' => Utilisateur::ROLE_UTILISATEUR, 'statutCompte' => Utilisateur::STATUT_EN_ATTENTE_VALIDATION]);
         $doc = $this->createPendingDocument($user, 'processed.txt');
+        $docId = $doc->getId();
 
         $this->client->loginUser($mod);
 
         // On approuve d'abord
-        $this->client->request('POST', '/admin/verification/' . $doc->getId() . '/decide', [
+        $this->client->request('POST', '/admin/verification/' . $docId . '/decide', [
             'decision' => 'approve',
             'reason'   => '',
             'comment'  => 'OK',
@@ -275,7 +279,7 @@ final class AdminVerificationTest extends WebTestCase
         $this->assertResponseRedirects('/admin/verification');
 
         // On essaye de décider à nouveau
-        $this->client->request('POST', '/admin/verification/' . $doc->getId() . '/decide', [
+        $this->client->request('POST', '/admin/verification/' . $docId . '/decide', [
             'decision' => 'reject',
             'reason'   => 'Test',
             'comment'  => '',

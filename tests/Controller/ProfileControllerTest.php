@@ -86,22 +86,40 @@ final class ProfileControllerTest extends WebTestCase
     {
         $this->loginUser();
 
+        // Add an interest to user
+        $entityManager = ProfileControllerTest::getContainer()->get('doctrine')->getManager();
+        $centre = $entityManager->getRepository(CentreInteret::class)->findOneBy(['nom' => 'Sport']);
+        $user = $entityManager->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com']);
+
+        $uci = new UtilisateurCentreInteret($user, $centre);
+        $user->addUtilisateurCentreInteret($uci);
+        $entityManager->persist($uci);
+        $entityManager->flush();
+        $entityManager->clear();
+
+        // Re-login with fresh user
+        $user = $entityManager->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com']);
+        $this->client->loginUser($user);
+
         $crawler = $this->client->request('GET', '/profile');
         $this->assertResponseIsSuccessful();
 
-        // Soumission via le name du bouton (plus fiable)
+        // Soumission avec les champs de formulaire complets
         $this->client->submitForm('profile_form[save]', [
             'profile_form[prenom]' => 'NewPseudo',
             'profile_form[ville]' => 'Paris',
             'profile_form[description]' => 'Nouvelle description',
+            'profile_form[latitude]' => '48.8566',
+            'profile_form[longitude]' => '2.3522',
         ]);
 
         $this->assertResponseRedirects('/profile');
         $this->client->followRedirect();
 
-        $user = ProfileControllerTest::getContainer()
-            ->get(UtilisateurRepository::class)
-            ->findOneBy(['email' => 'test@example.com']);
+        // Refresh user to get updated data from DB
+        $entityManager = ProfileControllerTest::getContainer()->get('doctrine')->getManager();
+        $user = $entityManager->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com']);
+        $entityManager->refresh($user);
 
         $this->assertSame('NewPseudo', $user->getPrenom());
         $this->assertSame('Paris', $user->getVille());
@@ -145,13 +163,22 @@ final class ProfileControllerTest extends WebTestCase
         $centre = $entityManager->getRepository(CentreInteret::class)
             ->findOneBy(['nom' => 'Sport']);
 
+        // Create a second centre so we can remove one
+        $centre2 = new CentreInteret();
+        $centre2->setNom('Art');
+        $entityManager->persist($centre2);
+
         $user = $entityManager->getRepository(Utilisateur::class)
             ->findOneBy(['email' => 'test@example.com']);
 
         $uci = new UtilisateurCentreInteret($user, $centre);
         $user->addUtilisateurCentreInteret($uci);
-
         $entityManager->persist($uci);
+
+        $uci2 = new UtilisateurCentreInteret($user, $centre2);
+        $user->addUtilisateurCentreInteret($uci2);
+        $entityManager->persist($uci2);
+
         $entityManager->flush();
 
         $entityManager->clear();
