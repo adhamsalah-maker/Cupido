@@ -57,4 +57,11 @@ class Message
         $this->lu = true;
         $this->dateLecture = new \DateTimeImmutable();
     }
+
+    public function getContenu(): string {
+        return $this->contenu;
+    }
+    public function getDateEnvoi(): \DateTimeImmutable {
+        return $this->dateEnvoi;
+    }
 }

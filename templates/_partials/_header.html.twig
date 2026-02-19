@@ -1,0 +1,60 @@
+<header class="w-full py-6 px-8 border-b-2 border-gray-100 flex justify-between items-center bg-white sticky top-0 z-50">
+    <a href="{{ path('app_home_page') }}" class="text-2xl font-bold tracking-tighter text-red-600 uppercase no-underline hover:text-red-700 transition-colors">
+        CUPIDO
+    </a>
+
+    {% if app.user %}
+        <div class="flex gap-3 items-center">
+            <div class="hidden md:block text-xs font-bold uppercase px-4 py-2">
+                Bonjour {{ app.user.prenom }}
+            </div>
+
+            <a href="{{ path('app_discover') }}"
+               class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_discover' ? 'bg-black text-white' : '' }}">
+                Discover
+            </a>
+
+            <a href="{{ path('chat_index') }}"
+               class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') starts with 'chat_' ? 'bg-black text-white' : '' }}">
+                Chats
+            </a>
+
+            <a href="{{ path('app_profile') }}"
+               class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_profile' ? 'bg-black text-white' : '' }}">
+                Profil
+            </a>
+
+            <a href="{{ path('app_notifications') }}"
+               class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_notifications' ? 'bg-black text-white' : '' }}">
+                Notifications
+                {% set unread = unread_notifications_count() %}
+                {% if unread > 0 %}
+                    <span class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center border-2 border-black">
+                        {{ unread > 10 ? '10+' : unread }}
+                    </span>
+                {% endif %}
+            </a>
+
+            <a href="{{ path('app_settings') }}"
+               class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_settings' ? 'bg-black text-white' : '' }}">
+                Paramètres
+            </a>
+
+            <a href="{{ path('app_logout') }}"
+               class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
+                Se déconnecter
+            </a>
+        </div>
+    {% else %}
+        <div class="flex gap-4">
+            <a href="{{ path('app_sign_in') }}"
+               class="text-xs font-bold uppercase border-none hover:bg-transparent px-4 py-2 transition-colors">
+                Se connecter
+            </a>
+            <a href="{{ path('app_register') }}"
+               class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
+                S'inscrire
+            </a>
+        </div>
+    {% endif %}
+</header>

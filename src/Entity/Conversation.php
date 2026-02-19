@@ -49,10 +49,15 @@ class Conversation
 
     public function isBloquee(): bool { return $this->bloquee; }
     public function getBloqueur(): ?Utilisateur { return $this->bloqueur; }
+    public function getDateCreation(): \DateTimeImmutable { return $this->dateCreation; }
 
     public function bloquer(Utilisateur $bloqueur): void
     {
         $this->bloquee = true;
         $this->bloqueur = $bloqueur;
+    }
+
+    public function estParticipant(Utilisateur $utilisateur): bool {
+        return $this->getUtilisateur1() === $utilisateur || $this->getUtilisateur2() === $utilisateur;
     }
 }

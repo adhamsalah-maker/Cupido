@@ -22,15 +22,6 @@
 
 {% block body %}
 <div class="flex flex-col min-h-screen bg-gray-50 font-mono">
-    {# --- HEADER --- #}
-    <header class="w-full py-6 px-8 border-b-2 border-gray-100 flex justify-between items-center bg-white sticky top-0 z-50">
-        <div class="text-2xl font-bold tracking-tighter text-red-600 uppercase">CUPIDO</div>
-        <div class="flex gap-3 items-center">
-            <a href="{{ path('app_discover') }}" class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">Retour</a>
-            <a href="{{ path('app_logout') }}" class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">Se déconnecter</a>
-        </div>
-    </header>
-
     {# --- MAIN --- #}
     <main class="flex-1 p-8">
         <div class="max-w-4xl mx-auto">

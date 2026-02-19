@@ -49,6 +49,9 @@ class LikeController extends AbstractController
             $reciprocalLike->setEstMatch(true);
 
             $entityManager->persist($like);
+
+            // TODO: findOrCreate new chat on likee
+
             $entityManager->flush();
 
             return $this->json([
