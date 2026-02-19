@@ -61,6 +61,34 @@ final class ProfileController extends AbstractController
                 return $this->redirectToRoute('app_profile');
             }
 
+            // Gestion de la photo de profil
+            $profilePhotoFile = $form->get('profilePhoto')->getData();
+            if ($profilePhotoFile) {
+                $originalFilename = pathinfo($profilePhotoFile->getClientOriginalName(), PATHINFO_FILENAME);
+                $safeFilename = $slugger->slug($originalFilename);
+                $newFilename = 'profile-' . $safeFilename . '-' . uniqid() . '.' . $profilePhotoFile->guessExtension();
+
+                try {
+                    $profilePhotoFile->move(
+                        $this->getParameter('photos_directory'),
+                        $newFilename
+                    );
+
+                    // Supprimer l'ancienne photo de profil si elle existe
+                    $oldPhoto = $user->getPhotoProfil();
+                    if ($oldPhoto) {
+                        $oldPhotoPath = $this->getParameter('photos_directory') . '/' . $oldPhoto;
+                        if (file_exists($oldPhotoPath)) {
+                            unlink($oldPhotoPath);
+                        }
+                    }
+
+                    $user->setPhotoProfil($newFilename);
+                } catch (FileException $e) {
+                    $this->addFlash('error', 'Erreur lors de l\'upload de la photo de profil');
+                }
+            }
+
             // Gestion de l'upload des photos
             $photoFiles = $form->get('newPhotos')->getData();
             if ($photoFiles) {

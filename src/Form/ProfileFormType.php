@@ -46,6 +46,19 @@ class ProfileFormType extends AbstractType
                             'required' => false,
                             'attr' => ['rows' => 5, 'class' => 'form-control']
                         ])
+            ->add('profilePhoto', FileType::class, [
+                'label' => 'Photo de profil',
+                'mapped' => false,
+                'required' => false,
+                'attr' => ['class' => 'form-control', 'accept' => 'image/*'],
+                'constraints' => [
+                    new File(
+                        maxSize: '5M',
+                        mimeTypes: ['image/jpeg', 'image/png', 'image/jpg'],
+                        mimeTypesMessage: 'Veuillez uploader une image valide (JPG, JPEG, PNG)'
+                    )
+                ],
+            ])
             ->add('newPhotos', FileType::class, [
                 'label' => 'Ajouter des photos (JPG, PNG, max 5Mo)',
                 'multiple' => true,

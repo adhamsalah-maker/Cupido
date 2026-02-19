@@ -82,6 +82,13 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'photos', type: Types::JSON, nullable: true)]
     private ?array $photos = null;
 
+    /**
+     * Photo de profil principale (première photo par défaut)
+     * Si null, on prend photos[0]
+     */
+    #[ORM\Column(name: 'photo_profil', length: 255, nullable: true)]
+    private ?string $photoProfil = null;
+
     #[ORM\Column(name: 'date_creation_compte', type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $dateCreationCompte;
 
@@ -177,6 +184,9 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getPhotos(): ?array { return $this->photos; }
     public function setPhotos(?array $photos): self { $this->photos = $photos; return $this; }
+
+    public function getPhotoProfil(): ?string { return $this->photoProfil; }
+    public function setPhotoProfil(?string $photoProfil): self { $this->photoProfil = $photoProfil; return $this; }
 
     public function getDateCreationCompte(): \DateTimeImmutable { return $this->dateCreationCompte; }
 
