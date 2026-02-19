@@ -84,6 +84,11 @@ final class ProfileController extends AbstractController
                 }
             }
 
+            // Mise à jour de la location
+            if ($user->getLatitude() && $user->getLongitude()) {
+                $user->setLocation($user->getLatitude(), $user->getLongitude());
+            }
+
             $entityManager->flush();
             $this->addFlash('success', 'Profil mis à jour avec succès !');
 
