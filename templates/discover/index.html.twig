@@ -228,9 +228,10 @@
     }
 </style>
 
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
+<script data-turbo-temporary>
+    (function() {
         const container = document.getElementById('cards-container');
+        if (!container) return;
         const uploadsBase = '{{ asset("uploads/photos/") }}';
 
         // ========================
@@ -455,6 +456,6 @@
             filterCount.textContent = '';
             location.reload();
         });
-    });
+    })();
 </script>
 {% endblock %}

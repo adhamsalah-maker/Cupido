@@ -129,9 +129,9 @@
                         </div>
                     </div>
 
-                    <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
-                    <script>
-                        document.addEventListener('DOMContentLoaded', () => {
+                    <script src="https://js.pusher.com/8.4.0/pusher.min.js" data-turbo-temporary></script>
+                    <script data-turbo-temporary>
+                        (function() {
                             const ChatApp = {
                                 // Initialisation de l'application
                                 init() {
@@ -252,7 +252,7 @@
                             };
 
                             ChatApp.init();
-                        });
+                        })();
                     </script>
                 {% else %}
                     <div class="flex-1 flex flex-col items-center justify-center text-center p-8 bg-gray-50">
