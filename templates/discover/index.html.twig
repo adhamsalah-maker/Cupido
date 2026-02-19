@@ -3,28 +3,113 @@
 {% block title %}Cupido - Discover{% endblock %}
 
 {% block body %}
-<div class="flex flex-col min-h-screen bg-gray-50 font-mono overflow-hidden items-center justify-center p-4">
-    {# --- CARDS --- #}
-    <div id="cards-container" class="relative w-full max-w-[400px] h-[650px] md:h-[700px]">
-        {% if suggestions is empty %}
-            <div class="absolute inset-0 flex items-center justify-center">
-                <div class="text-center p-12 border-2 border-black bg-white">
-                    <p class="text-xl font-black uppercase text-gray-900">Aucun profil</p>
-                    <p class="text-sm font-bold text-gray-500 mt-2 uppercase">Revenez plus tard !</p>
+<div class="flex min-h-screen bg-gray-50 font-mono">
+
+    {# --- PANNEAU DE FILTRES (gauche, fixed pleine hauteur) --- #}
+    <aside id="filters-panel" class="hidden lg:flex flex-col w-72 bg-white border-r-2 border-black fixed h-full z-10 overflow-y-auto">
+        <div class="p-6 border-b-2 border-black">
+            <h2 class="text-lg font-black uppercase tracking-tighter">Filtres</h2>
+        </div>
+
+        <div class="flex-1 p-5 space-y-5 overflow-y-auto">
+            {# Distance #}
+            <div>
+                <label class="block text-[10px] font-black uppercase tracking-widest mb-2">
+                    Distance max : <span id="distance-value">50</span> km
+                </label>
+                <input type="range" id="filter-distance" min="1" max="200" value="50" step="1"
+                       class="w-full accent-black cursor-pointer">
+                <div class="flex justify-between text-[9px] text-gray-400 font-bold">
+                    <span>1 km</span><span>200 km</span>
                 </div>
             </div>
-        {% else %}
-            {% for suggestion in suggestions %}
-                {% set profil = suggestion.profil %}
-                {% set distance = suggestion.distance|round %}
 
-                <div class="profile-card absolute inset-0 bg-white border-2 border-black flex flex-col transition-all duration-300 {{ not loop.first ? 'hidden pointer-events-none' : 'z-10' }}"
-                     data-user-id="{{ profil.id }}">
+            {# Âge min / max #}
+            <div>
+                <label class="block text-[10px] font-black uppercase tracking-widest mb-2">
+                    Âge : <span id="age-range-value">18 - 99</span> ans
+                </label>
+                <div class="flex gap-2 items-center">
+                    <input type="number" id="filter-age-min" min="18" max="116" value="18"
+                           class="w-full border-2 border-black px-2 py-1 text-xs font-mono text-center">
+                    <span class="font-bold">-</span>
+                    <input type="number" id="filter-age-max" min="18" max="116" value="99"
+                           class="w-full border-2 border-black px-2 py-1 text-xs font-mono text-center">
+                </div>
+            </div>
 
-                    {# --- BOUTON D'EXTENSION (Icône Info) --- #}
-                    <button class="btn-expand absolute -right-5 top-1/2 -translate-y-1/2 w-10 h-10 bg-white text-black rounded-full border-2 border-black flex items-center justify-center hover:scale-110 transition-transform z-50 shadow-lg">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                    </button>
+            {# Genre #}
+            <div>
+                <label class="block text-[10px] font-black uppercase tracking-widest mb-2">Genre</label>
+                <select id="filter-genre"
+                        class="w-full border-2 border-black px-2 py-2 text-xs font-mono font-bold uppercase">
+                    <option value="">Tous</option>
+                    <option value="HOMME">Homme</option>
+                    <option value="FEMME">Femme</option>
+                    <option value="NONBINAIRE">Non binaire</option>
+                    <option value="AUTRE">Autre</option>
+                </select>
+            </div>
+
+            {# Centres d'intérêt #}
+            <div>
+                <label class="block text-[10px] font-black uppercase tracking-widest mb-2">Centres d'intérêt</label>
+                <div class="flex flex-wrap gap-1.5 max-h-45 overflow-y-auto">
+                    {% for ci in centresInteret %}
+                        <label class="cursor-pointer select-none">
+                            <input type="checkbox" class="filter-centre-interet hidden peer" value="{{ ci.id }}">
+                            <div class="px-2 py-1 border border-black text-[10px] font-bold uppercase tracking-wider transition-colors peer-checked:bg-black peer-checked:text-white hover:bg-gray-100">
+                                {{ ci.nom }}
+                            </div>
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        {# Boutons en bas #}
+        <div class="p-5 border-t-2 border-black space-y-2">
+            <button id="btn-apply-filters"
+                    class="w-full py-2.5 bg-black text-white border-2 border-black font-black uppercase text-xs tracking-widest hover:bg-gray-800 transition">
+                Appliquer
+            </button>
+            <button id="btn-reset-filters"
+                    class="w-full py-2.5 bg-white text-black border-2 border-black font-black uppercase text-xs tracking-widest hover:bg-gray-100 transition">
+                Réinitialiser
+            </button>
+            <div id="filter-count" class="text-center text-[10px] font-bold text-gray-400 uppercase tracking-widest"></div>
+        </div>
+    </aside>
+
+    {# Bouton toggle filtres (mobile) #}
+    <button id="btn-toggle-filters" class="lg:hidden fixed bottom-4 left-4 z-50 w-12 h-12 bg-black text-white rounded-full border-2 border-black flex items-center justify-center shadow-lg hover:bg-gray-800 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
+        </svg>
+    </button>
+
+    {# --- CARDS (décalées à droite) --- #}
+    <main class="flex-1 lg:ml-72 flex items-center justify-center p-4">
+        <div id="cards-container" class="relative w-full max-w-[400px] h-[650px] md:h-[700px]">
+            {% if suggestions is empty %}
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <div class="text-center p-12 border-2 border-black bg-white">
+                        <p class="text-xl font-black uppercase text-gray-900">Aucun profil</p>
+                        <p class="text-sm font-bold text-gray-500 mt-2 uppercase">Revenez plus tard !</p>
+                    </div>
+                </div>
+            {% else %}
+                {% for suggestion in suggestions %}
+                    {% set profil = suggestion.profil %}
+                    {% set distance = suggestion.distance|round %}
+
+                    <div class="profile-card absolute inset-0 bg-white border-2 border-black flex flex-col transition-all duration-300 {{ not loop.first ? 'hidden pointer-events-none' : 'z-10' }}"
+                         data-user-id="{{ profil.id }}">
+
+                        {# --- BOUTON D'EXTENSION --- #}
+                        <button class="btn-expand absolute -right-5 top-1/2 -translate-y-1/2 w-10 h-10 bg-white text-black rounded-full border-2 border-black flex items-center justify-center hover:scale-110 transition-transform z-50 shadow-lg">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                        </button>
 
                     {# --- PHOTO --- #}
                     <div class="relative h-[65%] bg-gray-100 border-b-2 border-black group photo-section transition-all duration-300">
@@ -49,47 +134,48 @@
                             </div>
                         {% endif %}
 
-                        <div class="absolute top-4 left-4 bg-white text-black px-3 py-1.5 text-xs font-black uppercase border-2 border-black">
-                            <span>À {{ distance }} km</span>
-                        </div>
-                    </div>
-
-                    {# --- DETAILS --- #}
-                    <div class="flex-1 flex flex-col p-6 bg-white relative">
-                        <div class="mb-4">
-                            <h2 class="text-2xl font-black text-black uppercase tracking-tighter leading-none flex items-center gap-2 pr-4">
-                                {{ profil.prenom }} <span class="text-xl text-gray-400 stroke-1">{{ profil.age }}</span>
-                            </h2>
-                            <div class="flex items-center gap-2 mt-2 text-[10px] font-black uppercase tracking-widest text-gray-500">
-                                <span class="bg-gray-100 px-2 py-1 border border-black">{{ profil.genre|default('N/A') }}</span>
-                                <span class="bg-gray-100 px-2 py-1 border border-black">{{ profil.ville|default('Inconnu') }}</span>
-                            </div>
-
-                            <div class="flex flex-wrap gap-1.5 mt-3 pr-4">
-                                {% for uci in profil.utilisateurCentresInteret %}
-                                    <span class="px-2 py-1 bg-white border border-black text-[10px] font-bold uppercase tracking-wider text-black">{{ uci.centreInteret.nom }}</span>
-                                {% endfor %}
+                            <div class="absolute top-4 left-4 bg-white text-black px-3 py-1.5 text-xs font-black uppercase border-2 border-black">
+                                <span>À {{ distance }} km</span>
                             </div>
                         </div>
 
-                        <div class="relative flex-1 overflow-hidden pr-4">
-                            <p class="bio-text text-sm font-bold text-gray-600 leading-relaxed line-clamp-2 uppercase">{{ profil.description|default("Biographie vide...") }}</p>
+                        {# --- DETAILS --- #}
+                        <div class="flex-1 flex flex-col p-6 bg-white relative">
+                            <div class="mb-4">
+                                <h2 class="text-2xl font-black text-black uppercase tracking-tighter leading-none flex items-center gap-2 pr-4">
+                                    {{ profil.prenom }} <span class="text-xl text-gray-400 stroke-1">{{ profil.age }}</span>
+                                </h2>
+                                <div class="flex items-center gap-2 mt-2 text-[10px] font-black uppercase tracking-widest text-gray-500">
+                                    <span class="bg-gray-100 px-2 py-1 border border-black">{{ profil.genre|default('N/A') }}</span>
+                                    <span class="bg-gray-100 px-2 py-1 border border-black">{{ profil.ville|default('Inconnu') }}</span>
+                                </div>
+
+                                <div class="flex flex-wrap gap-1.5 mt-3 pr-4">
+                                    {% for uci in profil.utilisateurCentresInteret %}
+                                        <span class="px-2 py-1 bg-white border border-black text-[10px] font-bold uppercase tracking-wider text-black">{{ uci.centreInteret.nom }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="relative flex-1 overflow-hidden pr-4">
+                                <p class="bio-text text-sm font-bold text-gray-600 leading-relaxed line-clamp-2 uppercase">{{ profil.description|default("Biographie vide...") }}</p>
+                            </div>
+                        </div>
+
+                        {# --- ACTIONS --- #}
+                        <div class="p-6 pt-0 grid grid-cols-2 gap-4 bg-white z-20">
+                            <button class="btn-action w-full py-4 border-2 border-black bg-white text-black hover:bg-gray-100 font-black uppercase text-xs tracking-widest transition-all" data-action="pass">
+                                Passer
+                            </button>
+                            <button class="btn-action w-full py-4 border-2 border-black bg-black text-white hover:bg-gray-900 font-black uppercase text-xs tracking-widest transition-all" data-action="like">
+                                Liker
+                            </button>
                         </div>
                     </div>
-
-                    {# --- ACTIONS --- #}
-                    <div class="p-6 pt-0 grid grid-cols-2 gap-4 bg-white z-20">
-                        <button class="btn-action w-full py-4 border-2 border-black bg-white text-black hover:bg-gray-100 font-black uppercase text-xs tracking-widest transition-all" data-action="pass">
-                            Passer
-                        </button>
-                        <button class="btn-action w-full py-4 border-2 border-black bg-black text-white hover:bg-gray-900 font-black uppercase text-xs tracking-widest transition-all" data-action="like">
-                            Liker
-                        </button>
-                    </div>
-                </div>
-            {% endfor %}
-        {% endif %}
-    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </main>
 </div>
 
 <style>
@@ -122,80 +208,252 @@
     .profile-card.expanded-mode .photo-section {
         height: 45% !important;
     }
+
+    #filters-panel input[type="range"] {
+        height: 4px;
+        -webkit-appearance: none;
+        appearance: none;
+        background: black;
+        border-radius: 0;
+        outline: none;
+    }
+    #filters-panel input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        background: white;
+        border: 2px solid black;
+        cursor: pointer;
+    }
 </style>
 
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        const cards = Array.from(document.querySelectorAll('.profile-card'));
-        if (!cards.length) return;
+        const container = document.getElementById('cards-container');
+        const uploadsBase = '{{ asset("uploads/photos/") }}';
 
-        // Les icônes SVG
+        // ========================
+        // CARDS LOGIC
+        // ========================
         const iconInfo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`;
         const iconClose = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
 
-        const handleSwipe = async (action, card) => {
-            if (!card || card.classList.contains('hidden')) return;
+        function initCardListeners() {
+            const cards = Array.from(document.querySelectorAll('.profile-card'));
+            if (!cards.length) return;
 
-            const userId = card.dataset.userId;
-            const cardIndex = cards.indexOf(card);
-            const isLastCard = cardIndex === cards.length - 1;
+            const handleSwipe = async (action, card) => {
+                if (!card || card.classList.contains('hidden')) return;
 
-            card.classList.add('hidden');
-            card.classList.remove('expanded-mode');
+                const userId = card.dataset.userId;
+                const cardIndex = cards.indexOf(card);
+                const isLastCard = cardIndex === cards.length - 1;
 
-            const btnExpand = card.querySelector('.btn-expand');
-            if (btnExpand) btnExpand.innerHTML = iconInfo;
+                card.classList.add('hidden');
+                card.classList.remove('expanded-mode');
 
-            if (!isLastCard) {
-                const nextCard = cards[cardIndex + 1];
-                nextCard.classList.remove('hidden', 'pointer-events-none');
-                nextCard.classList.add('z-10');
-            }
+                const btnExpand = card.querySelector('.btn-expand');
+                if (btnExpand) btnExpand.innerHTML = iconInfo;
 
-            const endpoint = action === 'like' ? `/action/like/${userId}` : `/action/pass/${userId}`;
-
-            try {
-                const res = await fetch(endpoint, { method: 'POST' });
-
-                if (action === 'like') {
-                    const data = await res.json();
-                    if (data && data.match) {
-                        alert(`VOUS AVEZ MATCH AVEC ${data.message || 'QUELQU\'UN'}!`);
-                    }
+                if (!isLastCard) {
+                    const nextCard = cards[cardIndex + 1];
+                    nextCard.classList.remove('hidden', 'pointer-events-none');
+                    nextCard.classList.add('z-10');
                 }
-            } catch (err) {
-                console.error(err);
-            }
 
-            if (isLastCard) {
-                location.reload();
-            }
-        };
+                const endpoint = action === 'like' ? `/action/like/${userId}` : `/action/pass/${userId}`;
 
-        document.querySelectorAll('.btn-action').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const action = e.currentTarget.dataset.action;
-                const card = e.currentTarget.closest('.profile-card');
-                handleSwipe(action, card);
+                try {
+                    const res = await fetch(endpoint, { method: 'POST' });
+                    if (action === 'like') {
+                        const data = await res.json();
+                        if (data && data.match) {
+                            alert(`VOUS AVEZ MATCH AVEC ${data.message || 'QUELQU\'UN'}!`);
+                        }
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+
+                if (isLastCard) {
+                    location.reload();
+                }
+            };
+
+            document.querySelectorAll('.btn-action').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const action = e.currentTarget.dataset.action;
+                    const card = e.currentTarget.closest('.profile-card');
+                    handleSwipe(action, card);
+                });
             });
+
+            document.querySelectorAll('.btn-expand').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const card = e.currentTarget.closest('.profile-card');
+                    card.classList.toggle('expanded-mode');
+                    e.currentTarget.innerHTML = card.classList.contains('expanded-mode') ? iconClose : iconInfo;
+                });
+            });
+        }
+
+        initCardListeners();
+
+        // ========================
+        // FILTERS LOGIC
+        // ========================
+        const distanceSlider = document.getElementById('filter-distance');
+        const distanceValue = document.getElementById('distance-value');
+        const ageMinInput = document.getElementById('filter-age-min');
+        const ageMaxInput = document.getElementById('filter-age-max');
+        const ageRangeValue = document.getElementById('age-range-value');
+        const genreSelect = document.getElementById('filter-genre');
+        const centreCheckboxes = document.querySelectorAll('.filter-centre-interet');
+        const btnApply = document.getElementById('btn-apply-filters');
+        const btnReset = document.getElementById('btn-reset-filters');
+        const filterCount = document.getElementById('filter-count');
+        const btnToggle = document.getElementById('btn-toggle-filters');
+        const filtersPanel = document.getElementById('filters-panel');
+
+        // Mise à jour affichage slider distance
+        distanceSlider.addEventListener('input', () => {
+            distanceValue.textContent = distanceSlider.value;
         });
 
-        document.querySelectorAll('.btn-expand').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
+        // Mise à jour affichage âge
+        function updateAgeDisplay() {
+            ageRangeValue.textContent = `${ageMinInput.value} - ${ageMaxInput.value}`;
+        }
+        ageMinInput.addEventListener('input', updateAgeDisplay);
+        ageMaxInput.addEventListener('input', updateAgeDisplay);
 
-                const card = e.currentTarget.closest('.profile-card');
-                card.classList.toggle('expanded-mode');
+        // Toggle filtres (mobile)
+        btnToggle.addEventListener('click', () => {
+            filtersPanel.classList.toggle('hidden');
+            filtersPanel.classList.toggle('fixed');
+            filtersPanel.classList.toggle('bottom-20');
+            filtersPanel.classList.toggle('left-4');
+            filtersPanel.classList.toggle('z-50');
+            filtersPanel.classList.toggle('shadow-2xl');
+        });
 
-                if(card.classList.contains('expanded-mode')) {
-                    e.currentTarget.innerHTML = iconClose;
+        // Construire un profil card HTML à partir des données JSON
+        function buildCardHTML(profil, isFirst) {
+            const photosHTML = profil.photos.length > 0
+                ? `<div class="w-full h-full flex overflow-x-auto snap-x snap-mandatory scrollbar-hide">
+                    ${profil.photos.map(p => `<img src="${uploadsBase}${p}" class="w-full h-full object-cover flex-shrink-0 snap-center" alt="Photo">`).join('')}
+                   </div>`
+                : `<div class="w-full h-full bg-white flex items-center justify-center"><span class="text-8xl opacity-20 grayscale"></span></div>`;
+
+            const centresHTML = profil.centresInteret.map(ci =>
+                `<span class="px-2 py-1 bg-white border border-black text-[10px] font-bold uppercase tracking-wider text-black">${ci}</span>`
+            ).join('');
+
+            return `
+                <div class="profile-card absolute inset-0 bg-white border-2 border-black flex flex-col transition-all duration-300 ${!isFirst ? 'hidden pointer-events-none' : 'z-10'}"
+                     data-user-id="${profil.id}">
+                    <button class="btn-expand absolute -right-5 top-1/2 -translate-y-1/2 w-10 h-10 bg-white text-black rounded-full border-2 border-black flex items-center justify-center hover:scale-110 transition-transform z-50 shadow-lg">
+                        ${iconInfo}
+                    </button>
+                    <div class="relative h-[65%] bg-gray-100 border-b-2 border-black group photo-section transition-all duration-300">
+                        ${photosHTML}
+                        <div class="absolute top-4 left-4 bg-white text-black px-3 py-1.5 text-xs font-black uppercase border-2 border-black">
+                            <span>À ${profil.distance} km</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 flex flex-col p-6 bg-white relative">
+                        <div class="mb-4">
+                            <h2 class="text-2xl font-black text-black uppercase tracking-tighter leading-none flex items-center gap-2 pr-4">
+                                ${profil.prenom} <span class="text-xl text-gray-400 stroke-1">${profil.age}</span>
+                            </h2>
+                            <div class="flex items-center gap-2 mt-2 text-[10px] font-black uppercase tracking-widest text-gray-500">
+                                <span class="bg-gray-100 px-2 py-1 border border-black">${profil.genre}</span>
+                                <span class="bg-gray-100 px-2 py-1 border border-black">${profil.ville}</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 mt-3 pr-4">${centresHTML}</div>
+                        </div>
+                        <div class="relative flex-1 overflow-hidden pr-4">
+                            <p class="bio-text text-sm font-bold text-gray-600 leading-relaxed line-clamp-2 uppercase">${profil.description}</p>
+                        </div>
+                    </div>
+                    <div class="p-6 pt-0 grid grid-cols-2 gap-4 bg-white z-20">
+                        <button class="btn-action w-full py-4 border-2 border-black bg-white text-black hover:bg-gray-100 font-black uppercase text-xs tracking-widest transition-all" data-action="pass">Passer</button>
+                        <button class="btn-action w-full py-4 border-2 border-black bg-black text-white hover:bg-gray-900 font-black uppercase text-xs tracking-widest transition-all" data-action="like">Liker</button>
+                    </div>
+                </div>`;
+        }
+
+        // Appliquer les filtres (AJAX)
+        async function applyFilters() {
+            const selectedCentres = Array.from(centreCheckboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+
+            const filters = {
+                distanceMax: distanceSlider.value !== '200' ? distanceSlider.value : null,
+                ageMin: ageMinInput.value !== '18' ? ageMinInput.value : null,
+                ageMax: ageMaxInput.value !== '99' ? ageMaxInput.value : null,
+                genre: genreSelect.value || null,
+                centresInteret: selectedCentres.length > 0 ? selectedCentres : [],
+            };
+
+            btnApply.textContent = '...';
+            btnApply.disabled = true;
+
+            try {
+                const res = await fetch('/discover/filter', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(filters),
+                });
+                const profiles = await res.json();
+
+                // Vider le container
+                container.innerHTML = '';
+
+                if (profiles.length === 0) {
+                    container.innerHTML = `
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="text-center p-12 border-2 border-black bg-white">
+                                <p class="text-xl font-black uppercase text-gray-900">Aucun profil</p>
+                                <p class="text-sm font-bold text-gray-500 mt-2 uppercase">Essayez d'élargir vos filtres</p>
+                            </div>
+                        </div>`;
                 } else {
-                    e.currentTarget.innerHTML = iconInfo;
+                    profiles.forEach((profil, index) => {
+                        container.innerHTML += buildCardHTML(profil, index === 0);
+                    });
+                    initCardListeners();
                 }
-            });
+
+                filterCount.textContent = `${profiles.length} profil${profiles.length > 1 ? 's' : ''} trouvé${profiles.length > 1 ? 's' : ''}`;
+            } catch (err) {
+                console.error('Erreur filtrage :', err);
+            } finally {
+                btnApply.textContent = 'Appliquer';
+                btnApply.disabled = false;
+            }
+        }
+
+        // Bouton Appliquer
+        btnApply.addEventListener('click', applyFilters);
+
+        // Bouton Réinitialiser
+        btnReset.addEventListener('click', () => {
+            distanceSlider.value = 50;
+            distanceValue.textContent = '50';
+            ageMinInput.value = 18;
+            ageMaxInput.value = 99;
+            updateAgeDisplay();
+            genreSelect.value = '';
+            centreCheckboxes.forEach(cb => cb.checked = false);
+            filterCount.textContent = '';
+            location.reload();
         });
     });
 </script>
