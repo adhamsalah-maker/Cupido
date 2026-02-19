@@ -147,4 +147,116 @@ class UtilisateurRepository extends ServiceEntityRepository {
 
         return $qb->getQuery()->getResult();
     }
+
+    /**
+     * Trouve des profils recommandés avec filtres manuels supplémentaires
+     *
+     * @param Utilisateur $user L'utilisateur connecté
+     * @param array $filters Filtres manuels : distanceMax, ageMin, ageMax, genre, centresInteret[]
+     * @return array Liste des profils recommandés
+     */
+    public function findRecommandationsFiltered(Utilisateur $user, array $filters = []): array {
+        $qb = $this->createQueryBuilder('u');
+
+        $userLat = $user->getLatitude();
+        $userLon = $user->getLongitude();
+
+        if ($userLat !== null && $userLon !== null) {
+            $qb->select('u as profil', 'ST_Distance(u.location, ST_SetSRID(ST_MakePoint(:refLon, :refLat), 4326)) / 1000 as distance');
+            $qb->setParameter('refLon', $userLon);
+            $qb->setParameter('refLat', $userLat);
+        } else {
+            $qb->select('u as profil', '0 as distance');
+        }
+
+        // ====================
+        // EXCLUSIONS DE BASE
+        // ====================
+        $qb->where('u.id != :userId')
+            ->setParameter('userId', $user->getId());
+
+        $qb->andWhere('NOT EXISTS (
+            SELECT 1
+            FROM App\Entity\Like l
+            WHERE l.cible = u
+            AND l.emetteur = :userId
+        )');
+
+        $qb->andWhere('u.roleMetier != :roleAdmin')
+            ->setParameter('roleAdmin', Utilisateur::ROLE_MODERATEUR);
+
+        // ====================
+        // FILTRES DE VISIBILITÉ (du profil cible)
+        // ====================
+        $qb->leftJoin('u.parametres', 'p');
+
+        $qb->andWhere('p.visibiliteProfil != :invisible OR p.visibiliteProfil IS NULL')
+            ->setParameter('invisible', ParametresUtilisateur::VISIBILITE_INVISIBLE);
+
+        $qb->andWhere('p.visibiliteAgeMin IS NULL OR :monAge >= p.visibiliteAgeMin')
+            ->andWhere('p.visibiliteAgeMax IS NULL OR :monAge <= p.visibiliteAgeMax')
+            ->setParameter('monAge', $user->getAge());
+
+        if ($user->getGenre()) {
+            $qb->andWhere('p.visibiliteGenre IS NULL OR p.visibiliteGenre = :monGenre')
+                ->setParameter('monGenre', $user->getGenre());
+        }
+
+        if ($userLat !== null && $userLon !== null) {
+            $qb->andWhere('p.visibiliteDistanceMax IS NULL OR ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:userLon, :userLat), 4326), (p.visibiliteDistanceMax * 1000)) = true')
+                ->setParameter('userLon', $userLon)
+                ->setParameter('userLat', $userLat);
+        } else {
+            $qb->andWhere('p.visibiliteDistanceMax IS NULL');
+        }
+
+        // ====================
+        // FILTRES MANUELS (de la page Discover)
+        // ====================
+
+        // Filtre par genre
+        if (!empty($filters['genre'])) {
+            $qb->andWhere('u.genre = :filtreGenre')
+                ->setParameter('filtreGenre', $filters['genre']);
+        }
+
+        // Filtre par âge min
+        if (!empty($filters['ageMin'])) {
+            $dateMin = new \DateTimeImmutable('-' . (int)$filters['ageMin'] . ' years');
+            $qb->andWhere('u.dateNaissance <= :dateMin')
+                ->setParameter('dateMin', $dateMin);
+        }
+
+        // Filtre par âge max
+        if (!empty($filters['ageMax'])) {
+            $dateMax = new \DateTimeImmutable('-' . (int)$filters['ageMax'] . ' years');
+            $qb->andWhere('u.dateNaissance >= :dateMax')
+                ->setParameter('dateMax', $dateMax);
+        }
+
+        // Filtre par distance max
+        if (!empty($filters['distanceMax']) && $userLat !== null && $userLon !== null) {
+            $qb->andWhere('ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:filtLon, :filtLat), 4326), :filtRadius) = true')
+                ->setParameter('filtLon', $userLon)
+                ->setParameter('filtLat', $userLat)
+                ->setParameter('filtRadius', (int)$filters['distanceMax'] * 1000);
+        }
+
+        // Filtre par centres d'intérêt
+        if (!empty($filters['centresInteret']) && is_array($filters['centresInteret'])) {
+            $qb->leftJoin('u.utilisateurCentresInteret', 'uci')
+                ->leftJoin('uci.centreInteret', 'ci')
+                ->andWhere('ci.id IN (:centresInteret)')
+                ->setParameter('centresInteret', array_map('intval', $filters['centresInteret']));
+        }
+
+        // Tri par distance si possible
+        if ($userLat !== null && $userLon !== null) {
+            $qb->orderBy('distance', 'ASC');
+        }
+
+        $qb->setMaxResults(20);
+
+        return $qb->getQuery()->getResult();
+    }
 }
