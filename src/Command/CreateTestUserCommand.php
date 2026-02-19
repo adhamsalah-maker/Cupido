@@ -2,7 +2,9 @@
 
 namespace App\Command;
 
+use App\Entity\CentreInteret;
 use App\Entity\Utilisateur;
+use App\Entity\UtilisateurCentreInteret;
 use Doctrine\ORM\EntityManagerInterface;
 use Faker\Factory;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -30,12 +32,6 @@ class CreateTestUserCommand extends Command {
     protected function execute(InputInterface $input, OutputInterface $output): int {
         $io = new SymfonyStyle($input, $output);
         $faker = Factory::create('fr_FR');
-
-        // Vérifier qu'on est en environnement dev
-        if ($_ENV['APP_ENV'] !== 'dev') {
-            $io->error('Cette commande n\'est disponible qu\'en environnement DEV.');
-            return Command::FAILURE;
-        }
 
         $io->title('Création d\'un utilisateur de test');
 
@@ -143,6 +139,22 @@ class CreateTestUserCommand extends Command {
         }
 
         $this->entityManager->persist($user);
+
+        // --- AJOUT CENTRES D'INTÉRÊT ALÉATOIRES ---
+        $centreInteretRepo = $this->entityManager->getRepository(CentreInteret::class);
+        $allInterests = $centreInteretRepo->findAll();
+
+        if (!empty($allInterests)) {
+            // Mélanger et prendre entre 3 et 6 intérêts
+            shuffle($allInterests);
+            $randomInterests = array_slice($allInterests, 0, mt_rand(3, 6));
+
+            foreach ($randomInterests as $interest) {
+                $uci = new UtilisateurCentreInteret($user, $interest);
+                $this->entityManager->persist($uci);
+            }
+        }
+
         $this->entityManager->flush();
 
         $io->success([
@@ -155,6 +167,7 @@ class CreateTestUserCommand extends Command {
             "Ville (via API): " . ($user->getVille() ?? 'Nancy (défaut)'),
             "Rôle: " . ($role === 'admin' ? 'ADMIN (MODERATEUR)' : 'UTILISATEUR'),
             "Statut: " . $user->getStatutCompte(),
+            "Centres d'intérêt: " . (isset($randomInterests) ? count($randomInterests) : 0) . " ajoutés",
         ]);
 
         return Command::SUCCESS;
