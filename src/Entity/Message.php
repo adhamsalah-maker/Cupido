@@ -64,4 +64,7 @@ class Message
     public function getDateEnvoi(): \DateTimeImmutable {
         return $this->dateEnvoi;
     }
+
+    public function getConversation(): Conversation { return $this->conversation; }
+    public function getAuteur(): Utilisateur { return $this->auteur; }
 }
