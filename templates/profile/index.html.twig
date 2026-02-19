@@ -110,7 +110,11 @@
 
                             {# Centres d'intérêt #}
                             <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider mb-2">Centres d'intérêt</label>
+                                <label class="block text-xs font-bold uppercase tracking-wider mb-2">
+                                    Centres d'intérêt
+                                    <span class="text-red-600">*</span>
+                                    <span class="text-[10px] font-normal text-gray-500 normal-case">(minimum 1 requis)</span>
+                                </label>
 
                                 {# Liste déroulante des centres d'intérêt disponibles #}
                                 {% if centresInteretDisponibles is not empty %}
@@ -272,6 +276,28 @@
             })
             .then(response => response.json())
             .then(data => {
+                if (data.error) {
+                    // Afficher l'erreur dans le DOM plutôt qu'une alerte
+                    const container = document.getElementById('centresInteretSelectiones');
+                    let errorDiv = document.getElementById('ci-error-message');
+
+                    if (!errorDiv) {
+                        errorDiv = document.createElement('div');
+                        errorDiv.id = 'ci-error-message';
+                        errorDiv.className = 'bg-red-100 border-2 border-red-600 text-red-600 px-4 py-3 mb-3 font-mono text-sm';
+                        container.parentElement.insertBefore(errorDiv, container);
+                    }
+
+                    errorDiv.textContent = data.error;
+
+                    // Retirer le message après 5 secondes
+                    setTimeout(() => {
+                        errorDiv.remove();
+                    }, 5000);
+
+                    return;
+                }
+
                 if (data.success) {
                     // Retirer l'élément de la liste
                     const item = document.querySelector(`[data-ci-id="${centreInteretId}"]`);
@@ -281,7 +307,10 @@
                     // Vérifier s'il reste des centres d'intérêt
                     const container = document.getElementById('centresInteretSelectiones');
                     if (container.children.length === 0) {
-                        document.getElementById('noCentreInteret').classList.remove('hidden');
+                        const noCi = document.getElementById('noCentreInteret');
+                        if (noCi) {
+                            noCi.classList.remove('hidden');
+                        }
                     }
 
                     // Réajouter l'option dans le select ou recréer le select

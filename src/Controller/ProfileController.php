@@ -29,6 +29,12 @@ final class ProfileController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            // Vérifier qu'il y a au moins un centre d'intérêt
+            if ($user->getUtilisateurCentresInteret()->count() === 0) {
+                $this->addFlash('error', 'Vous devez sélectionner au moins un centre d\'intérêt.');
+                return $this->redirectToRoute('app_profile');
+            }
+
             // Gestion de l'upload des photos
             $photoFiles = $form->get('newPhotos')->getData();
             if ($photoFiles) {
@@ -124,6 +130,11 @@ final class ProfileController extends AbstractController
 
         if (!$user) {
             return new JsonResponse(['error' => 'Non authentifié'], 401);
+        }
+
+        // Vérifier qu'il reste au moins 2 centres d'intérêt avant de supprimer
+        if ($user->getUtilisateurCentresInteret()->count() <= 1) {
+            return new JsonResponse(['error' => 'Vous devez conserver au moins un centre d\'intérêt'], 400);
         }
 
         $utilisateurCentreInteret = $user->getUtilisateurCentresInteret()->filter(

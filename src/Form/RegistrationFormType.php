@@ -15,6 +15,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\LessThan;
+use Symfony\Component\Validator\Constraints\Regex;
 
 class RegistrationFormType extends AbstractType
 {
@@ -24,6 +25,15 @@ class RegistrationFormType extends AbstractType
             ->add('prenom', TextType::class, [
                 'label' => 'Prénom',
                 'required' => true,
+                'constraints' => [
+                    new NotBlank(
+                        message: 'Le prénom ne peut pas être vide.'
+                    ),
+                    new Regex(
+                        pattern: '/^[^0-9]*$/',
+                        message: 'Le prénom ne peut pas contenir de chiffres.'
+                    )
+                ]
             ])
             ->add('email', null, [
                 'label' => 'Email',
