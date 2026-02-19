@@ -4,21 +4,6 @@
 
 {% block body %}
     <div class="flex flex-col min-h-screen bg-white font-mono">
-        {# Header #}
-        <header class="w-full py-6 px-8 border-b-2 border-gray-100 flex justify-between items-center bg-white sticky top-0 z-50">
-            <div class="text-2xl font-bold tracking-tighter text-red-600 uppercase">CUPIDO</div>
-            <div class="flex gap-3 items-center">
-                <a href="{{ path('app_home_page') }}"
-                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors">
-                    Accueil
-                </a>
-                <a href="{{ path('app_logout') }}"
-                   class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
-                    Se déconnecter
-                </a>
-            </div>
-        </header>
-
         {# Messages Flash #}
         {% for message in app.flashes('success') %}
             <div class="mx-8 mt-6 px-6 py-4 bg-green-50 border-2 border-green-600 text-green-800 font-bold uppercase text-xs tracking-wider">
