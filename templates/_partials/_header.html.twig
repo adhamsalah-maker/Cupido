@@ -5,10 +5,6 @@
 
     {% if app.user %}
         <div class="flex gap-3 items-center">
-            <div class="hidden md:block text-xs font-bold uppercase px-4 py-2">
-                Bonjour {{ app.user.prenom }}
-            </div>
-
             {% if app.user.statutCompte == 'ACTIF' or 'ROLE_MODERATEUR' in app.user.roles %}
                 <a href="{{ path('app_discover') }}"
                    class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_discover' ? 'bg-black text-white' : '' }}">
