@@ -4,7 +4,9 @@ namespace App\Controller;
 
 use App\Entity\Like;
 use App\Entity\Utilisateur;
+use App\Repository\ConversationRepository;
 use App\Repository\LikeRepository;
+use App\Service\NotificationManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -14,11 +16,16 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_USER')]
 class LikeController extends AbstractController
 {
+    public function __construct(
+        private readonly ConversationRepository $conversationRepo,
+        private readonly NotificationManager $notificationManager,
+    ) {}
+
     #[Route('/action/like/{id}', name: 'app_action_like', methods: ['POST'])]
     public function like(
         Utilisateur $targetUser,
         EntityManagerInterface $entityManager,
-        LikeRepository $likeRepository
+        LikeRepository $likeRepository,
     ): JsonResponse
     {
         /** @var Utilisateur $currentUser */
@@ -50,7 +57,20 @@ class LikeController extends AbstractController
 
             $entityManager->persist($like);
 
-            // TODO: findOrCreate new chat on likee
+            // Creer la conversation si besoin
+            $this->conversationRepo->findOrCreate($currentUser, $targetUser, $entityManager);
+
+            // Notifier les deux utilisateurs
+            $this->notificationManager->notify(
+                $currentUser,
+                NotificationManager::TYPE_MATCH,
+                'Nouveau match avec ' . $targetUser->getPrenom() . '.'
+            );
+            $this->notificationManager->notify(
+                $targetUser,
+                NotificationManager::TYPE_MATCH,
+                'Nouveau match avec ' . $currentUser->getPrenom() . '.'
+            );
 
             $entityManager->flush();
 
