@@ -34,7 +34,7 @@ class LikeRepository extends ServiceEntityRepository
     public function findMatchesForUser(Utilisateur $user): array
     {
         return $this->createQueryBuilder('l')
-            ->where('(l.emetteur = :user OR l.cible = :user)')
+            ->where('l.emetteur = :user')
             ->andWhere('l.estMatch = true')
             ->andWhere('l.type = :type')
             ->setParameter('user', $user)
