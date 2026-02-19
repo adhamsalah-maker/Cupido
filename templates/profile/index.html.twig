@@ -67,7 +67,17 @@
                                 <div>
                                     <label class="block text-xs font-bold uppercase tracking-wider mb-2 text-gray-600">Genre</label>
                                     <div class="w-full px-4 py-3 border-2 border-gray-300 bg-white font-mono text-gray-700">
-                                        {{ user.genre == 'homme' ? 'Homme' : (user.genre == 'femme' ? 'Femme' : 'Autre') }}
+                                        {% if user.genre == 'HOMME' %}
+                                            Homme
+                                        {% elseif user.genre == 'FEMME' %}
+                                            Femme
+                                        {% elseif user.genre == 'NONBINAIRE' %}
+                                            Non binaire
+                                        {% elseif user.genre == 'AUTRE' %}
+                                            Autre
+                                        {% else %}
+                                            Non défini
+                                        {% endif %}
                                     </div>
                                 </div>
                             </div>
