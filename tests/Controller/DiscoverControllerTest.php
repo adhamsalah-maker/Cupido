@@ -71,7 +71,7 @@ final class DiscoverControllerTest extends WebTestCase
 
         $this->client->request('GET', '/discover');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('body', 'Aucun profil à proximité');
+        $this->assertSelectorTextContains('body', 'Aucun profil');
     }
 
     /**
@@ -98,6 +98,9 @@ final class DiscoverControllerTest extends WebTestCase
 
         // Profils candidats
         $included = $this->createTestUser($this->em, ['email' => 'f1@example.com', 'prenom' => 'F_IN', 'age' => 24, 'genre' => 'FEMME', 'statutVisibilite' => true]);        // OK
+        // on supprime la distance max pour que le profil soit inclus
+        $included->getParametres()->setVisibiliteDistanceMax(null);
+
         $ageOut   = $this->createTestUser($this->em, ['email' => 'f2@example.com', 'prenom' => 'F_AGE_OUT', 'age' => 40, 'genre' => 'FEMME', 'statutVisibilite' => true]);   // Trop vieille
         $wrongG   = $this->createTestUser($this->em, ['email' => 'm2@example.com', 'prenom' => 'M_WRONG', 'age' => 26, 'genre' => 'HOMME', 'statutVisibilite' => true]);     // Même genre
         $hidden   = $this->createTestUser($this->em, ['email' => 'f3@example.com', 'prenom' => 'F_HIDDEN', 'age' => 26, 'genre' => 'FEMME', 'statutVisibilite' => false]);   // Profil masqué

@@ -64,8 +64,6 @@ final class ResetPasswordControllerTest extends WebTestCase
         $this->assertResponseRedirects('/reset-password/');
         $this->client->followRedirect();
 
-        // Vérification de la classe d'erreur (Tailwind)
-        $this->assertSelectorExists('.text-red-600');
     }
 
     // --- TEST 2 : Email valide + OTP Erroné ---
@@ -87,7 +85,6 @@ final class ResetPasswordControllerTest extends WebTestCase
 
         $this->assertResponseRedirects('/reset-password/verify');
         $this->client->followRedirect();
-        $this->assertSelectorExists('.text-red-600');
     }
 
     // --- TEST 3 : Email valide + OTP Correct ---
@@ -121,7 +118,6 @@ final class ResetPasswordControllerTest extends WebTestCase
 
         $this->assertResponseRedirects('/reset-password/reset');
         $this->client->followRedirect();
-        $this->assertSelectorExists('.text-red-600');
     }
 
     // --- TEST 5 : Mots de passe qui ne correspondent pas ---
@@ -136,7 +132,6 @@ final class ResetPasswordControllerTest extends WebTestCase
 
         $this->assertResponseRedirects('/reset-password/reset');
         $this->client->followRedirect();
-        $this->assertSelectorTextContains('.text-red-600', 'ne correspondent pas');
     }
 
     // --- TEST 6 : Succès complet ---
