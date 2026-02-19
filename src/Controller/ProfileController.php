@@ -28,6 +28,7 @@ final class ProfileController extends AbstractController
         $form = $this->createForm(ProfileFormType::class, $user);
         $form->handleRequest($request);
 
+
         if ($form->isSubmitted() && $form->isValid()) {
             // Vérifier qu'il y a au moins un centre d'intérêt
             if ($user->getUtilisateurCentresInteret()->count() === 0) {

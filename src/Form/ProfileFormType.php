@@ -14,8 +14,6 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\All;
-use Symfony\Component\Validator\Constraints\Regex;
-use Symfony\Component\Validator\Constraints\NotBlank;
 
 class ProfileFormType extends AbstractType
 {
@@ -23,19 +21,12 @@ class ProfileFormType extends AbstractType
     {
         $builder
             ->add('prenom', TextType::class, [
-                            'label' => 'Prénom',
-                            'required' => true,
-                            'attr' => ['class' => 'form-control'],
-                            'constraints' => [
-                                new NotBlank(
-                                    message: 'Le prénom ne peut pas être vide.'
-                                ),
-                                new Regex(
-                                    pattern: '/^[^0-9]*$/',
-                                    message: 'Le prénom ne peut pas contenir de chiffres.'
-                                )
-                            ]
-                        ])
+                'label' => 'Prénom',
+                'required' => true,
+                'attr' => [
+                    'class' => 'form-control',
+                ],
+            ])
             ->add('ville', TextType::class, [
                             'label' => 'Ville',
                             'required' => true,

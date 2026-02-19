@@ -34,7 +34,11 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(name: 'prenom', length: 50, nullable: false)]
     #[Assert\Length(max: 50)]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'Veuillez completer le champ.')]
+    #[Assert\Regex(
+        pattern: '/^[A-Za-z-]+$/',
+        message: 'Le prénom peut uniquement contenir des lettres'
+    )]
     private ?string $prenom = null;
 
     #[ORM\Column(name: 'email', length: 50, unique: true)]
