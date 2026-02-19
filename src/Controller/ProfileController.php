@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\CentreInteret;
 use App\Entity\UtilisateurCentreInteret;
 use App\Form\ProfileFormType;
+use App\Form\ChangePasswordFormType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,11 +14,17 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\String\Slugger\SluggerInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class ProfileController extends AbstractController
 {
     #[Route('/profile', name: 'app_profile')]
-    public function index(Request $request, EntityManagerInterface $entityManager, SluggerInterface $slugger): Response
+    public function index(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        SluggerInterface $slugger,
+        UserPasswordHasherInterface $passwordHasher
+    ): Response
     {
         $user = $this->getUser();
 
@@ -28,6 +35,23 @@ final class ProfileController extends AbstractController
         $form = $this->createForm(ProfileFormType::class, $user);
         $form->handleRequest($request);
 
+        // Formulaire de changement de mot de passe
+        $passwordForm = $this->createForm(ChangePasswordFormType::class);
+        $passwordForm->handleRequest($request);
+
+        if ($passwordForm->isSubmitted() && $passwordForm->isValid()) {
+            // Récupérer le nouveau mot de passe
+            $plainPassword = $passwordForm->get('plainPassword')->getData();
+
+            // Hasher et mettre à jour le mot de passe
+            $hashedPassword = $passwordHasher->hashPassword($user, $plainPassword);
+            $user->setMotDePasse($hashedPassword);
+
+            $entityManager->flush();
+
+            $this->addFlash('success', 'Mot de passe modifié avec succès !');
+            return $this->redirectToRoute('app_profile');
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             // Vérifier qu'il y a au moins un centre d'intérêt
@@ -81,6 +105,7 @@ final class ProfileController extends AbstractController
 
         return $this->render('profile/index.html.twig', [
             'profileForm' => $form->createView(),
+            'passwordForm' => $passwordForm->createView(),
             'user' => $user,
             'centresInteretUtilisateur' => $centresInteretUtilisateur,
             'centresInteretDisponibles' => $centresInteretDisponibles,
