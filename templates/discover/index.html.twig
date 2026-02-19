@@ -21,8 +21,13 @@
                 <div class="profile-card absolute inset-0 bg-white border-2 border-black flex flex-col transition-all duration-300 {{ not loop.first ? 'hidden pointer-events-none' : 'z-10' }}"
                      data-user-id="{{ profil.id }}">
 
+                    {# --- BOUTON D'EXTENSION (Icône Info) --- #}
+                    <button class="btn-expand absolute -right-5 top-1/2 -translate-y-1/2 w-10 h-10 bg-white text-black rounded-full border-2 border-black flex items-center justify-center hover:scale-110 transition-transform z-50 shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    </button>
+
                     {# --- PHOTO --- #}
-                    <div class="relative h-[65%] bg-gray-100 border-b-2 border-black group">
+                    <div class="relative h-[65%] bg-gray-100 border-b-2 border-black group photo-section transition-all duration-300">
                         {% if profil.photos is not empty %}
                             <div class="w-full h-full flex overflow-x-auto snap-x snap-mandatory scrollbar-hide">
                                 {% for photo in profil.photos %}
@@ -43,7 +48,7 @@
                     {# --- DETAILS --- #}
                     <div class="flex-1 flex flex-col p-6 bg-white relative">
                         <div class="mb-4">
-                            <h2 class="text-2xl font-black text-black uppercase tracking-tighter leading-none flex items-center gap-2">
+                            <h2 class="text-2xl font-black text-black uppercase tracking-tighter leading-none flex items-center gap-2 pr-4">
                                 {{ profil.prenom }} <span class="text-xl text-gray-400 stroke-1">{{ profil.age }}</span>
                             </h2>
                             <div class="flex items-center gap-2 mt-2 text-[10px] font-black uppercase tracking-widest text-gray-500">
@@ -51,15 +56,15 @@
                                 <span class="bg-gray-100 px-2 py-1 border border-black">{{ profil.ville|default('Inconnu') }}</span>
                             </div>
 
-                            <div class="flex flex-wrap gap-1.5 mt-3">
+                            <div class="flex flex-wrap gap-1.5 mt-3 pr-4">
                                 {% for uci in profil.utilisateurCentresInteret %}
                                     <span class="px-2 py-1 bg-white border border-black text-[10px] font-bold uppercase tracking-wider text-black">{{ uci.centreInteret.nom }}</span>
                                 {% endfor %}
                             </div>
                         </div>
 
-                        <div class="relative flex-1 overflow-hidden">
-                            <p class="text-sm font-bold text-gray-600 leading-relaxed line-clamp-2 uppercase">{{ profil.description|default("Biographie vide...") }}</p>
+                        <div class="relative flex-1 overflow-hidden pr-4">
+                            <p class="bio-text text-sm font-bold text-gray-600 leading-relaxed line-clamp-2 uppercase">{{ profil.description|default("Biographie vide...") }}</p>
                         </div>
                     </div>
 
@@ -78,12 +83,46 @@
     </div>
 </div>
 
-<style>.scrollbar-hide::-webkit-scrollbar{display:none}.scrollbar-hide{-ms-overflow-style:none;scrollbar-width:none}</style>
+<style>
+    .scrollbar-hide::-webkit-scrollbar{display:none}
+    .scrollbar-hide{-ms-overflow-style:none;scrollbar-width:none}
+
+    .profile-card.expanded-mode {
+        position: fixed !important;
+        top: 50% !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        width: 80vw !important;
+        max-width: 600px !important;
+        height: 80vh !important;
+        max-height: 800px !important;
+        z-index: 100 !important;
+        box-shadow: 0 0 0 100vw rgba(0, 0, 0, 0.6), 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+        /* Coupe l'animation d'ouverture pour un affichage instantané */
+        transition: none !important;
+    }
+
+    .profile-card.expanded-mode .bio-text {
+        -webkit-line-clamp: unset !important;
+        line-clamp: unset !important;
+        overflow-y: auto;
+        max-height: 250px;
+        padding-right: 10px;
+    }
+
+    .profile-card.expanded-mode .photo-section {
+        height: 45% !important;
+    }
+</style>
 
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const cards = Array.from(document.querySelectorAll('.profile-card'));
         if (!cards.length) return;
+
+        // Les icônes SVG
+        const iconInfo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`;
+        const iconClose = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
 
         const handleSwipe = async (action, card) => {
             if (!card || card.classList.contains('hidden')) return;
@@ -92,10 +131,12 @@
             const cardIndex = cards.indexOf(card);
             const isLastCard = cardIndex === cards.length - 1;
 
-            // Masquer la carte actuelle
             card.classList.add('hidden');
+            card.classList.remove('expanded-mode');
 
-            // Afficher la suivante
+            const btnExpand = card.querySelector('.btn-expand');
+            if (btnExpand) btnExpand.innerHTML = iconInfo;
+
             if (!isLastCard) {
                 const nextCard = cards[cardIndex + 1];
                 nextCard.classList.remove('hidden', 'pointer-events-none');
@@ -129,6 +170,22 @@
                 const action = e.currentTarget.dataset.action;
                 const card = e.currentTarget.closest('.profile-card');
                 handleSwipe(action, card);
+            });
+        });
+
+        document.querySelectorAll('.btn-expand').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const card = e.currentTarget.closest('.profile-card');
+                card.classList.toggle('expanded-mode');
+
+                if(card.classList.contains('expanded-mode')) {
+                    e.currentTarget.innerHTML = iconClose;
+                } else {
+                    e.currentTarget.innerHTML = iconInfo;
+                }
             });
         });
     });
