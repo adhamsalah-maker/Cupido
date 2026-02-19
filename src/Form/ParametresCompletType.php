@@ -82,11 +82,12 @@ class ParametresCompletType extends AbstractType {
                 'label' => 'Mon profil est visible uniquement pour les personnes dans un rayon de (km)',
                 'required' => false,
                 'attr' => [
-                    'min' => 0,
+                    'min' => 1,
                     'max' => 500,
-                    'placeholder' => 'Illimité',
+                    'placeholder' => '100',
                 ],
-                'help' => 'Laissez vide pour être visible partout (max 500 km)',
+                'empty_data' => '100',
+                'help' => 'Laissez vide pour une portée de 100 km',
             ])
 
 
@@ -126,11 +127,11 @@ class ParametresCompletType extends AbstractType {
                 'label' => 'Distance maximale (km)',
                 'required' => false,
                 'attr' => [
-                    'min' => 0,
+                    'min' => 1,
                     'max' => 500,
-                    'placeholder' => 'Illimité',
+                    'placeholder' => '100',
                 ],
-                'help' => 'Laissez vide pour une portée illimitée',
+                'help' => 'Laissez vide pour une portée de 100 km',
             ])
         ;
     }

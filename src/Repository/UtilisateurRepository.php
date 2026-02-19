@@ -24,8 +24,9 @@ class UtilisateurRepository extends ServiceEntityRepository {
      *
      * @param Utilisateur $user L'utilisateur connecté
      * @return Utilisateur[] Liste des profils recommandés (max 20)
+     * @throws \DateMalformedStringException
      */
-    public function findRecommandations(Utilisateur $user) {
+    public function findRecommandations(Utilisateur $user): array {
         $qb = $this->createQueryBuilder('u');
 
         $userLat = $user->getLatitude();
@@ -133,7 +134,7 @@ class UtilisateurRepository extends ServiceEntityRepository {
             $maLatitude  = $user->getLatitude();
             $maLongitude = $user->getLongitude();
 
-            if ($distanceKm && $maLatitude !== null && $maLongitude !== null) {
+            if ($distanceKm !== null && $maLatitude !== null && $maLongitude !== null) {
                 $qb->andWhere('ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:maLongitude, :maLatitude), 4326), :radius) = true') // 4326 c'est une ref de PostGIS
                    ->setParameter('maLongitude', $maLongitude)
                    ->setParameter('maLatitude', $maLatitude)
