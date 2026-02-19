@@ -15,7 +15,9 @@
         {% endblock %}
     </head>
     <body>
-        {% include '_partials/_header.html.twig' %}
+        {% if not (app.request.attributes.get('_route') starts with 'app_admin_') %}
+            {% include '_partials/_header.html.twig' %}
+        {% endif %}
         {% block body %}{% endblock %}
     </body>
 </html>
