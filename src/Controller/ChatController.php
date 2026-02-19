@@ -127,4 +127,34 @@ class ChatController extends AbstractController {
 
         return $this->json(['status' => 'ok']);
     }
+
+    /**
+     * @throws PusherException
+     */
+    #[Route('/pusher/auth', name: 'chat_pusher_auth', methods: ['POST'])]
+    public function pusherAuth(Request $request): Response {
+        $socketId = $request->request->get('socket_id');
+        $channelName = $request->request->get('channel_name');
+
+        if (!$socketId || !$channelName) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if (preg_match('/^private-conversation\.(\d+)$/', $channelName, $matches)) {
+            $conversationId = (int)$matches[1];
+            $conversation = $this->conversationRepo->find($conversationId);
+
+            $me = $this->getUser(); /** @var Utilisateur $me */
+
+            if (!$conversation || !$conversation->estParticipant($me)) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $auth = $this->pusher->socket_auth($channelName, $socketId);
+
+            return new Response($auth);
+        }
+
+        throw $this->createAccessDeniedException();
+    }
 }
