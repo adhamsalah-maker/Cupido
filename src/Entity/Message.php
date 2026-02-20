@@ -40,6 +40,9 @@ class Message
     #[ORM\Column(name: 'date_lecture', type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $dateLecture = null;
 
+    #[ORM\Column(name: 'flou', type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $flou = false;
+
     public function __construct(Conversation $conversation, Utilisateur $auteur, string $contenu)
     {
         $this->conversation = $conversation;
@@ -67,4 +70,19 @@ class Message
 
     public function getConversation(): Conversation { return $this->conversation; }
     public function getAuteur(): Utilisateur { return $this->auteur; }
+
+    public function isFlou(): bool
+    {
+        return $this->flou;
+    }
+
+    public function rendreFlou(): void
+    {
+        $this->flou = true;
+    }
+
+    public function rendreLisible(): void
+    {
+        $this->flou = false;
+    }
 }
