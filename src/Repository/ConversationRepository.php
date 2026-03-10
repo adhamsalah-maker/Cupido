@@ -15,12 +15,13 @@ class ConversationRepository extends ServiceEntityRepository {
         parent::__construct($registry, Conversation::class);
     }
 
-    // Find all conversations for a user
+    // Find all conversations for a user, ordered by latest message activity
     public function findForUser(Utilisateur $user): array {
         return $this->createQueryBuilder('c')
+            ->addSelect('(SELECT MAX(m.dateEnvoi) FROM App\Entity\Message m WHERE m.conversation = c) AS HIDDEN lastActivity')
             ->where('c.utilisateur1 = :u OR c.utilisateur2 = :u')
             ->setParameter('u', $user)
-            ->orderBy('c.dateCreation', 'DESC')
+            ->orderBy('lastActivity', 'DESC')
             ->getQuery()
             ->getResult();
     }

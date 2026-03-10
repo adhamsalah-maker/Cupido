@@ -24,6 +24,34 @@ class MessageRepository extends ServiceEntityRepository {
             ->getResult();
     }
 
+    /**
+     * Returns a map of [conversationId => unreadCount] for the given conversations and user
+     */
+    public function countUnreadByConversation(array $conversations, Utilisateur $reader): array
+    {
+        if (empty($conversations)) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('m')
+            ->select('IDENTITY(m.conversation) AS conv_id, COUNT(m.id) AS unread_count')
+            ->where('m.conversation IN (:convs)')
+            ->andWhere('m.auteur != :reader')
+            ->andWhere('m.lu = :false')
+            ->setParameter('convs', $conversations)
+            ->setParameter('reader', $reader)
+            ->setParameter('false', false)
+            ->groupBy('m.conversation')
+            ->getQuery()
+            ->getResult();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row['conv_id']] = (int) $row['unread_count'];
+        }
+        return $map;
+    }
+
     // Mark messages as read
     public function markAsRead(Conversation $conversation, Utilisateur $reader): void {
         $this->createQueryBuilder('m')

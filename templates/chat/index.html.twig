@@ -16,11 +16,17 @@
                     {% for convo in conversations %}
                         {% set otherUser = (convo.utilisateur1.id == app.user.id) ? convo.utilisateur2 : convo.utilisateur1 %}
                         {% set is_active = conversation and convo.id == conversation.id %}
-                        <a href="{{ path('chat_show', {userId: otherUser.id}) }}"
+                        {% set unread = unread_counts[convo.id] ?? 0 %}
+                        <a href="{{ path('chat_show', {conversationId: convo.id}) }}"
                            class="block p-4 border-b border-gray-200 hover:bg-gray-100 transition-colors {{ is_active ? 'bg-yellow-50' : '' }}">
                             <div class="flex justify-between items-start mb-1">
                                 <span class="font-bold text-sm uppercase">{{ otherUser.prenom }}</span>
-                                <span class="text-[10px] text-gray-500">{{ convo.dateCreation|date('H:i') }}</span>
+                                <div class="flex items-center gap-1">
+                                    {% if unread > 0 %}
+                                        <span class="inline-flex items-center justify-center w-5 h-5 bg-black text-white text-[10px] font-black rounded-full">{{ unread > 9 ? '9+' : unread }}</span>
+                                    {% endif %}
+                                    <span class="text-[10px] text-gray-500">{{ convo.dateCreation|date('H:i') }}</span>
+                                </div>
                             </div>
                             <p class="text-xs text-gray-600 truncate">Cliquez pour voir</p>
                         </a>
@@ -76,18 +82,24 @@
                     </div>
 
                     <!-- Input -->
-                    <form id="chat-form" class="p-4 border-t border-black bg-white flex gap-3">
-                        <input id="msg-input"
-                               type="text"
-                               placeholder="Écrivez un message..."
-                               class="flex-1 border border-black p-4 font-mono text-sm focus:outline-none focus:bg-gray-50 placeholder:text-gray-400 font-bold uppercase"
-                               autocomplete="off"
-                               maxlength="1000"
-                        />
-                        <button type="submit" class="bg-black text-white px-8 py-4 font-black uppercase hover:bg-gray-800 transition-colors">
-                            Envoyer
-                        </button>
-                    </form>
+                    {% if conversation.bloquee %}
+                        <div class="p-4 border-t border-black bg-gray-50 text-center text-xs font-black uppercase tracking-widest text-gray-400">
+                            Cette conversation est bloquée — vous ne pouvez plus envoyer de messages.
+                        </div>
+                    {% else %}
+                        <form id="chat-form" class="p-4 border-t border-black bg-white flex gap-3">
+                            <input id="msg-input"
+                                   type="text"
+                                   placeholder="Écrivez un message..."
+                                   class="flex-1 border border-black p-4 font-mono text-sm focus:outline-none focus:bg-gray-50 placeholder:text-gray-400 font-bold uppercase"
+                                   autocomplete="off"
+                                   maxlength="1000"
+                            />
+                            <button type="submit" class="bg-black text-white px-8 py-4 font-black uppercase hover:bg-gray-800 transition-colors">
+                                Envoyer
+                            </button>
+                        </form>
+                    {% endif %}
 
                     <!-- Modal Bloquer -->
                     <div id="modal-block" class="fixed inset-0 bg-black/80 hidden z-50 items-center justify-center p-4">
@@ -96,7 +108,8 @@
                             <p class="font-mono text-sm mb-6 uppercase">La conversation sera définitivement supprimée.</p>
                             <div class="flex gap-4">
                                 <button id="close-block" type="button" class="flex-1 py-3 border-2 border-black font-bold uppercase hover:bg-gray-100">Annuler</button>
-                                <form action="{{ path('chat_block', {userId: other.id}) }}" method="POST" class="flex-1">
+                                <form action="{{ path('chat_block', {conversationId: conversation.id}) }}" method="POST" class="flex-1">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('block_' ~ conversation.id) }}">
                                     <button type="submit" class="w-full py-3 bg-red-600 text-white border-2 border-black font-black uppercase hover:bg-red-700">Bloquer</button>
                                 </form>
                             </div>
@@ -107,7 +120,8 @@
                     <div id="modal-report" class="fixed inset-0 bg-black/80 hidden z-50 items-center justify-center p-4">
                         <div class="bg-white border-2 border-black p-8 max-w-md w-full">
                             <h2 class="text-2xl font-black uppercase mb-4">Signaler</h2>
-                            <form action="{{ path('chat_report', {userId: other.id}) }}" method="POST" class="space-y-4">
+                            <form action="{{ path('chat_report', {conversationId: conversation.id}) }}" method="POST" class="space-y-4">
+                                <input type="hidden" name="_token" value="{{ csrf_token('report_' ~ conversation.id) }}">
                                 <div>
                                     <label class="block text-[10px] font-black uppercase mb-1">Raison</label>
                                     <select name="reason" class="w-full border-2 border-black p-3 font-mono text-sm uppercase font-bold">
@@ -129,15 +143,15 @@
                         </div>
                     </div>
 
-                    <script src="https://js.pusher.com/8.4.0/pusher.min.js" data-turbo-temporary></script>
-                    <script data-turbo-temporary>
+                    <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
+                    <script>
                         (function() {
                             const ChatApp = {
                                 // Initialisation de l'application
                                 init() {
                                     this.myId    = {{ app.user.id }};
                                     this.otherId = {{ other.id }};
-                                    this.sendUrl = '{{ path('chat_send', {userId: other.id}) }}';
+                                    this.sendUrl = '{{ path('chat_send', {conversationId: conversation.id}) }}';
                                     this.box     = document.getElementById('chat-box');
                                     this.input   = document.getElementById('msg-input');
                                     this.form    = document.getElementById('chat-form');
@@ -197,9 +211,8 @@
                                     const content = this.input.value.trim();
                                     if (!content) return;
 
-                                    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                                    this.appendMessage(content, true, time);
-                                    this.input.value = '';
+                                    const submitBtn = this.form.querySelector('button[type="submit"]');
+                                    submitBtn.disabled = true;
 
                                     try {
                                         const res = await fetch(this.sendUrl, {
@@ -209,10 +222,20 @@
                                         });
 
                                         if (!res.ok) {
-                                            throw new Error('Erreur lors de l\'envoi');
+                                            const data = await res.json().catch(() => ({}));
+                                            const msg  = data.error || 'Erreur lors de l\'envoi.';
+                                            this.appendError(msg);
+                                            return;
                                         }
+
+                                        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                                        this.appendMessage(content, true, time);
+                                        this.input.value = '';
                                     } catch (err) {
+                                        this.appendError('Erreur réseau. Veuillez réessayer.');
                                         console.error(err);
+                                    } finally {
+                                        submitBtn.disabled = false;
                                     }
                                 },
 
@@ -241,6 +264,15 @@
 
                                     wrapper.querySelector('p').textContent = content;
 
+                                    this.box.appendChild(wrapper);
+                                    this.scrollToBottom();
+                                },
+
+                                // Affiche un message d'erreur dans le chat
+                                appendError(message) {
+                                    const wrapper = document.createElement('div');
+                                    wrapper.className = 'flex justify-center';
+                                    wrapper.innerHTML = `<span class="text-[11px] font-mono text-red-600 uppercase border border-red-300 bg-red-50 px-3 py-1">${message}</span>`;
                                     this.box.appendChild(wrapper);
                                     this.scrollToBottom();
                                 },

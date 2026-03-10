@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Message;
 use App\Entity\Utilisateur;
 use App\Repository\ConversationRepository;
+use App\Repository\LikeRepository;
 use App\Repository\MessageRepository;
 use App\Repository\UtilisateurRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,14 +29,17 @@ class ChatController extends AbstractController {
         private readonly ConversationRepository $conversationRepo,
         private readonly MessageRepository      $messageRepo,
         private readonly UtilisateurRepository  $utilisateurRepo,
+        private readonly LikeRepository         $likeRepo,
     ) {}
 
     #[Route('', name: 'chat_index', methods: ['GET'])]
     public function index(): Response {
         $me = $this->getUser(); /** @var Utilisateur $me */
+        $conversations = $this->conversationRepo->findForUser($me);
 
         return $this->render('chat/index.html.twig', [
-            'conversations' => $this->conversationRepo->findForUser($me),
+            'conversations' => $conversations,
+            'unread_counts' => $this->messageRepo->countUnreadByConversation($conversations, $me),
             'conversation'  => null,
             'other'         => null,
             'messages'      => [],
@@ -43,25 +47,25 @@ class ChatController extends AbstractController {
         ]);
     }
 
-    #[Route('/{userId}', name: 'chat_show', methods: ['GET'])]
-    public function show(int $userId): Response {
-        $me    = $this->getUser(); /** @var Utilisateur $me */
-        $other = $this->utilisateurRepo->find($userId);
+    #[Route('/c/{conversationId}', name: 'chat_show', methods: ['GET'])]
+    public function show(int $conversationId): Response {
+        $me           = $this->getUser(); /** @var Utilisateur $me */
+        $conversation = $this->conversationRepo->find($conversationId);
 
-        if (!$other || $other->getId() === $me->getId()) {
+        if (!$conversation || !$conversation->estParticipant($me)) {
             throw $this->createNotFoundException();
         }
 
-        $conversation = $this->conversationRepo->findOrCreate($me, $other, $this->em);
-
-        if ($conversation->isBloquee()) {
-            throw $this->createAccessDeniedException('Cette conversation est bloquée.');
-        }
+        $other = $conversation->getUtilisateur1() === $me
+            ? $conversation->getUtilisateur2()
+            : $conversation->getUtilisateur1();
 
         $this->messageRepo->markAsRead($conversation, $me);
+        $conversations = $this->conversationRepo->findForUser($me);
 
         return $this->render('chat/index.html.twig', [
-            'conversations' => $this->conversationRepo->findForUser($me),
+            'conversations' => $conversations,
+            'unread_counts' => $this->messageRepo->countUnreadByConversation($conversations, $me),
             'conversation'  => $conversation,
             'other'         => $other,
             'messages'      => $this->messageRepo->findByConversation($conversation),
@@ -69,16 +73,16 @@ class ChatController extends AbstractController {
         ]);
     }
 
-    #[Route('/{userId}/bloquer', name: 'chat_block', methods: ['POST'])]
-    public function block(int $userId): Response {
+    #[Route('/c/{conversationId}/bloquer', name: 'chat_block', methods: ['POST'])]
+    public function block(int $conversationId): Response {
         // TODO
         $this->addFlash('success', 'Utilisateur bloqué.');
 
         return $this->redirectToRoute('chat_index');
     }
 
-    #[Route('/{userId}/signaler', name: 'chat_report', methods: ['POST'])]
-    public function report(int $userId): Response {
+    #[Route('/c/{conversationId}/signaler', name: 'chat_report', methods: ['POST'])]
+    public function report(int $conversationId): Response {
         // TODO
         $this->addFlash('success', 'Utilisateur signalé.');
 
@@ -90,16 +94,14 @@ class ChatController extends AbstractController {
      * @throws ApiErrorException
      * @throws GuzzleException
      */
-    #[Route('/{userId}/send', name: 'chat_send', methods: ['POST'])]
-    public function send(int $userId, Request $request): JsonResponse {
-        $me    = $this->getUser(); /** @var Utilisateur $me */
-        $other = $this->utilisateurRepo->find($userId);
+    #[Route('/c/{conversationId}/send', name: 'chat_send', methods: ['POST'])]
+    public function send(int $conversationId, Request $request): JsonResponse {
+        $me           = $this->getUser(); /** @var Utilisateur $me */
+        $conversation = $this->conversationRepo->find($conversationId);
 
-        if (!$other) {
-            return $this->json(['error' => 'Utilisateur introuvable.'], 404);
+        if (!$conversation || !$conversation->estParticipant($me)) {
+            return $this->json(['error' => 'Conversation introuvable.'], 404);
         }
-
-        $conversation = $this->conversationRepo->findOrCreate($me, $other, $this->em);
 
         if ($conversation->isBloquee()) {
             return $this->json(['error' => 'Conversation bloquée.'], 403);
