@@ -228,7 +228,7 @@
     }
 </style>
 
-<script data-turbo-temporary>
+<script>
     (function() {
         const container = document.getElementById('cards-container');
         if (!container) return;
@@ -426,9 +426,7 @@
                             </div>
                         </div>`;
                 } else {
-                    profiles.forEach((profil, index) => {
-                        container.innerHTML += buildCardHTML(profil, index === 0);
-                    });
+                    container.innerHTML = profiles.map((profil, index) => buildCardHTML(profil, index === 0)).join('');
                     initCardListeners();
                 }
 

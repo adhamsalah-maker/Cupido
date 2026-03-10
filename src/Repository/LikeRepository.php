@@ -43,4 +43,23 @@ class LikeRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * Returns true if $a and $b have a match
+     */
+    public function hasMutualMatchWith(Utilisateur $a, Utilisateur $b): bool
+    {
+        $count = (int) $this->createQueryBuilder('l')
+            ->select('COUNT(l.id)')
+            ->where('(l.emetteur = :a AND l.cible = :b) OR (l.emetteur = :b AND l.cible = :a)')
+            ->andWhere('l.estMatch = true')
+            ->andWhere('l.type = :type')
+            ->setParameter('a', $a)
+            ->setParameter('b', $b)
+            ->setParameter('type', 'LIKE')
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return $count > 0;
+    }
 }

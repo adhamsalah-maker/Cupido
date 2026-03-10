@@ -73,7 +73,7 @@
                                             <span class="px-2 py-1 bg-gray-100 border border-black text-[10px] font-bold uppercase">{{ profil.genre|default('N/A') }}</span>
                                         </div>
                                         <div class="mt-4">
-                                            <a href="{{ path('chat_show', {userId: profil.id}) }}"
+                                            <a href="{{ path('chat_show', {conversationId: conversation.id}) }}"
                                                class="inline-flex items-center gap-2 px-6 py-3 bg-black text-white font-black uppercase text-xs hover:bg-yellow-400 hover:text-black hover:border-black border-2 border-transparent transition-all">
                                                 <span>Envoyer un message</span>
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -126,7 +126,7 @@
                 </div>
             </div>
 
-            <script data-turbo-temporary>
+            <script>
                 function selectMatch(el, id) {
                     document.querySelectorAll('.match-item').forEach(item => {
                         item.classList.remove('bg-yellow-50', 'border-r-4', 'border-r-black');
