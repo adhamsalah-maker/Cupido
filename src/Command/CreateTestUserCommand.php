@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Entity\CentreInteret;
+use App\Entity\ParametresUtilisateur;
 use App\Entity\Utilisateur;
 use App\Entity\UtilisateurCentreInteret;
 use Doctrine\ORM\EntityManagerInterface;
@@ -123,7 +124,7 @@ class CreateTestUserCommand extends Command {
         $user->setLocation(sprintf('POINT(%F %F)', $finalLon, $finalLat));
 
         // Mot de passe par défaut: "password"
-        $hashedPassword = $this->passwordHasher->hashPassword($user, 'password');
+        $hashedPassword = $this->passwordHasher->hashPassword($user, '12345678');
         $user->setMotDePasse($hashedPassword);
 
         // Définir le rôle
@@ -139,6 +140,10 @@ class CreateTestUserCommand extends Command {
         }
 
         $this->entityManager->persist($user);
+
+        $parametres = new ParametresUtilisateur($user);
+        $user->setParametres($parametres);
+        $this->entityManager->persist($parametres);
 
         // --- AJOUT CENTRES D'INTÉRÊT ALÉATOIRES ---
         $centreInteretRepo = $this->entityManager->getRepository(CentreInteret::class);
@@ -163,7 +168,7 @@ class CreateTestUserCommand extends Command {
             "Email: {$email}",
             "Âge: {$age}",
             "Genre: {$genre}",
-            "Mot de passe: password",
+            "Mot de passe: 12345678",
             "Ville (via API): " . ($user->getVille() ?? 'Nancy (défaut)'),
             "Rôle: " . ($role === 'admin' ? 'ADMIN (MODERATEUR)' : 'UTILISATEUR'),
             "Statut: " . $user->getStatutCompte(),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\ParametresUtilisateur;
 use App\Entity\Utilisateur;
 use App\Form\ParametresCompletType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,8 +25,10 @@ class ParametresController extends AbstractController
         $params = $user->getParametres();
 
         if ($params === null) {
-            $this->addFlash('danger', 'Paramètres utilisateur introuvables.');
-            return $this->redirectToRoute('app_home_page');
+            $params = new ParametresUtilisateur($user);
+            $user->setParametres($params);
+            $em->persist($params);
+            $em->flush();
         }
 
         $form = $this->createForm(ParametresCompletType::class, $params);
