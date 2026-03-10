@@ -4,242 +4,589 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\CentreInteret;
 use App\Entity\Like;
-use App\Entity\Notification;
 use App\Entity\Utilisateur;
+use App\Entity\UtilisateurCentreInteret;
 use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/**
- * Tests fonctionnels pour le dashboard utilisateur.
- * Couvre l'accès, les recommandations de profils et le badge de notifications.
- */
-final class DiscoverControllerTest extends WebTestCase
-{
+/** Tests fonctionnels du contrôleur de découverte de profils. */
+final class DiscoverControllerTest extends WebTestCase {
     use TestUserTrait;
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
+    private Utilisateur $alice;
 
-    protected function setUp(): void
-    {
+    protected function setUp(): void {
         parent::setUp();
+
         $this->client = static::createClient();
+        $this->em     = static::getContainer()->get(EntityManagerInterface::class);
 
-        $this->em = $this->client->getContainer()->get('doctrine')->getManager();
-        $schemaTool = new SchemaTool($this->em);
-        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
-
-        // Met à jour le schéma
-        $schemaTool->updateSchema($metadata);
-
-        // Nettoyage des données
-        $connection = $this->em->getConnection();
-        $tables = $connection->createSchemaManager()->listTableNames();
-        foreach ($tables as $table) {
+        foreach (['user_like', 'notification', 'message', 'conversation', 'utilisateur'] as $table) {
             try {
-                $connection->executeStatement("TRUNCATE TABLE \"$table\" RESTART IDENTITY CASCADE");
-            } catch (\Throwable $e) {
-                try {
-                    $connection->executeStatement("DELETE FROM \"$table\"");
-                } catch (\Throwable $innerE) {}
-            }
+                $this->em->getConnection()->executeStatement("TRUNCATE TABLE \"$table\" RESTART IDENTITY CASCADE");
+            } catch (\Throwable) {}
         }
+        try {
+            $this->em->getConnection()->executeStatement('TRUNCATE TABLE centre_interet RESTART IDENTITY CASCADE');
+        } catch (\Throwable) {}
+
+        $this->em->clear();
+
+        $this->alice = $this->createTestUser($this->em, [
+            'email'  => 'alice@test.com',
+            'prenom' => 'Alice',
+            'genre'  => 'FEMME',
+            'age'    => 25,
+        ]);
     }
 
+    private function setLocation(Utilisateur $u, float $lat, float $lon): void {
+        $this->em->getConnection()->executeStatement(
+            'UPDATE utilisateur SET location = ST_SetSRID(ST_MakePoint(:lon, :lat), 4326) WHERE id_utilisateur = :id',
+            ['lon' => $lon, 'lat' => $lat, 'id' => $u->getId()]
+        );
+        $this->em->refresh($u);
+    }
 
+    private function postFilter(array $filters = []): array {
+        $this->em->clear();
 
-    /**
-     * Vérifie que le dashboard n'est pas accessible sans connexion.
-     */
-    public function testDashboardRequiresAuthentication(): void
-    {
+        $this->client->request(
+            'POST',
+            '/discover/filter',
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode($filters)
+        );
+
+        return json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    private function makeCentre(string $nom): CentreInteret {
+        $ci = new CentreInteret();
+        $ci->setNom($nom);
+        $this->em->persist($ci);
+        $this->em->flush();
+
+        return $ci;
+    }
+
+    private function attachCentre(Utilisateur $u, CentreInteret $ci): void {
+        $uci = new UtilisateurCentreInteret($u, $ci);
+        $this->em->persist($uci);
+        $this->em->flush();
+    }
+
+    // Authentification
+
+    public function testDiscoverPageRedirectsUnauthenticated(): void {
         $this->client->request('GET', '/discover');
         $this->assertResponseRedirects('/signin');
     }
 
-    /**
-     * Vérifie qu'un message s'affiche quand il n'y a aucun profil à suggérer.
-     */
-    public function testDashboardShowsEmptyStateWhenNoSuggestions(): void
-    {
-        $u1 = $this->createTestUser($this->em, ['email' => 'u1@example.com', 'prenom' => 'U1', 'age' => 25, 'genre' => 'HOMME', 'statutVisibilite' => true]);
-        $this->client->loginUser($u1);
-
-        $this->client->request('GET', '/discover');
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('body', 'Aucun profil');
+    public function testFilterRedirectsUnauthenticated(): void {
+        $this->client->request(
+            'POST', '/discover/filter', [], [],
+            ['CONTENT_TYPE' => 'application/json'], '{}'
+        );
+        $this->assertResponseRedirects('/signin');
     }
 
-    /**
-     * Vérifie que les recommandations respectent les règles :
-     * - Genre opposé
-     * - Tranche d'âge compatible
-     * - Profil visible
-     * - Pas de modérateur
-     * - Pas déjà liké
-     */
-    public function testDashboardRecommendationsApplyRepositoryFilters(): void
-    {
-        // User connecté : homme de 25 ans => cherche femme entre 20 et 30 ans
-        $u1 = $this->createTestUser($this->em, [
-            'email' => 'u1@example.com',
-            'prenom' => 'U1',
-            'age' => 25,
-            'genre' => 'HOMME',
-            'statutVisibilite' => true,
-            'filtreGenre' => 'FEMME',
-            'filtreAgeMin' => 20,
-            'filtreAgeMax' => 30
-        ]);
+    // Accès à /discover
 
-        // Profils candidats
-        $included = $this->createTestUser($this->em, ['email' => 'f1@example.com', 'prenom' => 'F_IN', 'age' => 24, 'genre' => 'FEMME', 'statutVisibilite' => true]);        // OK
-        // on supprime la distance max pour que le profil soit inclus
-        $included->getParametres()->setVisibiliteDistanceMax(null);
-
-        $ageOut   = $this->createTestUser($this->em, ['email' => 'f2@example.com', 'prenom' => 'F_AGE_OUT', 'age' => 40, 'genre' => 'FEMME', 'statutVisibilite' => true]);   // Trop vieille
-        $wrongG   = $this->createTestUser($this->em, ['email' => 'm2@example.com', 'prenom' => 'M_WRONG', 'age' => 26, 'genre' => 'HOMME', 'statutVisibilite' => true]);     // Même genre
-        $hidden   = $this->createTestUser($this->em, ['email' => 'f3@example.com', 'prenom' => 'F_HIDDEN', 'age' => 26, 'genre' => 'FEMME', 'statutVisibilite' => false]);   // Profil masqué
-        $moder    = $this->createTestUser($this->em, ['email' => 'mod@example.com', 'prenom' => 'MOD', 'age' => 26, 'genre' => 'FEMME', 'statutVisibilite' => true, 'roleMetier' => Utilisateur::ROLE_MODERATEUR]);
-
-        // Déjà likée => exclue
-        $liked = $this->createTestUser($this->em, ['email' => 'f4@example.com', 'prenom' => 'F_LIKED', 'age' => 26, 'genre' => 'FEMME', 'statutVisibilite' => true]);
-        $this->em->persist(new Like($u1, $liked));
-        $this->em->flush();
-
-        $this->client->loginUser($u1);
+    public function testDiscoverPageReturns200(): void {
+        $this->client->loginUser($this->alice);
         $this->client->request('GET', '/discover');
         $this->assertResponseIsSuccessful();
+    }
 
-        // F_IN doit apparaître
-        $this->assertSelectorTextContains('body', 'F_IN');
+    public function testDiscoverPageContainsFilterUI(): void {
+        $this->client->loginUser($this->alice);
+        $this->client->request('GET', '/discover');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('#filters-panel');
+    }
 
-        // Les autres ne doivent pas être visibles
-        $this->assertSelectorTextNotContains('body', 'F_AGE_OUT');
-        $this->assertSelectorTextNotContains('body', 'M_WRONG');
-        $this->assertSelectorTextNotContains('body', 'F_HIDDEN');
-        $this->assertSelectorTextNotContains('body', 'MOD');
-        $this->assertSelectorTextNotContains('body', 'F_LIKED');
+    // Structure de la réponse
 
-        // L'utilisateur ne doit pas se voir lui-même dans les cartes
-        $cards = $this->client->getCrawler()->filter('.profile-card');
-        foreach ($cards as $card) {
-            self::assertStringNotContainsString('U1', $card->textContent);
+    public function testFilterReturns200WithJsonArray(): void {
+        $this->client->loginUser($this->alice);
+        $this->client->request(
+            'POST', '/discover/filter', [], [],
+            ['CONTENT_TYPE' => 'application/json'], '{}'
+        );
+        $this->assertResponseIsSuccessful();
+        $data = json_decode($this->client->getResponse()->getContent(), true);
+        $this->assertIsArray($data);
+    }
+
+    public function testFilterResponseItemHasExpectedFields(): void {
+        $this->createTestUser($this->em, [
+            'prenom' => 'Bob',
+            'email'  => 'bob@test.com',
+            'genre'  => 'HOMME',
+            'age'    => 28,
+            'ville'  => 'Paris',
+        ]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $this->assertNotEmpty($data);
+        $item = $data[0];
+        $this->assertArrayHasKey('id', $item);
+        $this->assertArrayHasKey('prenom', $item);
+        $this->assertArrayHasKey('age', $item);
+        $this->assertArrayHasKey('genre', $item);
+        $this->assertArrayHasKey('ville', $item);
+        $this->assertArrayHasKey('distance', $item);
+        $this->assertArrayHasKey('photos', $item);
+        $this->assertArrayHasKey('centresInteret', $item);
+    }
+
+    public function testFilterWithNoFiltersReturnsAllVisibleProfiles(): void {
+        $b1 = $this->createTestUser($this->em, ['email' => 'b1@test.com', 'prenom' => 'Bob1', 'genre' => 'HOMME', 'age' => 25]);
+        $b2 = $this->createTestUser($this->em, ['email' => 'b2@test.com', 'prenom' => 'Bob2', 'genre' => 'HOMME', 'age' => 26]);
+        $b3 = $this->createTestUser($this->em, ['email' => 'b3@test.com', 'prenom' => 'Bob3', 'genre' => 'HOMME', 'age' => 27]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $ids = array_column($data, 'id');
+        $this->assertContains($b1->getId(), $ids);
+        $this->assertContains($b2->getId(), $ids);
+        $this->assertContains($b3->getId(), $ids);
+    }
+
+    public function testFilterWithMalformedJsonBodyFallsBackToNoFilters(): void {
+        $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+
+        $this->client->loginUser($this->alice);
+        $this->client->request(
+            'POST', '/discover/filter', [], [],
+            ['CONTENT_TYPE' => 'application/json'], 'NOT_VALID_JSON'
+        );
+        $this->assertResponseIsSuccessful();
+        $data = json_decode($this->client->getResponse()->getContent(), true);
+        $this->assertIsArray($data);
+    }
+
+    //  Filtre par genre
+
+    public function testFilterByGenreReturnsOnlyMatchingGender(): void {
+        $homme = $this->createTestUser($this->em, ['email' => 'h@test.com', 'prenom' => 'Henri', 'genre' => 'HOMME', 'age' => 28]);
+        $femme = $this->createTestUser($this->em, ['email' => 'f@test.com',  'prenom' => 'Flora',  'genre' => 'FEMME', 'age' => 28]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['genre' => 'HOMME']);
+
+        $ids = array_column($data, 'id');
+        $this->assertContains($homme->getId(), $ids);
+        $this->assertNotContains($femme->getId(), $ids);
+    }
+
+    public function testFilterByGenreFemmeReturnsOnlyFemme(): void {
+        $homme = $this->createTestUser($this->em, ['email' => 'h@test.com',  'prenom' => 'Henri',  'genre' => 'HOMME', 'age' => 28]);
+        $femme = $this->createTestUser($this->em, ['email' => 'f2@test.com', 'prenom' => 'Flora2', 'genre' => 'FEMME', 'age' => 28]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['genre' => 'FEMME']);
+
+        $ids = array_column($data, 'id');
+        $this->assertNotContains($homme->getId(), $ids);
+        $this->assertContains($femme->getId(), $ids);
+    }
+
+    public function testFilterByGenreNoMatchReturnsEmpty(): void {
+        $this->createTestUser($this->em, ['email' => 'h@test.com', 'prenom' => 'Henri', 'genre' => 'HOMME', 'age' => 28]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['genre' => 'AUTRE']);
+
+        $this->assertEmpty($data);
+    }
+
+    public function testFilterWithNullGenreReturnsAllGenders(): void {
+        $homme = $this->createTestUser($this->em, ['email' => 'h@test.com',  'prenom' => 'Henri',  'genre' => 'HOMME', 'age' => 28]);
+        $femme = $this->createTestUser($this->em, ['email' => 'f2@test.com', 'prenom' => 'Flora2', 'genre' => 'FEMME', 'age' => 28]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter([]);
+
+        $ids = array_column($data, 'id');
+        $this->assertContains($homme->getId(), $ids);
+        $this->assertContains($femme->getId(), $ids);
+    }
+
+    // Filtre par âge
+
+    public function testFilterAgeMinExcludesTooYoungProfiles(): void {
+        $young = $this->createTestUser($this->em, ['email' => 'y@test.com', 'prenom' => 'Young', 'genre' => 'HOMME', 'age' => 22]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['ageMin' => 25]);
+
+        $this->assertNotContains($young->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterAgeMaxExcludesTooOldProfiles(): void {
+        $old = $this->createTestUser($this->em, ['email' => 'o@test.com', 'prenom' => 'Older', 'genre' => 'HOMME', 'age' => 40]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['ageMax' => 30]);
+
+        $this->assertNotContains($old->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterAgeRangeKeepsOnlyProfilesWithinRange(): void {
+        $young = $this->createTestUser($this->em, ['email' => 'y@test.com', 'prenom' => 'Young',  'genre' => 'HOMME', 'age' => 22]);
+        $mid   = $this->createTestUser($this->em, ['email' => 'm@test.com', 'prenom' => 'Middle', 'genre' => 'HOMME', 'age' => 27]);
+        $old   = $this->createTestUser($this->em, ['email' => 'o@test.com', 'prenom' => 'Older',  'genre' => 'HOMME', 'age' => 40]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['ageMin' => 25, 'ageMax' => 30]);
+
+        $ids = array_column($data, 'id');
+        $this->assertContains($mid->getId(), $ids);
+        $this->assertNotContains($young->getId(), $ids);
+        $this->assertNotContains($old->getId(), $ids);
+    }
+
+    public function testFilterBoundaryAgeExactlyAtMinIsIncluded(): void {
+        $exact = $this->createTestUser($this->em, ['email' => 'e@test.com', 'prenom' => 'Exact', 'genre' => 'HOMME', 'age' => 25]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['ageMin' => 25]);
+
+        $this->assertContains($exact->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterBoundaryAgeExactlyAtMaxIsIncluded(): void {
+        $exact = $this->createTestUser($this->em, ['email' => 'e@test.com', 'prenom' => 'Exact', 'genre' => 'HOMME', 'age' => 30]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['ageMax' => 30]);
+
+        $this->assertContains($exact->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterImpossibleAgeRangeReturnsEmpty(): void {
+        $this->createTestUser($this->em, ['email' => 'b@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['ageMin' => 40, 'ageMax' => 20]);
+
+        $this->assertEmpty($data);
+    }
+
+    // Filtre par distance
+
+    public function testFilterByDistanceExcludesFarAwayProfiles(): void {
+        $this->setLocation($this->alice, 48.8566, 2.3522);
+
+        $bob = $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+        $this->setLocation($bob, 45.764, 4.836);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['distanceMax' => 50]);
+
+        $this->assertNotContains($bob->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterByDistanceIncludesProfileWithinRadius(): void {
+        $this->setLocation($this->alice, 48.8566, 2.3522); // paris
+
+        $bob = $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+        $this->setLocation($bob, 48.900, 2.350);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['distanceMax' => 50]);
+
+        $this->assertContains($bob->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterDistanceIsIgnoredWhenSearcherHasNoLocation(): void {
+        $bob = $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+        $this->setLocation($bob, 45.764, 4.836);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['distanceMax' => 1]);
+
+        $this->assertContains($bob->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterDistanceResponseIncludesNumericDistanceField(): void {
+        $this->setLocation($this->alice, 48.8566, 2.3522);
+
+        $bob = $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+        $this->setLocation($bob, 48.900, 2.350);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $this->assertNotEmpty($data);
+        $item = $data[0];
+        $this->assertArrayHasKey('distance', $item);
+        $this->assertIsNumeric($item['distance']);
+    }
+
+    public function testFilterDistanceIsOrderedByProximityAscending(): void {
+        $this->setLocation($this->alice, 48.8566, 2.3522);
+
+        $bob = $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+        $this->setLocation($bob, 48.900, 2.350);
+
+        $charlie = $this->createTestUser($this->em, ['email' => 'charlie@test.com', 'prenom' => 'Charlie', 'genre' => 'HOMME', 'age' => 30]);
+        $this->setLocation($charlie, 49.258, 2.350);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $ids        = array_column($data, 'id');
+        $bobPos     = array_search($bob->getId(), $ids, true);
+        $charliePos = array_search($charlie->getId(), $ids, true);
+
+        $this->assertLessThan($charliePos, $bobPos, 'Bob (closer) should appear before Charlie');
+    }
+
+    // Filtre par centres d'intérêt
+
+    public function testFilterByCentreInteretReturnsOnlyMatchingProfiles(): void {
+        $music = $this->makeCentre('Musique');
+
+        $bob     = $this->createTestUser($this->em, ['email' => 'bob@test.com',     'prenom' => 'Bob',     'genre' => 'HOMME', 'age' => 28]);
+        $charlie = $this->createTestUser($this->em, ['email' => 'charlie@test.com', 'prenom' => 'Charlie', 'genre' => 'HOMME', 'age' => 30]);
+
+        $this->attachCentre($bob, $music);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['centresInteret' => [$music->getId()]]);
+
+        $ids = array_column($data, 'id');
+        $this->assertContains($bob->getId(), $ids);
+        $this->assertNotContains($charlie->getId(), $ids);
+    }
+
+    public function testFilterByCentreInteretResponseIncludesCentreNames(): void {
+        $music = $this->makeCentre('Musique');
+        $bob   = $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+        $this->attachCentre($bob, $music);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['centresInteret' => [$music->getId()]]);
+
+        $this->assertNotEmpty($data);
+        $this->assertContains('Musique', $data[0]['centresInteret']);
+    }
+
+    public function testFilterByMultipleCentresReturnsProfilesMatchingAny(): void {
+        $music = $this->makeCentre('Musique');
+        $sport = $this->makeCentre('Sport');
+
+        $bob     = $this->createTestUser($this->em, ['email' => 'bob@test.com',     'prenom' => 'Bob',     'genre' => 'HOMME', 'age' => 28]);
+        $charlie = $this->createTestUser($this->em, ['email' => 'charlie@test.com', 'prenom' => 'Charlie', 'genre' => 'HOMME', 'age' => 30]);
+
+        $this->attachCentre($bob, $music);
+        $this->attachCentre($charlie, $sport);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['centresInteret' => [$music->getId(), $sport->getId()]]);
+
+        $ids = array_column($data, 'id');
+        $this->assertContains($bob->getId(), $ids);
+        $this->assertContains($charlie->getId(), $ids);
+    }
+
+    public function testFilterByCentreInteretUnknownIdReturnsEmpty(): void {
+        $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['centresInteret' => [999999]]);
+
+        $this->assertEmpty($data);
+    }
+
+    // Règles d'exclusion
+
+    public function testFilterExcludesOwnProfile(): void {
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $this->assertNotContains($this->alice->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterExcludesAlreadyLikedProfiles(): void {
+        $bob  = $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+        $like = new Like($this->alice, $bob);
+        $this->em->persist($like);
+        $this->em->flush();
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $this->assertNotContains($bob->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterExcludesAlreadyPassedProfiles(): void {
+        $bob  = $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
+        $pass = new Like($this->alice, $bob);
+        $pass->setType('PASS');
+        $this->em->persist($pass);
+        $this->em->flush();
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $this->assertNotContains($bob->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterExcludesModerators(): void {
+        $mod = $this->createTestUser($this->em, [
+            'email'      => 'mod@test.com',
+            'prenom'     => 'Moderator',
+            'genre'      => 'HOMME',
+            'age'        => 28,
+            'roleMetier' => Utilisateur::ROLE_MODERATEUR,
+        ]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $this->assertNotContains($mod->getId(), array_column($data, 'id'));
+    }
+
+    public function testFilterExcludesInvisibleProfiles(): void {
+        $this->setLocation($this->alice, 48.8566, 2.3522);
+
+        $invisible = $this->createTestUser($this->em, [
+            'email'            => 'inv@test.com',
+            'prenom'           => 'Invisible',
+            'genre'            => 'HOMME',
+            'age'              => 28,
+            'statutVisibilite' => false,
+        ]);
+        $this->setLocation($invisible, 48.860, 2.355);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $this->assertNotContains($invisible->getId(), array_column($data, 'id'));
+    }
+
+    //Filtres combinés
+
+    public function testFilterCombinesGenreAndAgeRange(): void {
+        $target = $this->createTestUser($this->em, ['email' => 'target@test.com', 'prenom' => 'Target', 'genre' => 'HOMME', 'age' => 27]);
+        $wrongG = $this->createTestUser($this->em, ['email' => 'wg@test.com',     'prenom' => 'WrongG', 'genre' => 'FEMME', 'age' => 27]);
+        $wrongA = $this->createTestUser($this->em, ['email' => 'wa@test.com',     'prenom' => 'WrongA', 'genre' => 'HOMME', 'age' => 40]);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['genre' => 'HOMME', 'ageMin' => 25, 'ageMax' => 30]);
+
+        $ids = array_column($data, 'id');
+        $this->assertContains($target->getId(), $ids);
+        $this->assertNotContains($wrongG->getId(), $ids);
+        $this->assertNotContains($wrongA->getId(), $ids);
+    }
+
+    public function testFilterCombinesGenreAgeAndDistance(): void {
+        $this->setLocation($this->alice, 48.8566, 2.3522);
+
+        $near = $this->createTestUser($this->em, ['email' => 'near@test.com', 'prenom' => 'Near', 'genre' => 'HOMME', 'age' => 27]);
+        $this->setLocation($near, 48.900, 2.350);
+
+        $far = $this->createTestUser($this->em, ['email' => 'far@test.com', 'prenom' => 'Far', 'genre' => 'HOMME', 'age' => 27]);
+        $this->setLocation($far, 45.764, 4.836);
+
+        $wrongG = $this->createTestUser($this->em, ['email' => 'wg@test.com', 'prenom' => 'WrongG', 'genre' => 'FEMME', 'age' => 27]);
+        $this->setLocation($wrongG, 48.900, 2.350);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['genre' => 'HOMME', 'ageMin' => 25, 'ageMax' => 30, 'distanceMax' => 50]);
+
+        $ids = array_column($data, 'id');
+        $this->assertContains($near->getId(), $ids);
+        $this->assertNotContains($far->getId(), $ids);
+        $this->assertNotContains($wrongG->getId(), $ids);
+    }
+
+    public function testFilterCombinesGenreAndCentreInteret(): void {
+        $music = $this->makeCentre('Musique');
+
+        $target  = $this->createTestUser($this->em, ['email' => 'target@test.com', 'prenom' => 'Target',  'genre' => 'HOMME', 'age' => 28]);
+        $noMusic = $this->createTestUser($this->em, ['email' => 'nm@test.com',     'prenom' => 'NoMusic', 'genre' => 'HOMME', 'age' => 28]);
+        $wrongG  = $this->createTestUser($this->em, ['email' => 'wg@test.com',     'prenom' => 'WrongG',  'genre' => 'FEMME', 'age' => 28]);
+
+        $this->attachCentre($target, $music);
+        $this->attachCentre($wrongG, $music);
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['genre' => 'HOMME', 'centresInteret' => [$music->getId()]]);
+
+        $ids = array_column($data, 'id');
+        $this->assertContains($target->getId(), $ids);
+        $this->assertNotContains($noMusic->getId(), $ids);
+        $this->assertNotContains($wrongG->getId(), $ids);
+    }
+
+    // Cas limites
+
+    public function testFilterWithNoUsersReturnsEmptyArray(): void {
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $this->assertEmpty($data);
+    }
+
+    public function testFilterReturnsAtMost20Results(): void {
+        for ($i = 0; $i < 25; $i++) {
+            $this->createTestUser($this->em, [
+                'email'  => "bulk{$i}@test.com",
+                'prenom' => "Bulk{$i}",
+                'genre'  => 'HOMME',
+                'age'    => 25 + ($i % 10),
+            ]);
         }
+
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
+
+        $this->assertLessThanOrEqual(20, count($data));
     }
 
-    /**
-     * Vérifie que le badge de notifications affiche "99+" quand il y a plus de 99 non-lues.
-     */
-    public function testDashboardNotificationBadgeShows99PlusWhenOver99Unread(): void
-    {
-        $u1 = $this->createTestUser($this->em, ['email' => 'u1@example.com', 'prenom' => 'U1', 'age' => 25, 'genre' => 'HOMME', 'statutVisibilite' => true]);
-
-        // Crée 120 notifications non lues
-        for ($i = 0; $i < 120; $i++) {
-            $this->em->persist(new Notification($u1, 'INFO', 'Notif #' . $i));
+    public function testFilterResultIdsAreAllDistinct(): void {
+        $music = $this->makeCentre('Jazz');
+        for ($i = 0; $i < 5; $i++) {
+            $u = $this->createTestUser($this->em, [
+                'email'  => "dist{$i}@test.com",
+                'prenom' => "Dist{$i}",
+                'genre'  => 'HOMME',
+                'age'    => 25 + $i,
+            ]);
+            $this->attachCentre($u, $music);
         }
-        $this->em->flush();
 
-        $this->client->loginUser($u1);
-        $this->client->request('GET', '/discover');
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter(['centresInteret' => [$music->getId()]]);
 
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('a[href="/notifications"]', 'Notifications');
-        $this->assertSelectorTextContains('body', '99+');
+        $ids = array_column($data, 'id');
+        $this->assertSame(count($ids), count(array_unique($ids)), 'Each profile must appear exactly once');
     }
 
-    public function testProfileHiddenBecauseOfVisibilityAge(): void
-    {
-        $u1 = $this->createTestUser($this->em, [
-            'email' => 'u1@example.com',
-            'prenom' => 'U1',
-            'age' => 25,
-            'genre' => 'HOMME',
-            'statutVisibilite' => true,
-        ]);
+    public function testFilterCentresInteretFieldIsAlwaysArray(): void {
+        $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
 
-        $target = $this->createTestUser($this->em, [
-            'email' => 'f1@example.com',
-            'prenom' => 'F_AGE_RESTRICTED',
-            'age' => 28,
-            'genre' => 'FEMME',
-            'statutVisibilite' => true,
-        ]);
+        $this->client->loginUser($this->alice);
+        $data = $this->postFilter();
 
-        // On applique la restriction dans ParametresUtilisateur
-        $params = $target->getParametres();
-        $params->setVisibiliteAgeMin(30);
-        $params->setVisibiliteAgeMax(40);
-
-        $this->em->flush();
-
-        $this->client->loginUser($u1);
-        $this->client->request('GET', '/discover');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextNotContains('body', 'F_AGE_RESTRICTED');
-    }
-
-    public function testProfileHiddenBecauseOfVisibilityGenre(): void
-    {
-        $u1 = $this->createTestUser($this->em, [
-            'email' => 'u1@example.com',
-            'prenom' => 'U1',
-            'age' => 25,
-            'genre' => 'HOMME',
-            'statutVisibilite' => true,
-        ]);
-
-        $target = $this->createTestUser($this->em, [
-            'email' => 'f1@example.com',
-            'prenom' => 'F_GENRE_RESTRICTED',
-            'age' => 25,
-            'genre' => 'FEMME',
-            'statutVisibilite' => true,
-        ]);
-
-        $params = $target->getParametres();
-        $params->setVisibiliteGenre('FEMME'); // visible seulement pour femmes
-
-        $this->em->flush();
-
-        $this->client->loginUser($u1);
-        $this->client->request('GET', '/discover');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextNotContains('body', 'F_GENRE_RESTRICTED');
-    }
-
-    public function testProfileExcludedByDistanceFilter(): void
-    {
-        $u1 = $this->createTestUser($this->em, [
-            'email' => 'u1@example.com',
-            'prenom' => 'U1',
-            'age' => 25,
-            'genre' => 'HOMME',
-            'statutVisibilite' => true,
-            'filtreProximite' => 10
-        ]);
-
-        $farUser = $this->createTestUser($this->em, [
-            'email' => 'f1@example.com',
-            'prenom' => 'F_FAR',
-            'age' => 24,
-            'genre' => 'FEMME',
-            'statutVisibilite' => true,
-        ]);
-
-        // On vérifie simplement que le paramètre est bien enregistré
-        $this->assertEquals(10, $u1->getParametres()->getFiltreProximite());
-
-        $this->client->loginUser($u1);
-        $this->client->request('GET', '/discover');
-
-        $this->assertResponseIsSuccessful();
+        $this->assertNotEmpty($data);
+        $this->assertIsArray($data[0]['centresInteret']);
     }
 }
