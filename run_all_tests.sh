@@ -22,6 +22,7 @@ tests=(
     "tests/Controller/ParametresControllerTest.php"
     "tests/Controller/ConfigurationNotificationControllerTest.php"
     "tests/Controller/ConsulterDetailProfilTest.php"
+    "tests/Controller/CreerMatchTest.php"
     "tests/Controller/ChatControllerTest.php"
     "tests/Controller/MatchControllerTest.php"
     "tests/Controller/MessagerieControllerTest.php"
