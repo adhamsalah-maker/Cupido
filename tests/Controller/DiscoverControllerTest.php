@@ -10,6 +10,7 @@ use App\Entity\Utilisateur;
 use App\Entity\UtilisateurCentreInteret;
 use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -26,6 +27,10 @@ final class DiscoverControllerTest extends WebTestCase {
 
         $this->client = static::createClient();
         $this->em     = static::getContainer()->get(EntityManagerInterface::class);
+
+        $schemaTool = new SchemaTool($this->em);
+        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
+        $schemaTool->updateSchema($metadata);
 
         foreach (['user_like', 'notification', 'message', 'conversation', 'utilisateur'] as $table) {
             try {
