@@ -57,6 +57,12 @@ class Conversation
         $this->bloqueur = $bloqueur;
     }
 
+    public function debloquer(): void
+    {
+        $this->bloquee = false;
+        $this->bloqueur = null;
+    }
+
     public function estParticipant(Utilisateur $utilisateur): bool {
         return $this->getUtilisateur1() === $utilisateur || $this->getUtilisateur2() === $utilisateur;
     }
