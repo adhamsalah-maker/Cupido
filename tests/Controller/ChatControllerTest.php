@@ -32,11 +32,11 @@ final class ChatControllerTest extends WebTestCase
         $this->client = static::createClient();
         $this->em = $this->client->getContainer()->get('doctrine')->getManager();
 
-        $pusherMock = $this->createMock(Pusher::class);
-        $pusherMock->method('trigger')->willReturn(new \stdClass());
-        $pusherMock->method('socket_auth')->willReturn('{"auth":"fake"}');
+        $pusherStub = $this->createStub(Pusher::class);
+        $pusherStub->method('trigger')->willReturn(new \stdClass());
+        $pusherStub->method('socket_auth')->willReturn('{"auth":"fake"}');
 
-        static::getContainer()->set(Pusher::class, $pusherMock);
+        static::getContainer()->set(Pusher::class, $pusherStub);
         $this->client->disableReboot();
 
         $schemaTool = new SchemaTool($this->em);
@@ -72,8 +72,11 @@ final class ChatControllerTest extends WebTestCase
      */
     public function testAccederAUnChatAutorise(): void
     {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
         $this->client->loginUser($this->userAlice);
-        $this->client->request('GET', '/chat/' . $this->userBob->getId());
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
 
         $this->assertResponseIsSuccessful("Alice devrait pouvoir accéder à la discussion avec Bob.");
     }
@@ -91,7 +94,7 @@ final class ChatControllerTest extends WebTestCase
         $this->em->flush();
 
         $this->client->loginUser($this->userAlice);
-        $this->client->request('GET', '/chat/' . $this->userBob->getId());
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
 
         $this->em->clear();
         $messageEnBase = $this->em->getRepository(Message::class)->find($message->getId());
@@ -104,12 +107,15 @@ final class ChatControllerTest extends WebTestCase
      */
     public function testEnvoyerMessageAjax(): void
     {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
         $this->client->loginUser($this->userAlice);
         $contenuMessage = 'Salut Bob, comment ça va ?';
 
         $this->client->request(
             'POST',
-            '/chat/' . $this->userBob->getId() . '/send',
+            '/chat/c/' . $conversation->getId() . '/send',
             [], [],
             ['CONTENT_TYPE' => 'application/json'],
             json_encode(['content' => $contenuMessage])
@@ -129,11 +135,14 @@ final class ChatControllerTest extends WebTestCase
      */
     public function testRefusEnvoiMessageVide(): void
     {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
         $this->client->loginUser($this->userAlice);
 
         $this->client->request(
             'POST',
-            '/chat/' . $this->userBob->getId() . '/send',
+            '/chat/c/' . $conversation->getId() . '/send',
             [], [],
             ['CONTENT_TYPE' => 'application/json'],
             json_encode(['content' => '   '])
@@ -149,10 +158,10 @@ final class ChatControllerTest extends WebTestCase
     {
         $this->client->loginUser($this->userAlice);
 
-        $this->client->request('GET', '/chat/999999');
+        $this->client->request('GET', '/chat/c/999999');
         $this->assertResponseStatusCodeSame(404);
 
-        $this->client->request('POST', '/chat/999999/send', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['content' => 'Test']));
+        $this->client->request('POST', '/chat/c/999999/send', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['content' => 'Test']));
         $this->assertResponseStatusCodeSame(404);
     }
 

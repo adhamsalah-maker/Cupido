@@ -17,6 +17,10 @@
         <server name="SHELL_VERBOSITY" value="-1" />
         <env name="MAIL_FROM" value="test@example.com" />
         <env name="MAILER_DSN" value="null://null" />
+        <env name="PUSHER_APP_KEY" value="test_key" />
+        <env name="PUSHER_APP_SECRET" value="test_secret" />
+        <env name="PUSHER_APP_ID" value="test_id" />
+        <env name="PUSHER_APP_CLUSTER" value="mt1" />
     </php>
 
     <testsuites>

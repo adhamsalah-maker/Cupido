@@ -10,6 +10,7 @@ use App\Entity\Utilisateur;
 use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Pusher\Pusher;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -26,6 +27,13 @@ final class MessagerieControllerTest extends WebTestCase
         $this->client = static::createClient();
 
         $this->em = $this->client->getContainer()->get('doctrine')->getManager();
+
+        $pusherStub = $this->createStub(Pusher::class);
+        $pusherStub->method('trigger')->willReturn(new \stdClass());
+        $pusherStub->method('socket_auth')->willReturn('{"auth":"fake"}');
+        static::getContainer()->set(Pusher::class, $pusherStub);
+        $this->client->disableReboot();
+
         $schemaTool = new SchemaTool($this->em);
         $metadata = $this->em->getMetadataFactory()->getAllMetadata();
 
