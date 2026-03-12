@@ -254,4 +254,296 @@ final class MessagerieControllerTest extends WebTestCase
 
         $this->assertSame(0, (int) $afterCount);
     }
+
+    // Cas 8: un non-participant ne peut pas acceder a la conversation
+    public function testNonParticipantCannotAccessConversation(): void
+    {
+        $u1 = $this->createTestUser($this->em, ['email' => 'part1@example.com', 'prenom' => 'Part1', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $u2 = $this->createTestUser($this->em, ['email' => 'part2@example.com', 'prenom' => 'Part2', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $intrus = $this->createTestUser($this->em, ['email' => 'intrus@example.com', 'prenom' => 'Intrus', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($u1, $u2);
+
+        $this->client->loginUser($intrus);
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    // Cas 9: envoi de message AJAX fonctionne
+    public function testSendMessageAjax(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-send@example.com', 'prenom' => 'Sender', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $other = $this->createTestUser($this->em, ['email' => 'other-send@example.com', 'prenom' => 'Receiver', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($me, $other);
+
+        $this->client->loginUser($me);
+        $this->client->request(
+            'POST',
+            '/chat/c/' . $conversation->getId() . '/send',
+            [], [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['content' => 'Bonjour depuis le test !'])
+        );
+
+        $this->assertResponseIsSuccessful();
+        $response = json_decode($this->client->getResponse()->getContent(), true);
+        $this->assertSame('ok', $response['status']);
+
+        $msg = $this->em->getRepository(Message::class)->findOneBy(['contenu' => 'Bonjour depuis le test !']);
+        $this->assertNotNull($msg);
+        $this->assertSame($me->getId(), $msg->getAuteur()->getId());
+    }
+
+    // Cas 10: refus d'envoi de message vide
+    public function testSendEmptyMessageIsRejected(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-empty@example.com', 'prenom' => 'MeEmpty', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $other = $this->createTestUser($this->em, ['email' => 'other-empty@example.com', 'prenom' => 'OtherEmpty', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($me, $other);
+
+        $this->client->loginUser($me);
+        $this->client->request(
+            'POST',
+            '/chat/c/' . $conversation->getId() . '/send',
+            [], [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['content' => '   '])
+        );
+
+        $this->assertResponseStatusCodeSame(400);
+    }
+
+    // Cas 11: envoi sans champ content renvoie 400
+    public function testSendWithoutContentFieldReturns400(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-nofield@example.com', 'prenom' => 'NoField', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $other = $this->createTestUser($this->em, ['email' => 'other-nofield@example.com', 'prenom' => 'OtherNoField', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($me, $other);
+
+        $this->client->loginUser($me);
+        $this->client->request(
+            'POST',
+            '/chat/c/' . $conversation->getId() . '/send',
+            [], [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['foo' => 'bar'])
+        );
+
+        $this->assertResponseStatusCodeSame(400);
+    }
+
+    // Cas 12: envoi dans une conversation bloquee est refuse
+    public function testSendMessageInBlockedConversationIsRejected(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-blocked@example.com', 'prenom' => 'MeBlocked', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $other = $this->createTestUser($this->em, ['email' => 'other-blocked@example.com', 'prenom' => 'OtherBlocked', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($me, $other);
+        $conversation->bloquer($me);
+        $this->em->flush();
+
+        $this->client->loginUser($other);
+        $this->client->request(
+            'POST',
+            '/chat/c/' . $conversation->getId() . '/send',
+            [], [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['content' => 'Ce message ne doit pas passer'])
+        );
+
+        $this->assertResponseStatusCodeSame(403);
+        $response = json_decode($this->client->getResponse()->getContent(), true);
+        $this->assertSame('Conversation bloquée.', $response['error']);
+    }
+
+    // Cas 13: un non-participant ne peut pas envoyer de message
+    public function testNonParticipantCannotSendMessage(): void
+    {
+        $u1 = $this->createTestUser($this->em, ['email' => 'send-part1@example.com', 'prenom' => 'SP1', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $u2 = $this->createTestUser($this->em, ['email' => 'send-part2@example.com', 'prenom' => 'SP2', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $intrus = $this->createTestUser($this->em, ['email' => 'send-intrus@example.com', 'prenom' => 'SIntrus', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($u1, $u2);
+
+        $this->client->loginUser($intrus);
+        $this->client->request(
+            'POST',
+            '/chat/c/' . $conversation->getId() . '/send',
+            [], [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['content' => 'Intrusion !'])
+        );
+
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    // Cas 14: conversation introuvable renvoie 404
+    public function testSendToNonExistentConversationReturns404(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-notfound@example.com', 'prenom' => 'MeNotFound', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $this->client->loginUser($me);
+        $this->client->request(
+            'POST',
+            '/chat/c/999999/send',
+            [], [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['content' => 'Test'])
+        );
+
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    // Cas 15: show d'une conversation inexistante renvoie 404
+    public function testShowNonExistentConversationReturns404(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-show404@example.com', 'prenom' => 'Show404', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $this->client->loginUser($me);
+        $this->client->request('GET', '/chat/c/999999');
+
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    // Cas 16: bloquer redirige vers l'index
+    public function testBlockConversationRedirectsToIndex(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-block@example.com', 'prenom' => 'MeBlock', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $other = $this->createTestUser($this->em, ['email' => 'other-block@example.com', 'prenom' => 'OtherBlock', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($me, $other);
+
+        $this->client->loginUser($me);
+        $this->client->request('POST', '/chat/c/' . $conversation->getId() . '/bloquer');
+
+        $this->assertResponseRedirects('/chat');
+    }
+
+    // Cas 17: signaler redirige vers l'index
+    public function testReportConversationRedirectsToIndex(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-report@example.com', 'prenom' => 'MeReport', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $other = $this->createTestUser($this->em, ['email' => 'other-report@example.com', 'prenom' => 'OtherReport', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($me, $other);
+
+        $this->client->loginUser($me);
+        $this->client->request('POST', '/chat/c/' . $conversation->getId() . '/signaler');
+
+        $this->assertResponseRedirects('/chat');
+    }
+
+    // Cas 18: Pusher auth accepte un participant
+    public function testPusherAuthAcceptsParticipant(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-pusher@example.com', 'prenom' => 'MePush', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $other = $this->createTestUser($this->em, ['email' => 'other-pusher@example.com', 'prenom' => 'OtherPush', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($me, $other);
+
+        $this->client->loginUser($me);
+        $this->client->request('POST', '/chat/pusher/auth', [
+            'socket_id' => '1234.5678',
+            'channel_name' => 'private-conversation.' . $conversation->getId()
+        ]);
+
+        $this->assertResponseIsSuccessful();
+    }
+
+    // Cas 19: Pusher auth refuse un intrus
+    public function testPusherAuthRejectsNonParticipant(): void
+    {
+        $u1 = $this->createTestUser($this->em, ['email' => 'pusher-p1@example.com', 'prenom' => 'PP1', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $u2 = $this->createTestUser($this->em, ['email' => 'pusher-p2@example.com', 'prenom' => 'PP2', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $intrus = $this->createTestUser($this->em, ['email' => 'pusher-intrus@example.com', 'prenom' => 'PIntrus', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($u1, $u2);
+
+        $this->client->loginUser($intrus);
+        $this->client->request('POST', '/chat/pusher/auth', [
+            'socket_id' => '1234.5678',
+            'channel_name' => 'private-conversation.' . $conversation->getId()
+        ]);
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    // Cas 20: Pusher auth refuse sans parametres
+    public function testPusherAuthRejectsWithoutParameters(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-pusher-noparam@example.com', 'prenom' => 'NoParam', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $this->client->loginUser($me);
+        $this->client->request('POST', '/chat/pusher/auth');
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    // Cas 21: Pusher auth refuse un channel invalide
+    public function testPusherAuthRejectsInvalidChannel(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-pusher-invalid@example.com', 'prenom' => 'InvalidChan', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $this->client->loginUser($me);
+        $this->client->request('POST', '/chat/pusher/auth', [
+            'socket_id' => '1234.5678',
+            'channel_name' => 'invalid-channel'
+        ]);
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    // Cas 22: les messages sont affiches dans la conversation
+    public function testMessagesAreDisplayedInConversation(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-display@example.com', 'prenom' => 'MeDisplay', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $other = $this->createTestUser($this->em, ['email' => 'other-display@example.com', 'prenom' => 'OtherDisplay', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($me, $other);
+        $this->createMessage($conversation, $other, 'Salut toi !');
+        $this->createMessage($conversation, $me, 'Hey !');
+
+        $this->client->loginUser($me);
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'Salut toi !');
+        $this->assertSelectorTextContains('body', 'Hey !');
+    }
+
+    // Cas 23: l'autre participant est affiche dans la conversation
+    public function testOtherParticipantIsDisplayed(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-other@example.com', 'prenom' => 'MeOther', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $other = $this->createTestUser($this->em, ['email' => 'other-other@example.com', 'prenom' => 'Juliette', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($me, $other);
+
+        $this->client->loginUser($me);
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'Juliette');
+    }
+
+    // Cas 24: les messages envoyes par moi ne sont pas marques comme lus par markAsRead
+    public function testOwnMessagesNotMarkedAsReadByMarkAsRead(): void
+    {
+        $me = $this->createTestUser($this->em, ['email' => 'me-own-msg@example.com', 'prenom' => 'MeOwn', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+        $other = $this->createTestUser($this->em, ['email' => 'other-own-msg@example.com', 'prenom' => 'OtherOwn', 'statutCompte' => Utilisateur::STATUT_ACTIF]);
+
+        $conversation = $this->createConversation($me, $other);
+        $myMsg = $this->createMessage($conversation, $me, 'Mon propre message', false);
+        $myMsgId = $myMsg->getId();
+
+        $this->client->loginUser($me);
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
+
+        $this->em->clear();
+        $reloaded = $this->em->getRepository(Message::class)->find($myMsgId);
+        $this->assertFalse($reloaded->isLu());
+    }
 }
