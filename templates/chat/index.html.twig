@@ -130,7 +130,7 @@
                     <div id="modal-block" class="fixed inset-0 bg-black/80 hidden z-50 items-center justify-center p-4">
                         <div class="bg-white border-2 border-black p-8 max-w-md w-full">
                             <h2 class="text-2xl font-black uppercase mb-4 text-red-600">Bloquer cet utilisateur ?</h2>
-                            <p class="font-mono text-sm mb-6 uppercase">La conversation sera définitivement supprimée.</p>
+                            <p class="font-mono text-sm mb-6 uppercase">Vous ne pourrez plus envoyer ni recevoir de messages dans cette conversation. Vous pourrez la débloquer à tout moment.</p>
                             <div class="flex gap-4">
                                 <button id="close-block" type="button" class="flex-1 py-3 border-2 border-black font-bold uppercase hover:bg-gray-100">Annuler</button>
                                 <form action="{{ path('chat_block', {conversationId: conversation.id}) }}" method="POST" class="flex-1">
