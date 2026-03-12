@@ -74,11 +74,50 @@ class ChatController extends AbstractController {
     }
 
     #[Route('/c/{conversationId}/bloquer', name: 'chat_block', methods: ['POST'])]
-    public function block(int $conversationId): Response {
-        // TODO
-        $this->addFlash('success', 'Utilisateur bloqué.');
+    public function block(int $conversationId, Request $request): Response {
+        $me           = $this->getUser(); /** @var Utilisateur $me */
+        $conversation = $this->conversationRepo->find($conversationId);
+
+        if (!$conversation || !$conversation->estParticipant($me)) {
+            throw $this->createNotFoundException();
+        }
+
+        if (!$this->isCsrfTokenValid('block_' . $conversation->getId(), $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        $conversation->bloquer($me);
+        $this->em->flush();
+
+        $this->addFlash('success', 'Conversation bloquée.');
 
         return $this->redirectToRoute('chat_index');
+    }
+
+    #[Route('/c/{conversationId}/debloquer', name: 'chat_unblock', methods: ['POST'])]
+    public function unblock(int $conversationId, Request $request): Response {
+        $me           = $this->getUser(); /** @var Utilisateur $me */
+        $conversation = $this->conversationRepo->find($conversationId);
+
+        if (!$conversation || !$conversation->estParticipant($me)) {
+            throw $this->createNotFoundException();
+        }
+
+        if (!$this->isCsrfTokenValid('unblock_' . $conversation->getId(), $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        if (!$conversation->isBloquee() || $conversation->getBloqueur() !== $me) {
+            $this->addFlash('error', 'Vous ne pouvez pas débloquer cette conversation.');
+            return $this->redirectToRoute('chat_index');
+        }
+
+        $conversation->debloquer();
+        $this->em->flush();
+
+        $this->addFlash('success', 'Conversation débloquée.');
+
+        return $this->redirectToRoute('chat_show', ['conversationId' => $conversation->getId()]);
     }
 
     #[Route('/c/{conversationId}/signaler', name: 'chat_report', methods: ['POST'])]
