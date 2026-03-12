@@ -183,6 +183,274 @@ final class ChatControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(403, "Charlie ne doit pas pouvoir s'abonner (Pusher) à la conversation d'Alice et Bob.");
     }
 
+    /**
+     * TEST 8 : Un participant peut s'authentifier sur le canal Pusher.
+     */
+    public function testPusherAuthAccepteUnParticipant(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $this->client->loginUser($this->userAlice);
+
+        $this->client->request('POST', '/chat/pusher/auth', [
+            'socket_id' => '1234.5678',
+            'channel_name' => 'private-conversation.' . $conversation->getId()
+        ]);
+
+        $this->assertResponseIsSuccessful("Alice doit pouvoir s'authentifier sur le canal Pusher de sa conversation.");
+    }
+
+    /**
+     * TEST 9 : Pusher auth refuse si socket_id ou channel_name manquant.
+     */
+    public function testPusherAuthRefuseSansParametres(): void
+    {
+        $this->client->loginUser($this->userAlice);
+
+        // Sans socket_id
+        $this->client->request('POST', '/chat/pusher/auth', [
+            'channel_name' => 'private-conversation.1'
+        ]);
+        $this->assertResponseStatusCodeSame(403, "Pusher auth doit refuser sans socket_id.");
+
+        // Sans channel_name
+        $this->client->request('POST', '/chat/pusher/auth', [
+            'socket_id' => '1234.5678'
+        ]);
+        $this->assertResponseStatusCodeSame(403, "Pusher auth doit refuser sans channel_name.");
+
+        // Sans aucun paramètre
+        $this->client->request('POST', '/chat/pusher/auth');
+        $this->assertResponseStatusCodeSame(403, "Pusher auth doit refuser sans aucun paramètre.");
+    }
+
+    /**
+     * TEST 10 : Pusher auth refuse un channel_name invalide.
+     */
+    public function testPusherAuthRefuseChannelInvalide(): void
+    {
+        $this->client->loginUser($this->userAlice);
+
+        $this->client->request('POST', '/chat/pusher/auth', [
+            'socket_id' => '1234.5678',
+            'channel_name' => 'invalid-channel-name'
+        ]);
+        $this->assertResponseStatusCodeSame(403, "Pusher auth doit refuser un channel_name invalide.");
+    }
+
+    /**
+     * TEST 11 : Un non-participant ne peut pas accéder à la discussion.
+     */
+    public function testAccesRefuseSiNonParticipant(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $this->client->loginUser($this->userCharlie);
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
+
+        $this->assertResponseStatusCodeSame(404, "Charlie ne doit pas pouvoir accéder à la discussion entre Alice et Bob.");
+    }
+
+    /**
+     * TEST 12 : Un non-participant ne peut pas envoyer de message.
+     */
+    public function testEnvoiRefuseSiNonParticipant(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $this->client->loginUser($this->userCharlie);
+        $this->client->request(
+            'POST',
+            '/chat/c/' . $conversation->getId() . '/send',
+            [], [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['content' => 'Intrusion !'])
+        );
+
+        $this->assertResponseStatusCodeSame(404, "Charlie ne doit pas pouvoir envoyer un message dans la conversation d'Alice et Bob.");
+    }
+
+    /**
+     * TEST 13 : Bloquer une conversation redirige vers l'index.
+     */
+    public function testBloquerConversationRedirigeVersIndex(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $this->client->loginUser($this->userAlice);
+        $this->client->request('POST', '/chat/c/' . $conversation->getId() . '/bloquer');
+
+        $this->assertResponseRedirects('/chat', null, "Bloquer doit rediriger vers l'index du chat.");
+    }
+
+    /**
+     * TEST 14 : Signaler une conversation redirige vers l'index.
+     */
+    public function testSignalerConversationRedirigeVersIndex(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $this->client->loginUser($this->userAlice);
+        $this->client->request('POST', '/chat/c/' . $conversation->getId() . '/signaler');
+
+        $this->assertResponseRedirects('/chat', null, "Signaler doit rediriger vers l'index du chat.");
+    }
+
+    /**
+     * TEST 15 : L'envoi dans une conversation bloquée est refusé (HTTP 403).
+     */
+    public function testEnvoiRefuseSiConversationBloquee(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        // Bloquer la conversation
+        $conversation->bloquer($this->userAlice);
+        $this->em->flush();
+
+        $this->client->loginUser($this->userBob);
+        $this->client->request(
+            'POST',
+            '/chat/c/' . $conversation->getId() . '/send',
+            [], [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['content' => 'Ce message ne doit pas passer'])
+        );
+
+        $this->assertResponseStatusCodeSame(403, "L'envoi dans une conversation bloquée doit renvoyer HTTP 403.");
+        $response = json_decode($this->client->getResponse()->getContent(), true);
+        $this->assertSame('Conversation bloquée.', $response['error']);
+    }
+
+    /**
+     * TEST 16 : L'accès au chat nécessite une authentification.
+     */
+    public function testAccesChatRequiertAuthentification(): void
+    {
+        $this->client->request('GET', '/chat');
+        $this->assertResponseRedirects('/signin', null, "Un utilisateur non connecté doit être redirigé vers la page de connexion.");
+    }
+
+    /**
+     * TEST 17 : Envoi d'un JSON sans champ 'content'.
+     */
+    public function testEnvoiSansChampContent(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $this->client->loginUser($this->userAlice);
+        $this->client->request(
+            'POST',
+            '/chat/c/' . $conversation->getId() . '/send',
+            [], [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['foo' => 'bar'])
+        );
+
+        $this->assertResponseStatusCodeSame(400, "L'envoi sans champ 'content' doit renvoyer HTTP 400.");
+    }
+
+    /**
+     * TEST 18 : L'utilisateur 2 (Bob) peut aussi accéder à la discussion.
+     */
+    public function testAccesAuChatParLAutreParticipant(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $this->client->loginUser($this->userBob);
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
+
+        $this->assertResponseIsSuccessful("Bob devrait pouvoir accéder à la discussion avec Alice.");
+    }
+
+    /**
+     * TEST 19 : L'index affiche les conversations de l'utilisateur.
+     */
+    public function testIndexAfficheConversationsAvecMessages(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $message = new Message($conversation, $this->userBob, 'Salut Alice !');
+        $this->em->persist($message);
+        $this->em->flush();
+
+        $this->client->loginUser($this->userAlice);
+        $crawler = $this->client->request('GET', '/chat');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'Bob');
+    }
+
+    /**
+     * TEST 20 : Envoi de message met à jour la conversation (vérifie que le message est visible).
+     */
+    public function testMessageEnvoyeEstVisibleDansLaConversation(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $message = new Message($conversation, $this->userAlice, 'Message test visibilité');
+        $this->em->persist($message);
+        $this->em->flush();
+
+        $this->client->loginUser($this->userBob);
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'Message test visibilité');
+    }
+
+    /**
+     * TEST 21 : Vérifier que show() renvoie bien le 'other' (l'autre participant).
+     */
+    public function testShowRenvoieLAutreParticipant(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        // Alice ouvre la conversation → other = Bob
+        $this->client->loginUser($this->userAlice);
+        $crawler = $this->client->request('GET', '/chat/c/' . $conversation->getId());
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'Bob');
+
+        // Bob ouvre la conversation → other = Alice
+        $this->client->loginUser($this->userBob);
+        $crawler = $this->client->request('GET', '/chat/c/' . $conversation->getId());
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'Alice');
+    }
+
+    /**
+     * TEST 22 : Les messages de l'expéditeur ne sont pas marqués comme lus.
+     */
+    public function testMessagesExpedieurNonMarquesCommelus(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $message = new Message($conversation, $this->userAlice, 'Mon propre message');
+        $this->em->persist($message);
+        $this->em->flush();
+        $messageId = $message->getId();
+
+        // Alice ouvre sa propre conversation — ses messages ne doivent PAS passer en lu
+        $this->client->loginUser($this->userAlice);
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
+
+        $this->em->clear();
+        $reloaded = $this->em->getRepository(Message::class)->find($messageId);
+        $this->assertFalse($reloaded->isLu(), "Les messages envoyés par l'utilisateur ne doivent pas être marqués comme lus par markAsRead.");
+    }
+
     private function createTestUser(string $email, string $prenom): Utilisateur
     {
         $user = new Utilisateur();
