@@ -73,6 +73,19 @@ class Signalement
         $this->dateSignalement = new \DateTimeImmutable();
     }
 
+    public function getId(): ?int { return $this->id; }
+    public function getTypeCible(): string { return $this->typeCible; }
+    public function getIdCible(): int { return $this->idCible; }
+    public function getUtilisateurSignalant(): Utilisateur { return $this->utilisateurSignalant; }
+    public function getDateSignalement(): \DateTimeImmutable { return $this->dateSignalement; }
+    public function getRaison(): ?string { return $this->raison; }
+    public function getStatut(): string { return $this->statut; }
+    public function getModerateur(): ?Utilisateur { return $this->moderateur; }
+    public function getDateTraitement(): ?\DateTimeImmutable { return $this->dateTraitement; }
+    public function getMotifDecision(): ?string { return $this->motifDecision; }
+
+
+
     public function traiter(Utilisateur $moderateur, string $statut, ?string $motifDecision): void
     {
         $this->moderateur = $moderateur;
