@@ -157,6 +157,7 @@ final class ChatControllerTest extends WebTestCase
      * TEST 5 : Sécurité anti-message vide.
      */
     public function testRefusEnvoiMessageVide(): void
+
     {
         $convRepo = static::getContainer()->get(ConversationRepository::class);
         $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
