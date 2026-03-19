@@ -121,9 +121,30 @@ class ChatController extends AbstractController {
     }
 
     #[Route('/c/{conversationId}/signaler', name: 'chat_report', methods: ['POST'])]
-    public function report(int $conversationId): Response {
-        // TODO
-        $this->addFlash('success', 'Utilisateur signalé.');
+    public function report(int $conversationId, Request $request): Response {
+        $me = $this->getUser(); /** @var Utilisateur $me */
+        $conversation = $this->conversationRepo->find($conversationId);
+
+        // Si la conversation n'existe pas ou si l'utilisateur n'en fait pas partie
+        if (!$conversation || !$conversation->estParticipant($me)) {
+            throw $this->createNotFoundException();
+        }
+
+        // On récupère le champ 'raison' envoyé par le formulaire POST
+        $raison = $request->request->get('raison');
+
+        // Création de l'entité Signalement (Type Conversation)
+        $signalement = new \App\Entity\Signalement(
+            \App\Entity\Signalement::TYPE_CONVERSATION,
+            $conversation->getId(),
+            $me,
+            $raison
+        );
+
+        $this->em->persist($signalement);
+        $this->em->flush();
+
+        $this->addFlash('success', 'Conversation signalée aux modérateurs.');
 
         return $this->redirectToRoute('chat_index');
     }
