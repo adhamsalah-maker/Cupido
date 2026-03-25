@@ -147,25 +147,41 @@
                     <div id="modal-report" class="fixed inset-0 bg-black/80 hidden z-50 items-center justify-center p-4">
                         <div class="bg-white border-2 border-black p-8 max-w-md w-full">
                             <h2 class="text-2xl font-black uppercase mb-4">Signaler</h2>
+
                             <form action="{{ path('chat_report', {conversationId: conversation.id}) }}" method="POST" class="space-y-4">
+
                                 <input type="hidden" name="_token" value="{{ csrf_token('report_' ~ conversation.id) }}">
+
                                 <div>
                                     <label class="block text-[10px] font-black uppercase mb-1">Raison</label>
-                                    <select name="reason" class="w-full border-2 border-black p-3 font-mono text-sm uppercase font-bold">
-                                        <option value="harassment">Harcèlement</option>
-                                        <option value="fake">Faux profil</option>
-                                        <option value="inappropriate">Contenu inapproprié</option>
-                                        <option value="spam">Spam / Arnaque</option>
+
+                                    <select name="raison" class="w-full border-2 border-black p-3 font-mono text-sm uppercase font-bold">
+                                        <option value="Harcèlement">Harcèlement</option>
+                                        <option value="Faux profil">Faux profil</option>
+                                        <option value="Contenu inapproprié">Contenu inapproprié</option>
+                                        <option value="Spam / Arnaque">Spam / Arnaque</option>
                                     </select>
                                 </div>
+
                                 <div>
                                     <label class="block text-[10px] font-black uppercase mb-1">Détails</label>
-                                    <textarea name="details" rows="3" class="w-full border-2 border-black p-3 font-mono text-sm uppercase" placeholder="Précisez..."></textarea>
+
+
+                                    <textarea name="raison_details" rows="3"
+                                              class="w-full border-2 border-black p-3 font-mono text-sm uppercase"
+                                              placeholder="Précisez..."></textarea>
                                 </div>
+
                                 <div class="flex gap-4 pt-2">
-                                    <button id="close-report" type="button" class="flex-1 py-3 border-2 border-black font-bold uppercase hover:bg-gray-100">Annuler</button>
-                                    <button type="submit" class="flex-1 py-3 bg-black text-white border-2 border-black font-black uppercase hover:bg-gray-800">Envoyer</button>
+                                    <button id="close-report" type="button" class="flex-1 py-3 border-2 border-black font-bold uppercase hover:bg-gray-100">
+                                        Annuler
+                                    </button>
+
+                                    <button type="submit" class="flex-1 py-3 bg-black text-white border-2 border-black font-black uppercase hover:bg-gray-800">
+                                        Envoyer
+                                    </button>
                                 </div>
+
                             </form>
                         </div>
                     </div>

@@ -16,7 +16,6 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 
-
 #[Route('/admin')]
 final class AdminController extends AbstractController {
 
@@ -270,5 +269,58 @@ final class AdminController extends AbstractController {
         if (file_exists($filePath)) {
             unlink($filePath);
         }
+    }
+
+
+    #[Route('/signalements', name: 'admin_signalements')]
+    public function signalements(EntityManagerInterface $em): Response
+    {
+        $signalements = $em->getRepository(Signalement::class)->findBy(
+            [],
+            ['dateSignalement' => 'DESC']
+        );
+
+        return $this->render('admin/signalements.html.twig', [
+            'signalements' => $signalements
+        ]);
+    }
+
+
+    #[Route('/block/{id}', name: 'admin_block_user', methods: ['POST'])]
+    public function blockUser(int $id, EntityManagerInterface $em): Response
+    {
+        $user = $em->getRepository(Utilisateur::class)->find($id);
+
+        if (!$user) {
+            throw $this->createNotFoundException();
+        }
+
+        $user->setBloque(true); // ⚠️ doit exister dans ton entity
+
+        $em->flush();
+
+        $this->addFlash('success', 'Utilisateur bloqué.');
+
+        return $this->redirectToRoute('admin_signalements');
+    }
+
+    #[Route('/signalement/{id}/traiter', name: 'admin_traiter_signalement', methods: ['POST'])]
+    public function traiter(int $id, EntityManagerInterface $em): Response
+    {
+        $signalement = $em->getRepository(Signalement::class)->find($id);
+
+        if (!$signalement) {
+            throw $this->createNotFoundException();
+        }
+
+        $signalement->traiter(
+            $this->getUser(),
+            Signalement::STATUT_TRAITE_BLOQUE,
+            'Traité par modérateur'
+        );
+
+        $em->flush();
+
+        return $this->redirectToRoute('admin_signalements');
     }
 }

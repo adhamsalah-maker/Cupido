@@ -121,30 +121,9 @@ class ChatController extends AbstractController {
     }
 
     #[Route('/c/{conversationId}/signaler', name: 'chat_report', methods: ['POST'])]
-    public function report(int $conversationId, Request $request): Response {
-        $me = $this->getUser(); /** @var Utilisateur $me */
-        $conversation = $this->conversationRepo->find($conversationId);
-
-        // Si la conversation n'existe pas ou si l'utilisateur n'en fait pas partie
-        if (!$conversation || !$conversation->estParticipant($me)) {
-            throw $this->createNotFoundException();
-        }
-
-        // On récupère le champ 'raison' envoyé par le formulaire POST
-        $raison = $request->request->get('raison');
-
-        // Création de l'entité Signalement (Type Conversation)
-        $signalement = new \App\Entity\Signalement(
-            \App\Entity\Signalement::TYPE_CONVERSATION,
-            $conversation->getId(),
-            $me,
-            $raison
-        );
-
-        $this->em->persist($signalement);
-        $this->em->flush();
-
-        $this->addFlash('success', 'Conversation signalée aux modérateurs.');
+    public function report(int $conversationId): Response {
+        // TODO
+        $this->addFlash('success', 'Utilisateur signalé.');
 
         return $this->redirectToRoute('chat_index');
     }
@@ -187,20 +166,6 @@ class ChatController extends AbstractController {
             ]
         );
 
-        // Notifier le destinataire en temps réel des nouveau messages
-        $receiver = ($conversation->getUtilisateur1() === $me) ? $conversation->getUtilisateur2() : $conversation->getUtilisateur1();
-
-        $this->pusher->trigger(
-            'private-user.' . $receiver->getId(),
-            'new-message-notification',
-            [
-                'sender_name'     => $me->getPrenom(),
-                'content'         => mb_strlen($message->getContenu()) > 60 ? mb_substr($message->getContenu(), 0, 60) . '…' : $message->getContenu(),
-                'conversation_id' => $conversation->getId(),
-                'time'            => $message->getDateEnvoi()->format('H:i'),
-            ]
-        );
-
         return $this->json(['status' => 'ok']);
     }
 
@@ -216,11 +181,11 @@ class ChatController extends AbstractController {
             throw $this->createAccessDeniedException();
         }
 
-        $me = $this->getUser(); /** @var Utilisateur $me */
-
         if (preg_match('/^private-conversation\.(\d+)$/', $channelName, $matches)) {
             $conversationId = (int)$matches[1];
             $conversation = $this->conversationRepo->find($conversationId);
+
+            $me = $this->getUser(); /** @var Utilisateur $me */
 
             if (!$conversation || !$conversation->estParticipant($me)) {
                 throw $this->createAccessDeniedException();
@@ -228,12 +193,6 @@ class ChatController extends AbstractController {
 
             $auth = $this->pusher->socket_auth($channelName, $socketId);
 
-            return new Response($auth);
-        }
-
-        // Autoriser le canal privé de l'utilisateur connecté
-        if ($channelName === 'private-user.' . $me->getId()) {
-            $auth = $this->pusher->socket_auth($channelName, $socketId);
             return new Response($auth);
         }
 

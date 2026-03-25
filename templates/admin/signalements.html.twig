@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Signalements{% endblock %}
+
+{% block body %}
+    <div class="p-8">
+        <h1 class="text-2xl font-black uppercase mb-6">Signalements</h1>
+
+        {% for s in signalements %}
+            <div class="border-2 border-black p-4 mb-4 bg-white">
+
+                <p><strong>Type :</strong> {{ s.typeCible }}</p>
+                <p><strong>Raison :</strong> {{ s.raison }}</p>
+                <p><strong>Date :</strong> {{ s.dateSignalement|date('d/m/Y H:i') }}</p>
+                <p><strong>Statut :</strong> {{ s.statut }}</p>
+
+                <div class="mt-4 flex gap-2">
+
+                    <!-- 🔥 BOUTON BLOQUER -->
+                    <form method="POST" action="{{ path('admin_block_user', {id: s.idCible}) }}">
+                        <button class="px-4 py-2 bg-red-600 text-white font-bold uppercase">
+                            Bloquer utilisateur
+                        </button>
+                    </form>
+
+                    <!-- 🔥 MARQUER TRAITÉ -->
+                    <form method="POST" action="{{ path('admin_traiter_signalement', {id: s.id}) }}">
+                        <button class="px-4 py-2 bg-black text-white font-bold uppercase">
+                            Traiter
+                        </button>
+                    </form>
+
+                </div>
+
+            </div>
+        {% else %}
+            <p>Aucun signalement</p>
+        {% endfor %}
+    </div>
+{% endblock %}
