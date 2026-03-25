@@ -12,6 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Pusher\Pusher;
 
 #[IsGranted('ROLE_USER')]
 class LikeController extends AbstractController
@@ -19,6 +20,7 @@ class LikeController extends AbstractController
     public function __construct(
         private readonly ConversationRepository $conversationRepo,
         private readonly NotificationManager $notificationManager,
+        private readonly Pusher $pusher,
     ) {}
 
     #[Route('/action/like/{id}', name: 'app_action_like', methods: ['POST'])]
@@ -70,6 +72,26 @@ class LikeController extends AbstractController
                 $targetUser,
                 NotificationManager::TYPE_MATCH,
                 'Nouveau match avec ' . $currentUser->getPrenom() . '.'
+            );
+
+            // 🔥 NOTIF LIVE AVEC PUSHER
+
+            $this->pusher->trigger(
+                'private-user-' . $targetUser->getId(),
+                'new-match',
+                [
+                    'message' => 'Nouveau match !',
+                    'user' => $currentUser->getPrenom()
+                ]
+            );
+
+            $this->pusher->trigger(
+                'private-user-' . $currentUser->getId(),
+                'new-match',
+                [
+                    'message' => 'Nouveau match !',
+                    'user' => $targetUser->getPrenom()
+                ]
             );
 
             $entityManager->flush();

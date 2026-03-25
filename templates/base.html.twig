@@ -1,23 +1,45 @@
-<!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
-        <!-- Tailwind CSS CDN -->
-        <script src="https://cdn.tailwindcss.com"></script>
-        {% block stylesheets %}
-        {% endblock %}
+<script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
 
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
 
-        {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
-        {% endblock %}
-    </head>
-    <body>
-        {% if not (app.request.attributes.get('_route') starts with 'app_admin_') %}
-            {% include '_partials/_header.html.twig' %}
-        {% endif %}
-        {% block body %}{% endblock %}
-    </body>
-</html>
+        const userId = document.body.getAttribute('data-user-id');
+
+        console.log("USER ID =", userId);
+
+        if (!userId) return;
+
+        const pusher = new Pusher("YOUR_PUSHER_KEY", {
+            cluster: "YOUR_CLUSTER",
+            authEndpoint: "/chat/pusher/auth",
+            forceTLS: true
+        });
+
+        const channel = pusher.subscribe('private-user-' + userId);
+
+        channel.bind('new-match', function(data) {
+            console.log("MATCH RECU", data);
+
+            // 🔥 POPUP
+            const overlay = document.createElement('div');
+            overlay.className = "fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50";
+
+            overlay.innerHTML = `
+            <div class="bg-white p-6 rounded-xl text-center shadow-xl">
+                <h2 class="text-2xl font-bold mb-2">🔥 MATCH !</h2>
+                <p class="mb-4">Vous avez match avec <strong>${data.user}</strong></p>
+                <button id="closeMatchPopup" class="bg-black text-white px-4 py-2">
+                    OK
+                </button>
+            </div>
+        `;
+
+            document.body.appendChild(overlay);
+
+            document.getElementById('closeMatchPopup').onclick = () => {
+                overlay.remove();
+            };
+        });
+
+    });
+</script>

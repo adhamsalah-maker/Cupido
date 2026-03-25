@@ -315,4 +315,199 @@ final class AdminReportsTest extends WebTestCase
 
         $this->assertResponseRedirects('/admin/reports');
     }
+
+    /**
+     * TEST : Traitement d'un signalement avec décision BLOCAGE.
+     * Scénario : Un modérateur traite un signalement de conversation et décide de bloquer.
+     * Vérification :
+     * - Le statut du signalement passe à TRAITE_BLOQUE
+     * - Le moderateur et le motif sont enregistrés en base
+     * - L'utilisateur ciblé est bloqué
+     * - Une notification est envoyée à l'utilisateur ciblé
+     * - Redirection vers /admin/reports
+     */
+    public function testDeciderBlocageTraiteSignalementEtBloqueUtilisateur(): void
+    {
+        $moderator = $this->createModerator();
+        $signalant = $this->createRegularUser('signalant-block@test.com', 'Signalant');
+        $cible     = $this->createRegularUser('cible-block@test.com', 'Cible');
+
+        $convRepo = static::getContainer()->get(\App\Repository\ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($signalant, $cible, $this->em);
+
+        $report = $this->createReport(
+            $signalant,
+            Signalement::TYPE_CONVERSATION,
+            $conversation->getId(),
+            'Propos haineux'
+        );
+
+        $this->client->loginUser($moderator);
+
+        $csrfToken = static::getContainer()
+            ->get('security.csrf.token_manager')
+            ->getToken('report_decide_' . $report->getId())
+            ->getValue();
+
+        $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
+            '_csrf_token' => $csrfToken,
+            'decision'    => 'block',
+            'reason'      => 'Comportement inacceptable',
+        ]);
+
+        $this->assertResponseRedirects('/admin/reports');
+
+        $this->em->clear();
+        $reportEnBase = $this->em->getRepository(Signalement::class)->find($report->getId());
+
+        $this->assertSame(Signalement::STATUT_TRAITE_BLOQUE, $reportEnBase->getStatut());
+        $this->assertSame('Comportement inacceptable', $reportEnBase->getMotifDecision());
+        $this->assertNotNull($reportEnBase->getModerateur());
+        $this->assertSame($moderator->getId(), $reportEnBase->getModerateur()->getId());
+        $this->assertNotNull($reportEnBase->getDateTraitement());
+
+        $cibleEnBase = $this->em->getRepository(\App\Entity\Utilisateur::class)->find($cible->getId());
+        $this->assertSame(\App\Entity\Utilisateur::STATUT_BLOQUE, $cibleEnBase->getStatutCompte());
+
+        $notification = $this->em->getRepository(\App\Entity\Notification::class)->findOneBy([
+            'utilisateur' => $cible->getId(),
+        ]);
+        $this->assertNotNull($notification, 'Une notification doit être envoyée à l\'utilisateur bloqué.');
+        $this->assertStringContainsString('Comportement inacceptable', $notification->getContenu());
+    }
+
+    /**
+     * TEST : Traitement d'un signalement avec décision NON-BLOCAGE.
+     * Scénario : Un modérateur traite un signalement et décide de ne pas bloquer.
+     * Vérification :
+     * - Le statut passe à TRAITE_NON_BLOQUE
+     * - Le moderateur et le motif sont enregistrés
+     * - L'utilisateur signalant reçoit une notification
+     * - Redirection vers /admin/reports
+     */
+    public function testDeciderNonBlocageTraiteSignalement(): void
+    {
+        $moderator = $this->createModerator('mod-nonblock@test.com', 'ModoNonBlock');
+        $signalant = $this->createRegularUser('signalant-nonblock@test.com', 'SignalantNonBlock');
+
+        $report = $this->createReport(
+            $signalant,
+            Signalement::TYPE_PROFIL,
+            999,
+            'Profil suspect'
+        );
+
+        $this->client->loginUser($moderator);
+
+        $csrfToken = static::getContainer()
+            ->get('security.csrf.token_manager')
+            ->getToken('report_decide_' . $report->getId())
+            ->getValue();
+
+        $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
+            '_csrf_token' => $csrfToken,
+            'decision'    => 'no_block',
+            'reason'      => 'Aucune infraction constatée',
+        ]);
+
+        $this->assertResponseRedirects('/admin/reports');
+
+        $this->em->clear();
+        $reportEnBase = $this->em->getRepository(Signalement::class)->find($report->getId());
+
+        $this->assertSame(Signalement::STATUT_TRAITE_NON_BLOQUE, $reportEnBase->getStatut());
+        $this->assertSame('Aucune infraction constatée', $reportEnBase->getMotifDecision());
+        $this->assertNotNull($reportEnBase->getModerateur());
+        $this->assertNotNull($reportEnBase->getDateTraitement());
+
+        $notification = $this->em->getRepository(\App\Entity\Notification::class)->findOneBy([
+            'utilisateur' => $signalant->getId(),
+        ]);
+        $this->assertNotNull($notification, 'Le signalant doit être notifié de la décision.');
+        $this->assertStringContainsString('Aucune infraction constatée', $notification->getContenu());
+    }
+
+    /**
+     * TEST : Refus si motif vide.
+     * Scénario : Le modérateur soumet le formulaire sans motif.
+     * Vérification : Redirection vers le détail avec message d'erreur, signalement non modifié.
+     */
+    public function testDeciderSansMotifEchoue(): void
+    {
+        $moderator = $this->createModerator('mod-nomotif@test.com', 'ModoNoMotif');
+        $signalant = $this->createRegularUser('signalant-nomotif@test.com', 'SignalantNoMotif');
+        $report    = $this->createReport($signalant, Signalement::TYPE_PROFIL, 1, 'Test');
+
+        $this->client->loginUser($moderator);
+
+        $csrfToken = static::getContainer()
+            ->get('security.csrf.token_manager')
+            ->getToken('report_decide_' . $report->getId())
+            ->getValue();
+
+        $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
+            '_csrf_token' => $csrfToken,
+            'decision'    => 'block',
+            'reason'      => '',
+        ]);
+
+        $this->assertResponseRedirects('/admin/reports/' . $report->getId());
+
+        $this->em->clear();
+        $reportEnBase = $this->em->getRepository(Signalement::class)->find($report->getId());
+        $this->assertSame(Signalement::STATUT_EN_ATTENTE, $reportEnBase->getStatut());
+    }
+
+    /**
+     * TEST : Refus si CSRF invalide.
+     * Scénario : Soumission avec un token invalide.
+     * Vérification : HTTP 403.
+     */
+    public function testDeciderAvecCsrfInvalideEchoue(): void
+    {
+        $moderator = $this->createModerator('mod-csrf@test.com', 'ModoCsrf');
+        $signalant = $this->createRegularUser('signalant-csrf@test.com', 'SignalantCsrf');
+        $report    = $this->createReport($signalant, Signalement::TYPE_PROFIL, 1, 'Test');
+
+        $this->client->loginUser($moderator);
+
+        $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
+            '_csrf_token' => 'token_invalide',
+            'decision'    => 'block',
+            'reason'      => 'Motif valide',
+        ]);
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    /**
+     * TEST : Refus si décision invalide.
+     * Scénario : Valeur inconnue dans le champ decision.
+     * Vérification : Redirection vers le détail, signalement non modifié.
+     */
+    public function testDeciderAvecDecisionInvalideEchoue(): void
+    {
+        $moderator = $this->createModerator('mod-invalid@test.com', 'ModoInvalid');
+        $signalant = $this->createRegularUser('signalant-invalid@test.com', 'SignalantInvalid');
+        $report    = $this->createReport($signalant, Signalement::TYPE_PROFIL, 1, 'Test');
+
+        $this->client->loginUser($moderator);
+
+        $csrfToken = static::getContainer()
+            ->get('security.csrf.token_manager')
+            ->getToken('report_decide_' . $report->getId())
+            ->getValue();
+
+        $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
+            '_csrf_token' => $csrfToken,
+            'decision'    => 'supprimer_tout',
+            'reason'      => 'Motif valide',
+        ]);
+
+        $this->assertResponseRedirects('/admin/reports/' . $report->getId());
+
+        $this->em->clear();
+        $reportEnBase = $this->em->getRepository(Signalement::class)->find($report->getId());
+        $this->assertSame(Signalement::STATUT_EN_ATTENTE, $reportEnBase->getStatut());
+    }
 }
