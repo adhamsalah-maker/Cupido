@@ -744,4 +744,87 @@ final class ChatControllerTest extends WebTestCase
 
         return $user;
     }
+    public function testHistoriqueMessagesComplet(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        // Ajouter plusieurs messages
+        $m1 = new Message($conversation, $this->userAlice, 'Message 1');
+        $m2 = new Message($conversation, $this->userBob, 'Message 2');
+        $m3 = new Message($conversation, $this->userAlice, 'Message 3');
+
+        $this->em->persist($m1);
+        $this->em->persist($m2);
+        $this->em->persist($m3);
+        $this->em->flush();
+
+        $this->client->loginUser($this->userAlice);
+        $crawler = $this->client->request('GET', '/chat/c/' . $conversation->getId());
+
+        $this->assertResponseIsSuccessful();
+
+        // Vérifier que tous les messages sont visibles
+        $this->assertSelectorTextContains('body', 'Message 1');
+        $this->assertSelectorTextContains('body', 'Message 2');
+        $this->assertSelectorTextContains('body', 'Message 3');
+    }
+
+    public function testOrdreMessages(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $m1 = new Message($conversation, $this->userAlice, 'Premier');
+        sleep(1);
+        $m2 = new Message($conversation, $this->userBob, 'Deuxieme');
+
+        $this->em->persist($m1);
+        $this->em->persist($m2);
+        $this->em->flush();
+
+        $this->client->loginUser($this->userAlice);
+        $crawler = $this->client->request('GET', '/chat/c/' . $conversation->getId());
+
+        $this->assertResponseIsSuccessful();
+
+        $content = $this->client->getResponse()->getContent();
+
+        $this->assertTrue(
+            strpos($content, 'Premier') < strpos($content, 'Deuxieme'),
+            "Les messages doivent être affichés dans l'ordre chronologique"
+        );
+    }
+    public function testConversationExisteApresMatch(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $this->assertNotNull($conversation);
+        $this->assertEquals($this->userAlice->getId(), $conversation->getUtilisateur1()->getId());
+    }
+
+    public function testUtilisateurNeVoitQueSesConversations(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+
+        // Alice <-> Bob
+        $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        // Bob <-> Charlie
+        $convRepo->findOrCreate($this->userBob, $this->userCharlie, $this->em);
+
+        $this->client->loginUser($this->userAlice);
+        $crawler = $this->client->request('GET', '/chat');
+
+        $this->assertResponseIsSuccessful();
+
+        // Alice voit Bob
+        $this->assertSelectorTextContains('body', 'Bob');
+
+        // Alice ne doit PAS voir Charlie
+        $this->assertSelectorTextNotContains('body', 'Charlie');
+    }
+
 }
