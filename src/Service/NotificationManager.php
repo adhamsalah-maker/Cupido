@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Entity\Notification;
 use App\Entity\Utilisateur;
 use Doctrine\ORM\EntityManagerInterface;
+use Pusher\Pusher;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 
@@ -20,6 +21,7 @@ class NotificationManager
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly MailerInterface $mailer,
+        private readonly Pusher $pusher,
         private readonly string $fromEmail, // injecté via services.yaml
     ) {}
 
@@ -37,6 +39,18 @@ class NotificationManager
         $notif = new Notification($to, $type, $contenu, 'app');
         $this->em->persist($notif);
         $this->em->flush();
+
+        $this->pusher->trigger(
+            'private-user.' . $to->getId(),
+            'new-notification',
+            [
+                'id'         => $notif->getId(),
+                'type'       => $notif->getTypeNotification(),
+                'content'    => $notif->getContenu(),
+                'created_at' => $notif->getDateCreation()->format('d/m/Y H:i'),
+                'user_id'    => $to->getId(),
+            ]
+        );
 
         // 3) Email si activé
         if ($this->isEmailEnabledForUser($to, $type)) {
