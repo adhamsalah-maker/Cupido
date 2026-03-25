@@ -2,11 +2,14 @@
 
 namespace App\Controller;
 
+use App\Entity\Conversation;
 use App\Entity\DocumentIdentite;
 use App\Entity\Signalement;
 use App\Entity\Utilisateur;
+use App\Repository\ConversationRepository;
 use App\Repository\DocumentIdentiteRepository;
 use App\Repository\SignalementRepository;
+use App\Service\NotificationManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,8 +25,10 @@ final class AdminController extends AbstractController {
     public function __construct(
         private readonly DocumentIdentiteRepository $documentIdentiteRepository,
         private readonly SignalementRepository $signalementRepository,
+        private readonly ConversationRepository $conversationRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly MailerInterface $mailer,
+        private readonly NotificationManager $notificationManager,
         private readonly string $fromEmail,
         private readonly string $identityDocumentsDir,
     ) {}
@@ -105,13 +110,114 @@ final class AdminController extends AbstractController {
         $report = $this->signalementRepository->find($id);
 
         if (!$report || $report->getStatut() !== Signalement::STATUT_EN_ATTENTE) {
-            $this->addFlash('error', 'Signalement non trouvé ou déjà traité.');
+            $this->addFlash('error', 'Signalement non trouve ou deja traite.');
             return $this->redirectToRoute('app_admin_reports');
+        }
+
+        $targetType = null;
+        $targetRoute = null;
+        $targetRouteParams = [];
+
+        if ($report->getTypeCible() === Signalement::TYPE_CONVERSATION) {
+            $conversation = $this->conversationRepository->find($report->getIdCible());
+            if ($conversation instanceof Conversation) {
+                $targetType = 'conversation';
+                $targetRoute = 'chat_show';
+                $targetRouteParams = ['conversationId' => $conversation->getId()];
+            }
+        }
+
+        if ($report->getTypeCible() === Signalement::TYPE_PROFIL) {
+            $targetUser = $this->entityManager->getRepository(Utilisateur::class)->find($report->getIdCible());
+            if ($targetUser instanceof Utilisateur) {
+                $targetType = 'profil';
+                // Route publique profil cible absente: fallback vers discover
+                $targetRoute = 'app_discover';
+                $targetRouteParams = [];
+            }
         }
 
         return $this->render('admin/reports_detail.html.twig', [
             'report' => $report,
+            'target_type' => $targetType,
+            'target_route' => $targetRoute,
+            'target_route_params' => $targetRouteParams,
         ]);
+    }
+
+    /**
+     * Process report moderation decision (block or no-block)
+     */
+    #[Route('/reports/{id}/decide', name: 'app_admin_reports_decide', methods: ['POST'])]
+    public function reportsDecide(int $id, Request $request): Response
+    {
+        $report = $this->signalementRepository->find($id);
+
+        if (!$report || $report->getStatut() !== Signalement::STATUT_EN_ATTENTE) {
+            $this->addFlash('error', 'Signalement non trouve ou deja traite.');
+            return $this->redirectToRoute('app_admin_reports');
+        }
+
+        if (!$this->isCsrfTokenValid('report_decide_' . $report->getId(), (string) $request->request->get('_csrf_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        $decision = (string) $request->request->get('decision');
+        $reason = trim((string) $request->request->get('reason', ''));
+
+        if ($reason === '') {
+            $this->addFlash('error', 'Le motif est obligatoire.');
+            return $this->redirectToRoute('app_admin_reports_detail', ['id' => $report->getId()]);
+        }
+
+        $moderator = $this->getUser();
+        if (!$moderator instanceof Utilisateur) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $targetUser = null;
+        if ($report->getTypeCible() === Signalement::TYPE_PROFIL) {
+            $targetUser = $this->entityManager->getRepository(Utilisateur::class)->find($report->getIdCible());
+        } elseif ($report->getTypeCible() === Signalement::TYPE_CONVERSATION) {
+            $conversation = $this->conversationRepository->find($report->getIdCible());
+            if ($conversation instanceof Conversation) {
+                $targetUser = $conversation->getUtilisateur1()->getId() === $report->getUtilisateurSignalant()->getId()
+                    ? $conversation->getUtilisateur2()
+                    : $conversation->getUtilisateur1();
+            }
+        }
+
+        if ($decision === 'block') {
+            $report->traiter($moderator, Signalement::STATUT_TRAITE_BLOQUE, $reason);
+
+            if ($targetUser instanceof Utilisateur) {
+                $targetUser->setStatutCompte(Utilisateur::STATUT_BLOQUE);
+                $this->notificationManager->notify(
+                    $targetUser,
+                    NotificationManager::TYPE_ADMIN,
+                    'Votre compte a ete bloque suite a un signalement. Motif: ' . $reason
+                );
+            }
+
+            $this->addFlash('success', 'Signalement traite: blocage applique.');
+        } elseif ($decision === 'no_block') {
+            $report->traiter($moderator, Signalement::STATUT_TRAITE_NON_BLOQUE, $reason);
+
+            $this->notificationManager->notify(
+                $report->getUtilisateurSignalant(),
+                NotificationManager::TYPE_ADMIN,
+                'Votre signalement a ete traite sans blocage. Motif: ' . $reason
+            );
+
+            $this->addFlash('success', 'Signalement traite: non-blocage applique.');
+        } else {
+            $this->addFlash('error', 'Decision invalide.');
+            return $this->redirectToRoute('app_admin_reports_detail', ['id' => $report->getId()]);
+        }
+
+        $this->entityManager->flush();
+
+        return $this->redirectToRoute('app_admin_reports');
     }
 
     /**
@@ -275,52 +381,18 @@ final class AdminController extends AbstractController {
     #[Route('/signalements', name: 'admin_signalements')]
     public function signalements(EntityManagerInterface $em): Response
     {
-        $signalements = $em->getRepository(Signalement::class)->findBy(
-            [],
-            ['dateSignalement' => 'DESC']
-        );
-
-        return $this->render('admin/signalements.html.twig', [
-            'signalements' => $signalements
-        ]);
+        return $this->redirectToRoute('app_admin_reports');
     }
-
 
     #[Route('/block/{id}', name: 'admin_block_user', methods: ['POST'])]
     public function blockUser(int $id, EntityManagerInterface $em): Response
     {
-        $user = $em->getRepository(Utilisateur::class)->find($id);
-
-        if (!$user) {
-            throw $this->createNotFoundException();
-        }
-
-        $user->setBloque(true); // ⚠️ doit exister dans ton entity
-
-        $em->flush();
-
-        $this->addFlash('success', 'Utilisateur bloqué.');
-
-        return $this->redirectToRoute('admin_signalements');
+        return $this->redirectToRoute('app_admin_reports');
     }
 
     #[Route('/signalement/{id}/traiter', name: 'admin_traiter_signalement', methods: ['POST'])]
     public function traiter(int $id, EntityManagerInterface $em): Response
     {
-        $signalement = $em->getRepository(Signalement::class)->find($id);
-
-        if (!$signalement) {
-            throw $this->createNotFoundException();
-        }
-
-        $signalement->traiter(
-            $this->getUser(),
-            Signalement::STATUT_TRAITE_BLOQUE,
-            'Traité par modérateur'
-        );
-
-        $em->flush();
-
-        return $this->redirectToRoute('admin_signalements');
+        return $this->redirectToRoute('app_admin_reports');
     }
 }
