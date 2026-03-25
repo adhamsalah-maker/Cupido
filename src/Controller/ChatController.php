@@ -214,6 +214,17 @@ class ChatController extends AbstractController {
             return new Response($auth);
         }
 
+        if (preg_match('/^private-user-(\d+)$/', $channelName, $matches)) {
+            $userId = (int)$matches[1];
+            $me = $this->getUser();
+
+            if (!$me || $me->getId() !== $userId) {
+                throw $this->createAccessDeniedException();
+            }
+
+            return new Response($this->pusher->socket_auth($channelName, $socketId));
+        }
+
         throw $this->createAccessDeniedException();
     }
 }
