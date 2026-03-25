@@ -11,6 +11,8 @@
             {% set nav_items = [
                 { route: 'app_admin_dashboard', label: 'Tableau de bord', icon: 'shield', count: null },
                 { route: 'app_admin_verification', label: 'Vérification ID', icon: 'file-text', count: null },
+                { route: 'app_admin_reports', label: 'Vérification Signalements', icon: 'file-text', count: null },
+
             ] %}
 
             {% for item in nav_items %}
@@ -29,7 +31,7 @@
             {% endfor %}
         </nav>
         <div class="p-4 border-t-2 border-gray-300">
-            <a href="{{ path('app_logout') }}" 
+            <a href="{{ path('app_logout') }}"
                class="w-full bg-red-600 text-white font-bold font-mono px-4 py-3 text-xs uppercase hover:bg-red-700 transition-colors border-2 border-red-600 flex items-center justify-center gap-2">
                 {% include 'admin/_icons.html.twig' with {'icon': 'log-out', 'size': 14} %}
                 DÉCONNEXION

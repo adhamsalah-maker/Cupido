@@ -3,8 +3,10 @@
 namespace App\Controller;
 
 use App\Entity\DocumentIdentite;
+use App\Entity\Signalement;
 use App\Entity\Utilisateur;
 use App\Repository\DocumentIdentiteRepository;
+use App\Repository\SignalementRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,6 +22,7 @@ final class AdminController extends AbstractController {
 
     public function __construct(
         private readonly DocumentIdentiteRepository $documentIdentiteRepository,
+        private readonly SignalementRepository $signalementRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly MailerInterface $mailer,
         private readonly string $fromEmail,
@@ -57,9 +60,13 @@ final class AdminController extends AbstractController {
     #[Route('/dashboard', name: 'app_admin_dashboard')]
     public function dashboard(): Response {
         $pendingCount = $this->documentIdentiteRepository->countPendingVerifications();
+        $pendingReportsCount = $this->signalementRepository->count([
+            'statut' => Signalement::STATUT_EN_ATTENTE,
+        ]);
 
         return $this->render('admin/dashboard.html.twig', [
             'pending_verifications' => $pendingCount,
+            'pending_reports' => $pendingReportsCount,
         ]);
     }
 
@@ -72,6 +79,39 @@ final class AdminController extends AbstractController {
 
         return $this->render('admin/verification.html.twig', [
             'documents' => $pendingDocuments,
+        ]);
+    }
+
+    /**
+     * Reports Moderation Queue
+     */
+    #[Route('/reports', name: 'app_admin_reports')]
+    public function reports(): Response {
+        $pendingReports = $this->signalementRepository->findBy(
+            ['statut' => Signalement::STATUT_EN_ATTENTE],
+            ['dateSignalement' => 'DESC']
+        );
+
+        return $this->render('admin/reports.html.twig', [
+            'reports' => $pendingReports,
+        ]);
+    }
+
+    /**
+     * View single report for verification
+     */
+    #[Route('/reports/{id}', name: 'app_admin_reports_detail')]
+    public function reportsDetail(int $id): Response
+    {
+        $report = $this->signalementRepository->find($id);
+
+        if (!$report || $report->getStatut() !== Signalement::STATUT_EN_ATTENTE) {
+            $this->addFlash('error', 'Signalement non trouvé ou déjà traité.');
+            return $this->redirectToRoute('app_admin_reports');
+        }
+
+        return $this->render('admin/reports_detail.html.twig', [
+            'report' => $report,
         ]);
     }
 

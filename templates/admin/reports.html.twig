@@ -1,0 +1,52 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Verification des Signalements - Admin - Cupido{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6">
+    <h2 class="text-2xl font-bold uppercase border-b-4 border-black inline-block pb-1">Verification des Signalements</h2>
+
+    <div class="bg-white border-2 border-gray-300 p-0">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-gray-100 uppercase text-xs font-bold text-gray-600 border-b-2 border-gray-200">
+                <tr>
+                    <th class="px-4 py-3">Signalant</th>
+                    <th class="px-4 py-3">Type Cible</th>
+                    <th class="px-4 py-3">Cible</th>
+                    <th class="px-4 py-3">Raison</th>
+                    <th class="px-4 py-3">Soumis</th>
+                    <th class="px-4 py-3">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                {% if reports is empty %}
+                    <tr>
+                        <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                            Aucun signalement en attente
+                        </td>
+                    </tr>
+                {% else %}
+                    {% for report in reports %}
+                        {% set interval  = date().diff(report.dateSignalement) %}
+                        {% set submitted = interval.d > 0 ? interval.d ~ 'j' : (interval.h > 0 ? interval.h ~ 'h' : interval.i ~ 'min') %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 border-2 border-black font-mono text-sm">{{ report.utilisateurSignalant.prenom }}</td>
+                            <td class="px-4 py-3">{{ report.typeCible }}</td>
+                            <td class="px-4 py-3">#{{ report.idCible }}</td>
+                            <td class="px-4 py-3">{{ report.raison ?: 'Non precisee' }}</td>
+                            <td class="px-4 py-3">il y a {{ submitted }}</td>
+                            <td class="px-4 py-3">
+                                <a href="{{ path('app_admin_reports_detail', {id: report.id}) }}"
+                                   class="inline-block bg-black text-white font-bold font-mono px-4 py-2 text-xs uppercase hover:bg-gray-800 transition-colors">
+                                    EXAMINER
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,30 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Détail signalement - Admin - Cupido{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6">
+    <h2 class="text-2xl font-bold uppercase border-b-4 border-black inline-block pb-1">
+        Détail du signalement
+    </h2>
+
+    <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)] space-y-4">
+        <div><span class="font-bold uppercase">ID :</span> {{ report.id }}</div>
+        <div><span class="font-bold uppercase">Signalant :</span> {{ report.utilisateurSignalant.prenom }} ({{ report.utilisateurSignalant.email }})</div>
+        <div><span class="font-bold uppercase">Type cible :</span> {{ report.typeCible }}</div>
+        <div><span class="font-bold uppercase">ID cible :</span> {{ report.idCible }}</div>
+        <div><span class="font-bold uppercase">Date :</span> {{ report.dateSignalement|date('d/m/Y H:i') }}</div>
+        <div><span class="font-bold uppercase">Raison :</span> {{ report.raison ?: 'Non précisée' }}</div>
+        <div>
+            <span class="inline-block bg-yellow-100 border border-yellow-300 text-yellow-800 font-bold font-mono px-2 py-1 text-xs uppercase">
+                En attente
+            </span>
+        </div>
+    </div>
+
+    <a href="{{ path('app_admin_reports') }}"
+       class="inline-block bg-black text-white font-bold font-mono px-6 py-3 uppercase hover:bg-gray-800 transition-colors border-2 border-black">
+        Retour à la liste
+    </a>
+</div>
+{% endblock %}
