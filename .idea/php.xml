@@ -12,7 +12,7 @@
   </component>
   <component name="PhpCodeSniffer">
     <phpcs_settings>
-      <phpcs_by_interpreter asDefaultInterpreter="true" interpreter_id="10ffdd54-b265-4eaf-ad47-4943f6a45b26" timeout="30000" />
+      <PhpCSConfiguration asDefaultInterpreter="true" timeout="30000" />
     </phpcs_settings>
   </component>
   <component name="PhpIncludePathManager">

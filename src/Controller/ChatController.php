@@ -120,10 +120,28 @@ class ChatController extends AbstractController {
         return $this->redirectToRoute('chat_show', ['conversationId' => $conversation->getId()]);
     }
 
-    #[Route('/c/{conversationId}/signaler', name: 'chat_report', methods: ['POST'])]
-    public function report(int $conversationId): Response {
-        // TODO
-        $this->addFlash('success', 'Utilisateur signalé.');
+    #[Route('/c/{conversationId}/signaler', name: 'chat_report', methods: ['POST'])]#[Route('/c/{conversationId}/signaler', name: 'chat_report', methods: ['POST'])]
+    public function report(int $conversationId, Request $request): Response {
+        $me = $this->getUser(); /** @var Utilisateur $me */
+        $conversation = $this->conversationRepo->find($conversationId);
+
+        if (!$conversation || !$conversation->estParticipant($me)) {
+            throw $this->createNotFoundException();
+        }
+
+        $raison = $request->request->get('raison');
+
+        $signalement = new \App\Entity\Signalement(
+            \App\Entity\Signalement::TYPE_CONVERSATION,
+            $conversation->getId(),
+            $me,
+            $raison
+        );
+
+        $this->em->persist($signalement);
+        $this->em->flush();
+
+        $this->addFlash('success', 'Conversation signalée aux modérateurs.');
 
         return $this->redirectToRoute('chat_index');
     }
