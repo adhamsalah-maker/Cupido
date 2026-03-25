@@ -187,6 +187,20 @@ class ChatController extends AbstractController {
             ]
         );
 
+        // Notifier le destinataire en temps réel des nouveau messages
+        $receiver = ($conversation->getUtilisateur1() === $me) ? $conversation->getUtilisateur2() : $conversation->getUtilisateur1();
+
+        $this->pusher->trigger(
+            'private-user.' . $receiver->getId(),
+            'new-message-notification',
+            [
+                'sender_name'     => $me->getPrenom(),
+                'content'         => mb_strlen($message->getContenu()) > 60 ? mb_substr($message->getContenu(), 0, 60) . '…' : $message->getContenu(),
+                'conversation_id' => $conversation->getId(),
+                'time'            => $message->getDateEnvoi()->format('H:i'),
+            ]
+        );
+
         return $this->json(['status' => 'ok']);
     }
 
@@ -202,11 +216,11 @@ class ChatController extends AbstractController {
             throw $this->createAccessDeniedException();
         }
 
+        $me = $this->getUser(); /** @var Utilisateur $me */
+
         if (preg_match('/^private-conversation\.(\d+)$/', $channelName, $matches)) {
             $conversationId = (int)$matches[1];
             $conversation = $this->conversationRepo->find($conversationId);
-
-            $me = $this->getUser(); /** @var Utilisateur $me */
 
             if (!$conversation || !$conversation->estParticipant($me)) {
                 throw $this->createAccessDeniedException();
@@ -214,6 +228,12 @@ class ChatController extends AbstractController {
 
             $auth = $this->pusher->socket_auth($channelName, $socketId);
 
+            return new Response($auth);
+        }
+
+        // Autoriser le canal privé de l'utilisateur connecté
+        if ($channelName === 'private-user.' . $me->getId()) {
+            $auth = $this->pusher->socket_auth($channelName, $socketId);
             return new Response($auth);
         }
 

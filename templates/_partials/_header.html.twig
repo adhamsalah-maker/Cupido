@@ -12,8 +12,14 @@
                 </a>
 
                 <a href="{{ path('chat_index') }}"
-                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') starts with 'chat_' ? 'bg-black text-white' : '' }}">
+                   id="nav-chats-link"
+                   class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') starts with 'chat_' ? 'bg-black text-white' : '' }}">
                     Chats
+                    {% set unread_msgs = unread_messages_count() %}
+                    <span id="notif-badge"
+                          class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] items-center justify-center border-2 border-black {{ unread_msgs > 0 ? 'flex' : 'hidden' }}">
+                        {{ unread_msgs > 99 ? '99+' : unread_msgs }}
+                    </span>
                 </a>
                 <a href="{{ path('app_matches') }}"
                    class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_matches' ? 'bg-black text-white' : '' }}">
@@ -75,3 +81,42 @@
         </div>
     {% endif %}
 </header>
+
+{# Conteneur de toasts (notifications live messages) #}
+{% if app.user and (app.user.statutCompte == 'ACTIF' or 'ROLE_MODERATEUR' in app.user.roles) %}
+<script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
+<script>
+(function () {
+    const pusher = new Pusher('{{ app.request.server.get('PUSHER_APP_KEY') }}', {
+        cluster:      '{{ app.request.server.get('PUSHER_APP_CLUSTER') }}',
+        forceTLS:     true,
+        authEndpoint: '{{ path('chat_pusher_auth') }}',
+    });
+
+    const channel = pusher.subscribe('private-user.' + {{ app.user.id }});
+
+    channel.bind('new-message-notification', function (data) {
+        const onSameConvo = window.location.pathname.includes('/chat/c/' + data.conversation_id); // TODO: update this ro a better way, gerne le conversation id c plus random que les numero tu vois
+        if (onSameConvo) return;
+
+        // Badge navbar "Chats"
+        const navBadge = document.getElementById('notif-badge');
+        if (navBadge) {
+            const n = (parseInt(navBadge.textContent, 10) || 0) + 1;
+            navBadge.textContent  = n > 99 ? '99+' : n;
+            navBadge.classList.remove('hidden');
+            navBadge.style.display = 'flex';
+        }
+
+        // Badge conversation dans la sidebar
+        const convoBadge = document.getElementById('chat-unread-' + data.conversation_id);
+        if (convoBadge) {
+            const n = (parseInt(convoBadge.textContent, 10) || 0) + 1;
+            convoBadge.textContent  = n > 9 ? '9+' : n;
+            convoBadge.classList.remove('hidden');
+            convoBadge.style.display = 'inline-flex';
+        }
+    });
+})();
+</script>
+{% endif %}

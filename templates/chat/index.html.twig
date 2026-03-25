@@ -23,7 +23,9 @@
                                 <span class="font-bold text-sm uppercase">{{ otherUser.prenom }}</span>
                                 <div class="flex items-center gap-1">
                                     {% if unread > 0 %}
-                                        <span class="inline-flex items-center justify-center w-5 h-5 bg-black text-white text-[10px] font-black rounded-full">{{ unread > 9 ? '9+' : unread }}</span>
+                                        <span id="chat-unread-{{ convo.id }}" class="inline-flex items-center justify-center w-5 h-5 bg-black text-white text-[10px] font-black rounded-full">{{ unread > 9 ? '9+' : unread }}</span>
+                                    {% else %}
+                                        <span id="chat-unread-{{ convo.id }}" class="hidden inline-flex items-center justify-center w-5 h-5 bg-black text-white text-[10px] font-black rounded-full"></span>
                                     {% endif %}
                                     <span class="text-[10px] text-gray-500">{{ convo.dateCreation|date('H:i') }}</span>
                                 </div>

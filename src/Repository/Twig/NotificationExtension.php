@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository\Twig;
 
 use App\Entity\Utilisateur;
+use App\Repository\MessageRepository;
 use App\Repository\NotificationRepository;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
@@ -14,6 +15,7 @@ class NotificationExtension extends AbstractExtension
 {
     public function __construct(
         private readonly NotificationRepository $notificationRepository,
+        private readonly MessageRepository      $messageRepository,
         private readonly Security $security,
     ) {}
 
@@ -21,6 +23,7 @@ class NotificationExtension extends AbstractExtension
     {
         return [
             new TwigFunction('unread_notifications_count', [$this, 'unreadNotificationsCount']),
+            new TwigFunction('unread_messages_count', [$this, 'unreadMessagesCount']),
         ];
     }
 
@@ -32,5 +35,15 @@ class NotificationExtension extends AbstractExtension
         }
 
         return $this->notificationRepository->countUnreadByUser($user);
+    }
+
+    public function unreadMessagesCount(): int
+    {
+        $user = $this->security->getUser();
+        if (!$user instanceof Utilisateur) {
+            return 0;
+        }
+
+        return $this->messageRepository->countTotalUnreadForUser($user);
     }
 }

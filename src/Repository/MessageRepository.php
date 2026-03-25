@@ -69,4 +69,21 @@ class MessageRepository extends ServiceEntityRepository {
             ->getQuery()
             ->execute();
     }
+
+    /**
+     * Total unread messages across all conversations for a given user
+     */
+    public function countTotalUnreadForUser(Utilisateur $user): int
+    {
+        return (int) $this->createQueryBuilder('m')
+            ->select('COUNT(m.id)')
+            ->join('m.conversation', 'c')
+            ->where('(c.utilisateur1 = :user OR c.utilisateur2 = :user)')
+            ->andWhere('m.auteur != :user')
+            ->andWhere('m.lu = :false')
+            ->setParameter('user', $user)
+            ->setParameter('false', false)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }
