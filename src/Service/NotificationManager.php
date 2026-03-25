@@ -30,27 +30,29 @@ class NotificationManager
      */
     public function notify(Utilisateur $to, string $type, string $contenu): void
     {
-        // 1) Vérifier préférences utilisateur (types)
         if (!$this->isTypeEnabledForUser($to, $type)) {
             return;
         }
 
-        // 2) Toujours créer la notif in-app
         $notif = new Notification($to, $type, $contenu, 'app');
         $this->em->persist($notif);
         $this->em->flush();
 
-        $this->pusher->trigger(
-            'private-user.' . $to->getId(),
-            'new-notification',
-            [
-                'id'         => $notif->getId(),
-                'type'       => $notif->getTypeNotification(),
-                'content'    => $notif->getContenu(),
-                'created_at' => $notif->getDateCreation()->format('d/m/Y H:i'),
-                'user_id'    => $to->getId(),
-            ]
-        );
+        try {
+            $this->pusher->trigger(
+                'private-user.' . $to->getId(),
+                'new-notification',
+                [
+                    'id'         => $notif->getId(),
+                    'type'       => $notif->getTypeNotification(),
+                    'content'    => $notif->getContenu(),
+                    'created_at' => $notif->getDateCreation()->format('d/m/Y H:i'),
+                    'user_id'    => $to->getId(),
+                ]
+            );
+        } catch (\Throwable $e) {
+            // Ignore les erreurs Pusher en local
+        }
 
         // 3) Email si activé
         if ($this->isEmailEnabledForUser($to, $type)) {

@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Signaler une conversation - Cupido{% endblock %}
+
+{% block body %}
+    <div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+        <div class="w-full max-w-xl">
+            <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)]">
+                <h1 class="text-2xl font-bold font-mono uppercase mb-2">Signaler une conversation</h1>
+                <p class="text-sm font-mono text-gray-700 mb-6">
+                    Décrivez le problème rencontré dans cette conversation.
+                </p>
+
+                {% for label, messages in app.flashes %}
+                    {% for message in messages %}
+                        <div class="mb-4 p-3 border-2 font-mono text-sm
+                        {{ label == 'success' ? 'bg-green-100 border-green-700 text-green-800' : 'bg-red-100 border-red-700 text-red-800' }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endfor %}
+
+                {{ form_start(form) }}
+
+                <div class="mb-4">
+                    {{ form_label(form.raison, null, {'label_attr': {'class': 'block text-xs font-bold uppercase mb-2'}}) }}
+                    {{ form_widget(form.raison, {'attr': {'class': 'w-full border-2 border-black p-3 font-mono text-sm'}}) }}
+                    {{ form_errors(form.raison) }}
+                </div>
+
+                <div class="mb-6">
+                    {{ form_label(form.details, null, {'label_attr': {'class': 'block text-xs font-bold uppercase mb-2'}}) }}
+                    {{ form_widget(form.details, {'attr': {'class': 'w-full border-2 border-black p-3 font-mono text-sm resize-none'}}) }}
+                    {{ form_errors(form.details) }}
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full bg-black text-white font-bold font-mono py-3 px-6 uppercase hover:bg-gray-800 transition-colors border-2 border-black"
+                >
+                    Envoyer le signalement
+                </button>
+
+                {{ form_end(form) }}
+
+                <div class="mt-4 text-center">
+                    <a href="{{ path('app_discover') }}" class="text-xs font-mono text-blue-600 hover:underline">
+                        Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
