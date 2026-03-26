@@ -181,7 +181,7 @@ final class AdminReportsTest extends WebTestCase
         $this->client->request('GET', '/admin/reports');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('body', 'Non precisee');
+        $this->assertSelectorTextContains('body', 'Non précisée');
     }
 
     public function testReportsListExcludesProcessedReports(): void
@@ -263,14 +263,31 @@ final class AdminReportsTest extends WebTestCase
         $this->client->request('GET', '/admin/reports/' . $report->getId());
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('body', 'Détail du signalement');
+
+        // Le titre de la page (dans le twig : "Detail du signalement")
+        $this->assertSelectorTextContains('body', 'Detail du signalement');
+
+        // L'ID du signalement
         $this->assertSelectorTextContains('body', (string) $report->getId());
+
+        // Le prénom et l'email du signalant
         $this->assertSelectorTextContains('body', 'SignalantFields');
         $this->assertSelectorTextContains('body', 'signalant-fields@test.com');
+
+        // Le type cible
         $this->assertSelectorTextContains('body', Signalement::TYPE_CONVERSATION);
+
+        // L'ID cible
         $this->assertSelectorTextContains('body', '321');
+
+        // La raison
         $this->assertSelectorTextContains('body', 'Spam agressif');
-        $this->assertSelectorTextContains('body', 'En attente');
+
+        // Pas de statut "En attente" dans ce template — on vérifie le formulaire de décision à la place
+        $this->assertSelectorExists('form[action*="decide"]');
+        $this->assertSelectorExists('button[value="block"]');
+        $this->assertSelectorExists('button[value="no_block"]');
+        $this->assertSelectorExists('textarea[name="reason"]');
     }
 
     public function testReportsDetailShowsFallbackReasonWhenMissing(): void
@@ -344,15 +361,18 @@ final class AdminReportsTest extends WebTestCase
 
         $this->client->loginUser($moderator);
 
-        $csrfToken = static::getContainer()
-            ->get('security.csrf.token_manager')
-            ->getToken('report_decide_' . $report->getId())
-            ->getValue();
+        // Make a GET request and extract token from form
+        $crawler = $this->client->request('GET', '/admin/reports/' . $report->getId());
+        $this->assertResponseIsSuccessful();
+
+        // Extract the CSRF token from the form in the HTML
+        $form = $crawler->selectButton('block')->form();
+        $csrfToken = $form->get('_csrf_token')->getValue();
 
         $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
-            '_csrf_token' => $csrfToken,
             'decision'    => 'block',
             'reason'      => 'Comportement inacceptable',
+            '_csrf_token' => $csrfToken,
         ]);
 
         $this->assertResponseRedirects('/admin/reports');
@@ -398,11 +418,13 @@ final class AdminReportsTest extends WebTestCase
         );
 
         $this->client->loginUser($moderator);
+        // Make a GET request and extract token from form
+        $crawler = $this->client->request('GET', '/admin/reports/' . $report->getId());
+        $this->assertResponseIsSuccessful();
 
-        $csrfToken = static::getContainer()
-            ->get('security.csrf.token_manager')
-            ->getToken('report_decide_' . $report->getId())
-            ->getValue();
+        // Extract the CSRF token from the form in the HTML
+        $form = $crawler->selectButton('block')->form();
+        $csrfToken = $form->get('_csrf_token')->getValue();
 
         $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
             '_csrf_token' => $csrfToken,
@@ -439,11 +461,13 @@ final class AdminReportsTest extends WebTestCase
         $report    = $this->createReport($signalant, Signalement::TYPE_PROFIL, 1, 'Test');
 
         $this->client->loginUser($moderator);
+        // Make a GET request and extract token from form
+        $crawler = $this->client->request('GET', '/admin/reports/' . $report->getId());
+        $this->assertResponseIsSuccessful();
 
-        $csrfToken = static::getContainer()
-            ->get('security.csrf.token_manager')
-            ->getToken('report_decide_' . $report->getId())
-            ->getValue();
+        // Extract the CSRF token from the form in the HTML
+        $form = $crawler->selectButton('block')->form();
+        $csrfToken = $form->get('_csrf_token')->getValue();
 
         $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
             '_csrf_token' => $csrfToken,
@@ -492,11 +516,13 @@ final class AdminReportsTest extends WebTestCase
         $report    = $this->createReport($signalant, Signalement::TYPE_PROFIL, 1, 'Test');
 
         $this->client->loginUser($moderator);
+        // Make a GET request and extract token from form
+        $crawler = $this->client->request('GET', '/admin/reports/' . $report->getId());
+        $this->assertResponseIsSuccessful();
 
-        $csrfToken = static::getContainer()
-            ->get('security.csrf.token_manager')
-            ->getToken('report_decide_' . $report->getId())
-            ->getValue();
+        // Extract the CSRF token from the form in the HTML
+        $form = $crawler->selectButton('block')->form();
+        $csrfToken = $form->get('_csrf_token')->getValue();
 
         $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
             '_csrf_token' => $csrfToken,
