@@ -7,7 +7,7 @@
         <div class="flex gap-3 items-center">
             {% if app.user.statutCompte == 'ACTIF' or 'ROLE_MODERATEUR' in app.user.roles %}
                 <a href="{{ path('app_discover') }}"
-                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_discover' ? 'bg-black text-white' : '' }}">
+                   class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_discover' ? 'bg-black text-white' : '' }}">
                     Discover
                 </a>
 
@@ -22,8 +22,18 @@
                     </span>
                 </a>
                 <a href="{{ path('app_matches') }}"
-                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_matches' ? 'bg-black text-white' : '' }}">
+                   id="nav-matches-link"
+                   class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_matches' ? 'bg-black text-white' : '' }}">
+
                     Matchs
+
+                    {% set matchesCount = matches_count() %}
+
+                    <span id="match-badge"
+                          class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center border-2 border-black {{ matchesCount > 0 ? 'flex' : 'hidden' }}">
+                        {{ matchesCount }}
+                    </span>
+
                 </a>
 
                 <a href="{{ path('app_notifications') }}"
@@ -93,8 +103,7 @@
         authEndpoint: '{{ path('chat_pusher_auth') }}',
     });
 
-    const channel = pusher.subscribe('private-user.' + {{ app.user.id }});
-
+    const channel = pusher.subscribe('private-user-' + {{ app.user.id }});
     channel.bind('new-message-notification', function (data) {
         const onSameConvo = window.location.pathname.includes('/chat/c/' + data.conversation_id); // TODO: update this ro a better way, gerne le conversation id c plus random que les numero tu vois
         if (onSameConvo) return;
@@ -161,6 +170,23 @@
         }
 
         showToast(data.type || 'Notification', data.content || 'Nouvelle notification');
+    });
+
+    channel.bind('new-match', function (data) {
+
+        console.log("MATCH LIVE", data);
+
+        let matchBadge = document.getElementById('match-badge');
+
+        if (matchBadge) {
+            let count = parseInt(matchBadge.innerText) || 0;
+            count++;
+
+            matchBadge.innerText = count;
+            matchBadge.classList.remove('hidden');
+        }
+
+        showToast("MATCH 🔥", "Nouveau match avec " + data.user);
     });
 
     function showToast(title, content) {

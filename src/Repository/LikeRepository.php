@@ -62,4 +62,28 @@ class LikeRepository extends ServiceEntityRepository
 
         return $count > 0;
     }
+
+    public function countMatchesForUser(Utilisateur $user): int
+    {
+        $likes = $this->createQueryBuilder('l')
+            ->where('l.estMatch = true')
+            ->andWhere('(l.emetteur = :user OR l.cible = :user)')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->getResult();
+
+        $uniqueMatches = [];
+
+        foreach ($likes as $like) {
+            $id1 = $like->getEmetteur()->getId();
+            $id2 = $like->getCible()->getId();
+
+            // on crée une clé unique pour le duo
+            $key = min($id1, $id2) . '-' . max($id1, $id2);
+
+            $uniqueMatches[$key] = true;
+        }
+
+        return count($uniqueMatches);
+    }
 }
