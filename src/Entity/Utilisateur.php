@@ -112,6 +112,9 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(mappedBy: 'utilisateur', targetEntity: UtilisateurCentreInteret::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
     private Collection $utilisateurCentresInteret;
 
+    #[ORM\Column(name: 'force_logout_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $forceLogoutAt = null;
+
     public function __construct()
     {
         $this->dateCreationCompte = new \DateTimeImmutable();
@@ -202,6 +205,9 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         $this->parametres = $parametres;
         return $this;
     }
+
+    public function getForceLogoutAt(): ?\DateTimeImmutable { return $this->forceLogoutAt; }
+    public function setForceLogoutAt(?\DateTimeImmutable $forceLogoutAt): self { $this->forceLogoutAt = $forceLogoutAt; return $this; }
 
     // === Symfony Security ===
     public function getUserIdentifier(): string { return $this->email; }

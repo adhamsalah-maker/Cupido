@@ -192,6 +192,7 @@ final class AdminController extends AbstractController {
 
             if ($targetUser instanceof Utilisateur) {
                 $targetUser->setStatutCompte(Utilisateur::STATUT_BLOQUE);
+                $targetUser->setForceLogoutAt(new \DateTimeImmutable());
                 $this->notificationManager->notify(
                     $targetUser,
                     NotificationManager::TYPE_ADMIN,
