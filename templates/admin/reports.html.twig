@@ -33,7 +33,7 @@
                             <td class="px-6 py-4 border-2 border-black font-mono text-sm">{{ report.utilisateurSignalant.prenom }}</td>
                             <td class="px-4 py-3">{{ report.typeCible }}</td>
                             <td class="px-4 py-3">#{{ report.idCible }}</td>
-                            <td class="px-4 py-3">{{ report.raison ?: 'Non precisee' }}</td>
+                            <td class="px-4 py-3">{{ report.raison ?: 'Non précisée' }}</td>
                             <td class="px-4 py-3">il y a {{ submitted }}</td>
                             <td class="px-4 py-3">
                                 <a href="{{ path('app_admin_reports_detail', {id: report.id}) }}"
