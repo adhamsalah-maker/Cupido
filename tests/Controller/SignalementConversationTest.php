@@ -81,6 +81,7 @@ final class SignalementConversationTest extends WebTestCase
         $this->assertNotNull($signalementEnBase, "Le signalement doit être enregistré en base de données.");
         $this->assertEquals($raisonSignalement, $signalementEnBase->getRaison(), "La raison du signalement doit correspondre.");
         $this->assertEquals(Signalement::STATUT_EN_ATTENTE, $signalementEnBase->getStatut(), "Le statut par défaut doit être EN_ATTENTE.");
+        $this->assertEquals(Signalement::STATUT_EN_ATTENTE, $signalementEnBase->getStatut(), "Le statut par défaut doit être EN_ATTENTE.");
     }
 
     /**
