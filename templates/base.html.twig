@@ -1,38 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Welcome!{% endblock %}</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    {% block stylesheets %}{% endblock %}
+</head>
+
+<body data-user-id="{{ app.user ? app.user.id : '' }}">
+
+{% if not (app.request.attributes.get('_route') starts with 'app_admin_') %}
+    {% include '_partials/_header.html.twig' %}
+{% endif %}
+
+{% block body %}{% endblock %}
+
+<!-- Pusher -->
 <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
 
         const userId = document.body.getAttribute('data-user-id');
-
-        console.log("USER ID =", userId);
-
         if (!userId) return;
 
-        const pusher = new Pusher("YOUR_PUSHER_KEY", {
-            cluster: "YOUR_CLUSTER",
-            authEndpoint: "/chat/pusher/auth",
+        console.log("User connecté:", userId);
+
+        const pusher = new Pusher("{{ app.request.server.get('PUSHER_APP_KEY') }}", {
+            cluster: "{{ app.request.server.get('PUSHER_APP_CLUSTER') }}",
+            authEndpoint: "{{ path('chat_pusher_auth') }}",
             forceTLS: true
         });
 
         const channel = pusher.subscribe('private-user-' + userId);
 
         channel.bind('new-match', function(data) {
+
             console.log("MATCH RECU", data);
 
-            // 🔥 POPUP
+            // popup
             const overlay = document.createElement('div');
             overlay.className = "fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50";
 
             overlay.innerHTML = `
-            <div class="bg-white p-6 rounded-xl text-center shadow-xl">
-                <h2 class="text-2xl font-bold mb-2">🔥 MATCH !</h2>
-                <p class="mb-4">Vous avez match avec <strong>${data.user}</strong></p>
-                <button id="closeMatchPopup" class="bg-black text-white px-4 py-2">
-                    OK
-                </button>
-            </div>
-        `;
+                <div class="bg-white p-6 rounded-xl text-center shadow-xl">
+                    <h2 class="text-xl font-bold mb-2">🔥 MATCH !</h2>
+                    <p class="mb-4">Vous avez match avec <strong>${data.user}</strong></p>
+                    <button id="closeMatchPopup" class="bg-black text-white px-4 py-2">OK</button>
+                </div>
+            `;
 
             document.body.appendChild(overlay);
 
@@ -43,3 +61,6 @@
 
     });
 </script>
+
+</body>
+</html>
