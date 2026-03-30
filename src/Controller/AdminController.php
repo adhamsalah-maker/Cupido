@@ -18,6 +18,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use App\Repository\UtilisateurRepository;
+
 
 #[Route('/admin')]
 final class AdminController extends AbstractController {
@@ -395,5 +397,27 @@ final class AdminController extends AbstractController {
     public function traiter(int $id, EntityManagerInterface $em): Response
     {
         return $this->redirectToRoute('app_admin_reports');
+    }
+
+    #[Route('/utilisateurs', name: 'admin_utilisateurs')]
+    public function utilisateurs(Request $request, UtilisateurRepository $utilisateurRepository): Response
+    {
+        $statut = $request->query->get('statut');
+
+        $utilisateurs = $utilisateurRepository->findByStatutCompte($statut);
+
+        $statuts = [
+            'EN_ATTENTE_DOC',
+            'EN_ATTENTE_VALIDATION',
+            'ACTIF',
+            'BLOQUE',
+            'SUPPRIME',
+        ];
+
+        return $this->render('admin/utilisateurs.html.twig', [
+            'utilisateurs' => $utilisateurs,
+            'statutSelectionne' => $statut,
+            'statuts' => $statuts,
+        ]);
     }
 }

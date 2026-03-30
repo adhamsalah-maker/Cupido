@@ -259,4 +259,17 @@ class UtilisateurRepository extends ServiceEntityRepository {
 
         return $qb->getQuery()->getResult();
     }
+
+    public function findByStatutCompte(?string $statut): array
+    {
+        $qb = $this->createQueryBuilder('u')
+            ->orderBy('u.id', 'DESC');
+
+        if ($statut && $statut !== '') {
+            $qb->andWhere('u.statut_compte = :statut')
+                ->setParameter('statut', $statut);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
 }
