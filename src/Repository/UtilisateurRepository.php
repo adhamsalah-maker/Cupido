@@ -266,7 +266,7 @@ class UtilisateurRepository extends ServiceEntityRepository {
             ->orderBy('u.id', 'DESC');
 
         if ($statut && $statut !== '') {
-            $qb->andWhere('u.statut_compte = :statut')
+            $qb->andWhere('u.statutCompte = :statut')
                 ->setParameter('statut', $statut);
         }
 
