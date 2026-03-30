@@ -1,158 +1,154 @@
-<header class="w-full py-6 px-8 border-b-2 border-gray-100 flex justify-between items-center bg-white sticky top-0 z-50">
-    <a href="{{ path('app_home_page') }}" class="text-2xl font-bold tracking-tighter text-red-600 uppercase no-underline hover:text-red-700 transition-colors">
-        CUPIDO
-    </a>
+{% set currentRoute = app.request.attributes.get('_route') %}
 
-    {% if app.user %}
-        <div class="flex gap-3 items-center">
-            {% if app.user.statutCompte == 'ACTIF' or 'ROLE_MODERATEUR' in app.user.roles %}
-                <a href="{{ path('app_discover') }}"
-                   class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_discover' ? 'bg-black text-white' : '' }}">
-                    Discover
-                </a>
+{% if not (currentRoute starts with 'app_admin_' or currentRoute starts with 'admin_') %}
+    <header class="w-full py-6 px-8 border-b-2 border-gray-100 flex justify-between items-center bg-white sticky top-0 z-50">
+        <a href="{{ path('app_home_page') }}" class="text-2xl font-bold tracking-tighter text-red-600 uppercase no-underline hover:text-red-700 transition-colors">
+            CUPIDO
+        </a>
 
-                <a href="{{ path('chat_index') }}"
-                   id="nav-chats-link"
-                   class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') starts with 'chat_' ? 'bg-black text-white' : '' }}">
-                    Chats
-                    {% set unread_msgs = unread_messages_count() %}
-                    <span id="notif-badge"
-                          class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] items-center justify-center border-2 border-black {{ unread_msgs > 0 ? 'flex' : 'hidden' }}">
+        {% if app.user %}
+            <div class="flex gap-3 items-center">
+                {% if app.user.statutCompte == 'ACTIF' or 'ROLE_MODERATEUR' in app.user.roles %}
+                    <a href="{{ path('app_discover') }}"
+                       class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_discover' ? 'bg-black text-white' : '' }}">
+                        Discover
+                    </a>
+
+                    <a href="{{ path('chat_index') }}"
+                       id="nav-chats-link"
+                       class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') starts with 'chat_' ? 'bg-black text-white' : '' }}">
+                        Chats
+                        {% set unread_msgs = unread_messages_count() %}
+                        <span id="notif-badge"
+                              class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] items-center justify-center border-2 border-black {{ unread_msgs > 0 ? 'flex' : 'hidden' }}">
                         {{ unread_msgs > 99 ? '99+' : unread_msgs }}
                     </span>
-                </a>
-                <a href="{{ path('app_matches') }}"
-                   id="nav-matches-link"
-                   class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_matches' ? 'bg-black text-white' : '' }}">
+                    </a>
 
-                    Matchs
-
-                    {% set matchesCount = matches_count() %}
-
-                    <span id="match-badge"
-                          class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center border-2 border-black {{ matchesCount > 0 ? 'flex' : 'hidden' }}">
+                    <a href="{{ path('app_matches') }}"
+                       id="nav-matches-link"
+                       class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_matches' ? 'bg-black text-white' : '' }}">
+                        Matchs
+                        {% set matchesCount = matches_count() %}
+                        <span id="match-badge"
+                              class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center border-2 border-black {{ matchesCount > 0 ? 'flex' : 'hidden' }}">
                         {{ matchesCount }}
                     </span>
+                    </a>
 
-                </a>
-
-                <a href="{{ path('app_notifications') }}"
-                   class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_notifications' ? 'bg-black text-white' : '' }}">
-                    Notifications
-                    {% set unread = unread_notifications_count() %}
-                    <span id="notification-badge"
-                          class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] items-center justify-center border-2 border-black {{ unread > 0 ? 'flex' : 'hidden' }}">
+                    <a href="{{ path('app_notifications') }}"
+                       class="relative text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_notifications' ? 'bg-black text-white' : '' }}">
+                        Notifications
+                        {% set unread = unread_notifications_count() %}
+                        <span id="notification-badge"
+                              class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] items-center justify-center border-2 border-black {{ unread > 0 ? 'flex' : 'hidden' }}">
                         {{ unread > 99 ? '99+' : unread }}
                     </span>
+                    </a>
+
+                    <a href="{{ path('app_settings') }}"
+                       class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_settings' ? 'bg-black text-white' : '' }}">
+                        Paramètres
+                    </a>
+
+                    <a href="{{ path('app_profile') }}"
+                       class="block w-10 h-10 rounded-full border-2 border-black overflow-hidden hover:border-red-600 transition-colors {{ app.request.attributes.get('_route') == 'app_profile' ? 'border-red-600' : '' }}"
+                       title="Mon profil">
+                        {% if app.user.photoProfil %}
+                            <img src="{{ asset('uploads/photos/' ~ app.user.photoProfil) }}"
+                                 alt="Photo de profil"
+                                 class="w-full h-full object-cover">
+                        {% elseif app.user.photos is not empty and app.user.photos[0] is defined %}
+                            <img src="{{ asset('uploads/photos/' ~ app.user.photos[0]) }}"
+                                 alt="Photo de profil"
+                                 class="w-full h-full object-cover">
+                        {% else %}
+                            <div class="w-full h-full bg-gray-200 flex items-center justify-center text-gray-600 font-bold text-sm">
+                                {{ app.user.prenom|slice(0, 1)|upper }}
+                            </div>
+                        {% endif %}
+                    </a>
+                {% endif %}
+
+                <a href="{{ path('app_logout') }}"
+                   class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
+                    Se déconnecter
                 </a>
-
-                <a href="{{ path('app_settings') }}"
-                   class="text-xs font-bold uppercase px-6 py-2 border-2 border-black hover:bg-black hover:text-white transition-colors {{ app.request.attributes.get('_route') == 'app_settings' ? 'bg-black text-white' : '' }}">
-                    Paramètres
+            </div>
+        {% else %}
+            <div class="flex gap-4">
+                <a href="{{ path('app_sign_in') }}"
+                   class="text-xs font-bold uppercase border-none hover:bg-transparent px-4 py-2 transition-colors">
+                    Se connecter
                 </a>
-
-                {# Photo de profil cliquable #}
-                <a href="{{ path('app_profile') }}"
-                   class="block w-10 h-10 rounded-full border-2 border-black overflow-hidden hover:border-red-600 transition-colors {{ app.request.attributes.get('_route') == 'app_profile' ? 'border-red-600' : '' }}"
-                   title="Mon profil">
-                    {% if app.user.photoProfil %}
-                        <img src="{{ asset('uploads/photos/' ~ app.user.photoProfil) }}"
-                             alt="Photo de profil"
-                             class="w-full h-full object-cover">
-                    {% elseif app.user.photos is not empty and app.user.photos[0] is defined %}
-                        <img src="{{ asset('uploads/photos/' ~ app.user.photos[0]) }}"
-                             alt="Photo de profil"
-                             class="w-full h-full object-cover">
-                    {% else %}
-                        {# Avatar par défaut avec initiale #}
-                        <div class="w-full h-full bg-gray-200 flex items-center justify-center text-gray-600 font-bold text-sm">
-                            {{ app.user.prenom|slice(0, 1)|upper }}
-                        </div>
-                    {% endif %}
+                <a href="{{ path('app_register') }}"
+                   class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
+                    S'inscrire
                 </a>
-            {% endif %}
+            </div>
+        {% endif %}
+    </header>
+{% endif %}
 
-            <a href="{{ path('app_logout') }}"
-               class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
-                Se déconnecter
-            </a>
-        </div>
-    {% else %}
-        <div class="flex gap-4">
-            <a href="{{ path('app_sign_in') }}"
-               class="text-xs font-bold uppercase border-none hover:bg-transparent px-4 py-2 transition-colors">
-                Se connecter
-            </a>
-            <a href="{{ path('app_register') }}"
-               class="text-xs font-bold uppercase px-6 py-2 bg-black text-white border-2 border-black hover:bg-gray-800 transition-colors">
-                S'inscrire
-            </a>
-        </div>
-    {% endif %}
-</header>
-
-{# Conteneur de toasts (notifications live messages) #}
 {% if app.user and (app.user.statutCompte == 'ACTIF' or 'ROLE_MODERATEUR' in app.user.roles) %}
-<div id="live-notification-toasts" class="fixed top-24 right-6 z-[60] flex flex-col gap-3"></div>
-<script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
-<script>
-(function () {
-    const pusher = new Pusher('{{ app.request.server.get('PUSHER_APP_KEY') }}', {
-        cluster:      '{{ app.request.server.get('PUSHER_APP_CLUSTER') }}',
-        forceTLS:     true,
-        authEndpoint: '{{ path('chat_pusher_auth') }}',
-    });
+    <div id="live-notification-toasts" class="fixed top-24 right-6 z-[60] flex flex-col gap-3"></div>
+    <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
+    <script>
+        (function () {
+            const pusher = new Pusher('{{ app.request.server.get('PUSHER_APP_KEY') }}', {
+                cluster:      '{{ app.request.server.get('PUSHER_APP_CLUSTER') }}',
+                forceTLS:     true,
+                authEndpoint: '{{ path('chat_pusher_auth') }}',
+            });
 
-    const channel = pusher.subscribe('private-user-' + {{ app.user.id }});
-    channel.bind('new-message-notification', function (data) {
-        const onSameConvo = window.location.pathname.includes('/chat/c/' + data.conversation_id); // TODO: update this ro a better way, gerne le conversation id c plus random que les numero tu vois
-        if (onSameConvo) return;
+            const channel = pusher.subscribe('private-user-' + {{ app.user.id }});
+            channel.bind('new-message-notification', function (data) {
+                const onSameConvo = window.location.pathname.includes('/chat/c/' + data.conversation_id);
+                if (onSameConvo) return;
 
-        // Badge navbar "Chats"
-        const navBadge = document.getElementById('notif-badge');
-        if (navBadge) {
-            const n = (parseInt(navBadge.textContent, 10) || 0) + 1;
-            navBadge.textContent  = n > 99 ? '99+' : n;
-            navBadge.classList.remove('hidden');
-            navBadge.style.display = 'flex';
-        }
+                const navBadge = document.getElementById('notif-badge');
+                if (navBadge) {
+                    const n = (parseInt(navBadge.textContent, 10) || 0) + 1;
+                    navBadge.textContent  = n > 99 ? '99+' : n;
+                    navBadge.classList.remove('hidden');
+                    navBadge.style.display = 'flex';
+                }
 
-        // Badge conversation dans la sidebar
-        const convoBadge = document.getElementById('chat-unread-' + data.conversation_id);
-        if (convoBadge) {
-            const n = (parseInt(convoBadge.textContent, 10) || 0) + 1;
-            convoBadge.textContent  = n > 9 ? '9+' : n;
-            convoBadge.classList.remove('hidden');
-            convoBadge.style.display = 'inline-flex';
-        }
-    });
+                const convoBadge = document.getElementById('chat-unread-' + data.conversation_id);
+                if (convoBadge) {
+                    const n = (parseInt(convoBadge.textContent, 10) || 0) + 1;
+                    convoBadge.textContent  = n > 9 ? '9+' : n;
+                    convoBadge.classList.remove('hidden');
+                    convoBadge.style.display = 'inline-flex';
+                }
+            });
 
-    channel.bind('new-notification', function (data) {
-        const notificationBadge = document.getElementById('notification-badge');
-        if (notificationBadge) {
-            const currentCount = parseInt(notificationBadge.textContent, 10) || 0;
-            const nextCount = currentCount + 1;
-            notificationBadge.textContent = nextCount > 99 ? '99+' : nextCount;
-            notificationBadge.classList.remove('hidden');
-            notificationBadge.style.display = 'flex';
-        }
+            channel.bind('new-notification', function (data) {
+                const notificationBadge = document.getElementById('notification-badge');
+                if (notificationBadge) {
+                    const currentCount = parseInt(notificationBadge.textContent, 10) || 0;
+                    const nextCount = currentCount + 1;
+                    notificationBadge.textContent = nextCount > 99 ? '99+' : nextCount;
+                    notificationBadge.classList.remove('hidden');
+                    notificationBadge.style.display = 'flex';
+                }
 
-        const unreadCount = document.getElementById('notifications-unread-count');
-        if (unreadCount) {
-            const currentCount = parseInt(unreadCount.textContent, 10) || 0;
-            unreadCount.textContent = String(currentCount + 1);
-        }
+                const unreadCount = document.getElementById('notifications-unread-count');
+                if (unreadCount) {
+                    const currentCount = parseInt(unreadCount.textContent, 10) || 0;
+                    unreadCount.textContent = String(currentCount + 1);
+                }
 
-        const emptyState = document.getElementById('notifications-empty-state');
-        const list = document.getElementById('notifications-list');
-        if (list) {
-            if (emptyState) {
-                emptyState.remove();
-            }
+                const emptyState = document.getElementById('notifications-empty-state');
+                const list = document.getElementById('notifications-list');
+                if (list) {
+                    if (emptyState) {
+                        emptyState.remove();
+                    }
 
-            const item = document.createElement('div');
-            item.className = 'border-2 border-black p-3 font-mono bg-yellow-50 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.15)]';
-            item.innerHTML = `
+                    const item = document.createElement('div');
+                    item.className = 'border-2 border-black p-3 font-mono bg-yellow-50 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.15)]';
+                    item.innerHTML = `
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <div class="text-xs font-bold uppercase">
@@ -166,55 +162,54 @@
                     </div>
                 </div>
             `;
-            list.prepend(item);
-        }
+                    list.prepend(item);
+                }
 
-        showToast(data.type || 'Notification', data.content || 'Nouvelle notification');
-    });
+                showToast(data.type || 'Notification', data.content || 'Nouvelle notification');
+            });
 
-    channel.bind('new-match', function (data) {
+            channel.bind('new-match', function (data) {
+                console.log("MATCH LIVE", data);
 
-        console.log("MATCH LIVE", data);
+                let matchBadge = document.getElementById('match-badge');
 
-        let matchBadge = document.getElementById('match-badge');
+                if (matchBadge) {
+                    let count = parseInt(matchBadge.innerText) || 0;
+                    count++;
 
-        if (matchBadge) {
-            let count = parseInt(matchBadge.innerText) || 0;
-            count++;
+                    matchBadge.innerText = count;
+                    matchBadge.classList.remove('hidden');
+                }
 
-            matchBadge.innerText = count;
-            matchBadge.classList.remove('hidden');
-        }
+                showToast("MATCH 🔥", "Nouveau match avec " + data.user);
+            });
 
-        showToast("MATCH 🔥", "Nouveau match avec " + data.user);
-    });
+            function showToast(title, content) {
+                const container = document.getElementById('live-notification-toasts');
+                if (!container) return;
 
-    function showToast(title, content) {
-        const container = document.getElementById('live-notification-toasts');
-        if (!container) return;
-
-        const toast = document.createElement('div');
-        toast.className = 'max-w-sm border-2 border-black bg-white px-4 py-3 shadow-[6px_6px_0px_0px_rgba(0,0,0,0.2)]';
-        toast.innerHTML = `
+                const toast = document.createElement('div');
+                toast.className = 'max-w-sm border-2 border-black bg-white px-4 py-3 shadow-[6px_6px_0px_0px_rgba(0,0,0,0.2)]';
+                toast.innerHTML = `
             <div class="text-[10px] font-black uppercase text-red-600 mb-1">${escapeHtml(title)}</div>
             <div class="text-xs font-mono text-gray-800">${escapeHtml(content)}</div>
         `;
 
-        container.prepend(toast);
+                container.prepend(toast);
 
-        window.setTimeout(function () {
-            toast.remove();
-        }, 5000);
-    }
+                window.setTimeout(function () {
+                    toast.remove();
+                }, 5000);
+            }
 
-    function escapeHtml(value) {
-        return String(value)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
-    }
-})();
-</script>
+            function escapeHtml(value) {
+                return String(value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+        })();
+    </script>
 {% endif %}
