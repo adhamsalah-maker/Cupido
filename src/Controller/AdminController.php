@@ -8,6 +8,7 @@ use App\Entity\Signalement;
 use App\Entity\Utilisateur;
 use App\Repository\ConversationRepository;
 use App\Repository\DocumentIdentiteRepository;
+use App\Repository\MessageRepository;
 use App\Repository\SignalementRepository;
 use App\Service\NotificationManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -116,34 +117,66 @@ final class AdminController extends AbstractController {
             return $this->redirectToRoute('app_admin_reports');
         }
 
-        $targetType = null;
-        $targetRoute = null;
-        $targetRouteParams = [];
+        $profileLinks = [[
+            'label' => 'Voir profil du signalant',
+            'route' => 'admin_utilisateur_detail',
+            'params' => ['id' => $report->getUtilisateurSignalant()->getId()],
+        ]];
+
+        $conversationHistoryRoute = null;
+        $conversationHistoryRouteParams = [];
 
         if ($report->getTypeCible() === Signalement::TYPE_CONVERSATION) {
             $conversation = $this->conversationRepository->find($report->getIdCible());
             if ($conversation instanceof Conversation) {
-                $targetType = 'conversation';
-                $targetRoute = 'chat_show';
-                $targetRouteParams = ['conversationId' => $conversation->getId()];
+                $conversationHistoryRoute = 'admin_conversation_history';
+                $conversationHistoryRouteParams = ['id' => $conversation->getId()];
+
+                $otherParticipant = $conversation->getUtilisateur1()->getId() === $report->getUtilisateurSignalant()->getId()
+                    ? $conversation->getUtilisateur2()
+                    : $conversation->getUtilisateur1();
+
+                if ($otherParticipant->getId() !== $report->getUtilisateurSignalant()->getId()) {
+                    $profileLinks[] = [
+                        'label' => 'Voir profil de ' . ($otherParticipant->getPrenom() ?? 'l’autre participant'),
+                        'route' => 'admin_utilisateur_detail',
+                        'params' => ['id' => $otherParticipant->getId()],
+                    ];
+                }
             }
         }
 
         if ($report->getTypeCible() === Signalement::TYPE_PROFIL) {
             $targetUser = $this->entityManager->getRepository(Utilisateur::class)->find($report->getIdCible());
             if ($targetUser instanceof Utilisateur) {
-                $targetType = 'profil';
-                // Route publique profil cible absente: fallback vers discover
-                $targetRoute = 'app_discover';
-                $targetRouteParams = [];
+                $profileLinks[] = [
+                    'label' => 'Voir profil signalé',
+                    'route' => 'admin_utilisateur_detail',
+                    'params' => ['id' => $targetUser->getId()],
+                ];
             }
         }
 
         return $this->render('admin/reports_detail.html.twig', [
             'report' => $report,
-            'target_type' => $targetType,
-            'target_route' => $targetRoute,
-            'target_route_params' => $targetRouteParams,
+            'profile_links' => $profileLinks,
+            'conversation_history_route' => $conversationHistoryRoute,
+            'conversation_history_route_params' => $conversationHistoryRouteParams,
+        ]);
+    }
+
+    #[Route('/conversations/{id}', name: 'admin_conversation_history', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function conversationHistory(int $id, MessageRepository $messageRepository): Response
+    {
+        $conversation = $this->conversationRepository->find($id);
+
+        if (!$conversation) {
+            throw $this->createNotFoundException('Conversation introuvable.');
+        }
+
+        return $this->render('admin/conversation_history.html.twig', [
+            'conversation' => $conversation,
+            'messages' => $messageRepository->findAllByConversation($conversation),
         ]);
     }
 
