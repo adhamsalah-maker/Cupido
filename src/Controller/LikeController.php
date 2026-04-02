@@ -40,14 +40,15 @@ class LikeController extends AbstractController
         // 1. Vérifier si une interaction existe déjà (Like OU Pass)
         $existingLike = $likeRepository->findExistingLike($currentUser, $targetUser);
 
-        if ($existingLike) {
+        if ($existingLike && $existingLike->getType() === 'LIKE') {
             return $this->json(['message' => 'Déjà interagi'], 200);
         }
 
-        // 2. Créer le LIKE
-        $like = new Like($currentUser, $targetUser);
-        $like->setType('LIKE');     // <--- On précise que c'est un LIKE
+        // 2. Créer le LIKE ou convertir un PASS existant en LIKE
+        $like = $existingLike ?? new Like($currentUser, $targetUser);
+        $like->setType('LIKE');
         $like->setEstMatch(false);
+        $like->setDateLike(new \DateTimeImmutable());
 
         // 3. Vérifier le Match Réciproque
         $reciprocalLike = $likeRepository->findReciprocalLike($currentUser, $targetUser);
@@ -121,6 +122,13 @@ class LikeController extends AbstractController
         // 1. Vérifier si déjà interagi
         $existingLike = $likeRepository->findExistingLike($currentUser, $targetUser);
         if ($existingLike) {
+            if ($existingLike->getType() === 'PASS') {
+                $existingLike->setDateLike(new \DateTimeImmutable());
+                $entityManager->flush();
+
+                return $this->json(['message' => 'Profil passé avec succès']);
+            }
+
             return $this->json(['message' => 'Déjà passé'], 200);
         }
 

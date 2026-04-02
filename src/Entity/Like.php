@@ -53,6 +53,7 @@ class Like
     public function getEmetteur(): Utilisateur { return $this->emetteur; }
     public function getCible(): Utilisateur { return $this->cible; }
     public function getDateLike(): \DateTimeImmutable { return $this->dateLike; }
+    public function setDateLike(\DateTimeImmutable $dateLike): self { $this->dateLike = $dateLike; return $this; }
     public function getEstMatch(): ?bool { return $this->estMatch; }
     public function setEstMatch(?bool $v): self { $this->estMatch = $v; return $this; }
 }

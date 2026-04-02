@@ -241,27 +241,37 @@
         const iconClose = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
 
         function initCardListeners() {
-            const cards = Array.from(document.querySelectorAll('.profile-card'));
+            const getCards = () => Array.from(container.querySelectorAll('.profile-card'));
+            const cards = getCards();
             if (!cards.length) return;
+
+            const resetCardState = (card) => {
+                card.classList.remove('expanded-mode', 'z-10');
+                card.classList.add('pointer-events-none');
+
+                const btnExpand = card.querySelector('.btn-expand');
+                if (btnExpand) btnExpand.innerHTML = iconInfo;
+            };
+
+            const showCard = (card) => {
+                if (!card) return;
+                card.classList.remove('hidden', 'pointer-events-none');
+                card.classList.add('z-10');
+            };
+
+            const hideCard = (card) => {
+                if (!card) return;
+                resetCardState(card);
+                card.classList.add('hidden');
+            };
 
             const handleSwipe = async (action, card) => {
                 if (!card || card.classList.contains('hidden')) return;
 
                 const userId = card.dataset.userId;
-                const cardIndex = cards.indexOf(card);
-                const isLastCard = cardIndex === cards.length - 1;
-
-                card.classList.add('hidden');
-                card.classList.remove('expanded-mode');
-
-                const btnExpand = card.querySelector('.btn-expand');
-                if (btnExpand) btnExpand.innerHTML = iconInfo;
-
-                if (!isLastCard) {
-                    const nextCard = cards[cardIndex + 1];
-                    nextCard.classList.remove('hidden', 'pointer-events-none');
-                    nextCard.classList.add('z-10');
-                }
+                const cardsInOrder = getCards();
+                const cardIndex = cardsInOrder.indexOf(card);
+                const nextCard = cardsInOrder[cardIndex + 1] ?? cardsInOrder[0] ?? null;
 
                 const endpoint = action === 'like' ? `/action/like/${userId}` : `/action/pass/${userId}`;
 
@@ -277,9 +287,23 @@
                     console.error(err);
                 }
 
-                if (isLastCard) {
-                    location.reload();
+                if (action === 'pass') {
+                    hideCard(card);
+                    container.appendChild(card);
+                    showCard(nextCard);
+                    return;
                 }
+
+                hideCard(card);
+                card.remove();
+
+                const remainingCards = getCards();
+                if (!remainingCards.length) {
+                    location.reload();
+                    return;
+                }
+
+                showCard(nextCard && nextCard !== card ? nextCard : remainingCards[0]);
             };
 
             document.querySelectorAll('.btn-action').forEach(btn => {

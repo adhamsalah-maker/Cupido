@@ -51,13 +51,19 @@ class UtilisateurRepository extends ServiceEntityRepository {
         $qb->where('u.id != :userId')
             ->setParameter('userId', $user->getId());
 
-        // Exclure les profils déjà likés/passés
-        $qb->andWhere('NOT EXISTS (
-            SELECT 1
-            FROM App\Entity\Like l
-            WHERE l.cible = u
-            AND l.emetteur = :userId
-        )');
+        // Les profils déjà likés sont exclus.
+        // Les profils passés restent visibles, mais reviennent en fin de liste.
+        $qb->leftJoin(
+            'App\Entity\Like',
+            'interaction',
+            'WITH',
+            'interaction.cible = u AND interaction.emetteur = :currentUser'
+        )
+            ->setParameter('currentUser', $user)
+            ->addSelect('CASE WHEN interaction.id IS NULL THEN 0 ELSE 1 END AS HIDDEN interactionPriority')
+            ->addSelect('interaction.dateLike AS HIDDEN interactionDateLike')
+            ->andWhere('(interaction.id IS NULL OR interaction.type = :passType)')
+            ->setParameter('passType', 'PASS');
 
         // Exclure les modérateurs/admins
         $qb->andWhere('u.roleMetier != :roleAdmin')
@@ -143,6 +149,12 @@ class UtilisateurRepository extends ServiceEntityRepository {
         }
 
 
+        $qb->orderBy('interactionPriority', 'ASC');
+        $qb->addOrderBy('interactionDateLike', 'ASC');
+        if ($userLat !== null && $userLon !== null) {
+            $qb->addOrderBy('distance', 'ASC');
+        }
+
         $qb->setMaxResults(20); // On limite à 20 résultats à la fois
 
         return $qb->getQuery()->getResult();
@@ -175,12 +187,17 @@ class UtilisateurRepository extends ServiceEntityRepository {
         $qb->where('u.id != :userId')
             ->setParameter('userId', $user->getId());
 
-        $qb->andWhere('NOT EXISTS (
-            SELECT 1
-            FROM App\Entity\Like l
-            WHERE l.cible = u
-            AND l.emetteur = :userId
-        )');
+        $qb->leftJoin(
+            'App\Entity\Like',
+            'interaction',
+            'WITH',
+            'interaction.cible = u AND interaction.emetteur = :currentUser'
+        )
+            ->setParameter('currentUser', $user)
+            ->addSelect('CASE WHEN interaction.id IS NULL THEN 0 ELSE 1 END AS HIDDEN interactionPriority')
+            ->addSelect('interaction.dateLike AS HIDDEN interactionDateLike')
+            ->andWhere('(interaction.id IS NULL OR interaction.type = :passType)')
+            ->setParameter('passType', 'PASS');
 
         $qb->andWhere('u.roleMetier != :roleAdmin')
             ->setParameter('roleAdmin', Utilisateur::ROLE_MODERATEUR);
@@ -251,8 +268,10 @@ class UtilisateurRepository extends ServiceEntityRepository {
         }
 
         // Tri par distance si possible
+        $qb->orderBy('interactionPriority', 'ASC');
+        $qb->addOrderBy('interactionDateLike', 'ASC');
         if ($userLat !== null && $userLon !== null) {
-            $qb->orderBy('distance', 'ASC');
+            $qb->addOrderBy('distance', 'ASC');
         }
 
         $qb->setMaxResults(20);
