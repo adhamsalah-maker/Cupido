@@ -1,0 +1,38 @@
+{% extends 'emails/base.html.twig' %}
+
+{% block title %}Compte Suspendu{% endblock %}
+
+{% block body %}
+    <h2 style="font-size: 18px; text-transform: uppercase; border-bottom: 2px solid #000000; padding-bottom: 10px; margin-bottom: 20px;">
+        Compte Suspendu
+    </h2>
+    <p><strong>Bonjour {{ user.prenom }},</strong></p>
+    <p>
+        Nous vous informons que votre compte Cupido a été <strong>suspendu</strong>
+        suite à une décision de modération.
+    </p>
+
+    <div style="background-color: #fff0f0; border: 2px solid #000000; padding: 15px; margin: 20px 0;">
+        <p style="margin: 0; font-weight: 900; text-transform: uppercase; font-size: 12px; margin-bottom: 5px;">MOTIF :</p>
+        <p style="margin: 0;">{{ reason }}</p>
+    </div>
+
+    <p>
+        Si vous pensez que cette décision est injustifiée, vous pouvez contacter notre équipe
+        de modération pour contester cette suspension.
+    </p>
+
+    <p style="margin-top: 20px;">
+        <a href="mailto:{{ moderator_email }}"
+           style="display: inline-block; background-color: #000000; color: #ffffff; text-decoration: none;
+                  padding: 15px 30px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;
+                  border: 2px solid #000000;">
+            CONTACTER LE MODÉRATEUR
+        </a>
+    </p>
+
+    <p style="font-size: 12px; color: #6b7280; margin-top: 20px;">
+        Vous pouvez également nous écrire directement à :
+        <a href="mailto:{{ moderator_email }}" style="color: #000000; font-weight: 700;">{{ moderator_email }}</a>
+    </p>
+{% endblock %}

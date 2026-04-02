@@ -200,6 +200,19 @@ final class AdminController extends AbstractController {
                     NotificationManager::TYPE_ADMIN,
                     'Votre compte a ete bloque suite a un signalement. Motif: ' . $reason
                 );
+
+                // Envoyer un email à l'utilisateur bloqué
+                $blockEmail = (new TemplatedEmail())
+                    ->from($this->fromEmail)
+                    ->to($targetUser->getEmail())
+                    ->subject('Cupido - Votre compte a été suspendu')
+                    ->htmlTemplate('emails/moderation/blocked.html.twig')
+                    ->context([
+                        'user'            => $targetUser,
+                        'reason'          => $reason,
+                        'moderator_email' => 'moderateur@ohmycupido.tech',
+                    ]);
+                $this->mailer->send($blockEmail);
             }
 
             $this->addFlash('success', 'Signalement traite: blocage applique.');
@@ -421,6 +434,20 @@ final class AdminController extends AbstractController {
         ]);
     }
 
+    #[Route('/utilisateurs/{id}', name: 'admin_utilisateur_detail', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function utilisateurDetail(int $id, UtilisateurRepository $utilisateurRepository): Response
+    {
+        $utilisateur = $utilisateurRepository->find($id);
+
+        if (!$utilisateur) {
+            throw $this->createNotFoundException('Utilisateur introuvable.');
+        }
+
+        return $this->render('admin/utilisateur_detail.html.twig', [
+            'utilisateur' => $utilisateur,
+        ]);
+    }
+
     #[Route('/utilisateurs/{id}/desactiver', name: 'admin_utilisateur_desactiver', methods: ['POST'])]
     public function desactiverUtilisateur(int $id, Request $request, UtilisateurRepository $utilisateurRepository): Response
     {
@@ -439,10 +466,28 @@ final class AdminController extends AbstractController {
             return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'ACTIF']);
         }
 
+        $motif = trim((string) $request->request->get('motif', 'Violation des conditions d\'utilisation'));
+        if ($motif === '') {
+            $motif = 'Violation des conditions d\'utilisation';
+        }
+
         $utilisateur->setStatutCompte(Utilisateur::STATUT_BLOQUE);
         $utilisateur->setForceLogoutAt(new \DateTimeImmutable());
 
         $this->entityManager->flush();
+
+        // Envoyer un email à l'utilisateur bloqué
+        $blockEmail = (new TemplatedEmail())
+            ->from($this->fromEmail)
+            ->to($utilisateur->getEmail())
+            ->subject('Cupido - Votre compte a été suspendu')
+            ->htmlTemplate('emails/moderation/blocked.html.twig')
+            ->context([
+                'user'            => $utilisateur,
+                'reason'          => $motif,
+                'moderator_email' => 'moderateur@ohmycupido.tech',
+            ]);
+        $this->mailer->send($blockEmail);
 
         $this->addFlash('success', 'Le compte a bien été désactivé.');
 
@@ -471,6 +516,18 @@ final class AdminController extends AbstractController {
         $utilisateur->setForceLogoutAt(null);
 
         $this->entityManager->flush();
+
+        // Envoyer un email à l'utilisateur débloqué
+        $unblockEmail = (new TemplatedEmail())
+            ->from($this->fromEmail)
+            ->to($utilisateur->getEmail())
+            ->subject('Cupido - Votre compte a été débloqué')
+            ->htmlTemplate('emails/moderation/unblocked.html.twig')
+            ->context([
+                'user'            => $utilisateur,
+                'moderator_email' => 'moderateur@ohmycupido.tech',
+            ]);
+        $this->mailer->send($unblockEmail);
 
         $this->addFlash('success', 'Le compte a bien été débloqué.');
 
