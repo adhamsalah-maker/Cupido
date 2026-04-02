@@ -119,6 +119,55 @@ final class DiscoverControllerTest extends WebTestCase {
         $this->assertSelectorExists('#filters-panel');
     }
 
+    public function testDiscoverPageContainsPassLoopScript(): void {
+        $this->createTestUser($this->em, [
+            'email' => 'bob-loop@test.com',
+            'prenom' => 'BobLoop',
+            'genre' => 'HOMME',
+            'age' => 28,
+        ]);
+
+        $this->client->loginUser($this->alice);
+        $this->client->request('GET', '/discover');
+
+        $this->assertResponseIsSuccessful();
+        $content = $this->client->getResponse()->getContent();
+        $this->assertStringContainsString("if (action === 'pass')", $content);
+        $this->assertStringContainsString('container.appendChild(card);', $content);
+    }
+
+    public function testDiscoverPageKeepsPassedProfileAfterUntouchedOnes(): void {
+        $fresh = $this->createTestUser($this->em, [
+            'email' => 'fresh-discover@test.com',
+            'prenom' => 'FreshDiscover',
+            'genre' => 'HOMME',
+            'age' => 28,
+        ]);
+        $passed = $this->createTestUser($this->em, [
+            'email' => 'passed-discover@test.com',
+            'prenom' => 'PassedDiscover',
+            'genre' => 'HOMME',
+            'age' => 29,
+        ]);
+
+        $pass = new Like($this->alice, $passed);
+        $pass->setType('PASS');
+        $this->em->persist($pass);
+        $this->em->flush();
+
+        $this->client->loginUser($this->alice);
+        $this->client->request('GET', '/discover');
+
+        $this->assertResponseIsSuccessful();
+        $content = $this->client->getResponse()->getContent();
+        $freshPos = strpos($content, $fresh->getPrenom());
+        $passedPos = strpos($content, $passed->getPrenom());
+
+        $this->assertNotFalse($freshPos);
+        $this->assertNotFalse($passedPos);
+        $this->assertGreaterThan($freshPos, $passedPos);
+    }
+
     // Structure de la réponse
 
     public function testFilterReturns200WithJsonArray(): void {
@@ -418,7 +467,7 @@ final class DiscoverControllerTest extends WebTestCase {
         $this->assertEmpty($data);
     }
 
-    // Règles d'exclusion
+    // Règles d'exclusion et de priorité
 
     public function testFilterExcludesOwnProfile(): void {
         $this->client->loginUser($this->alice);
@@ -439,17 +488,25 @@ final class DiscoverControllerTest extends WebTestCase {
         $this->assertNotContains($bob->getId(), array_column($data, 'id'));
     }
 
-    public function testFilterExcludesAlreadyPassedProfiles(): void {
-        $bob  = $this->createTestUser($this->em, ['email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28]);
-        $pass = new Like($this->alice, $bob);
+    public function testFilterKeepsAlreadyPassedProfilesAtEnd(): void {
+        $fresh = $this->createTestUser($this->em, ['email' => 'fresh@test.com', 'prenom' => 'Fresh', 'genre' => 'HOMME', 'age' => 27]);
+        $passed = $this->createTestUser($this->em, ['email' => 'passed@test.com', 'prenom' => 'Passed', 'genre' => 'HOMME', 'age' => 28]);
+        $pass = new Like($this->alice, $passed);
         $pass->setType('PASS');
         $this->em->persist($pass);
         $this->em->flush();
 
         $this->client->loginUser($this->alice);
         $data = $this->postFilter();
+        $ids = array_column($data, 'id');
+        $freshPos = array_search($fresh->getId(), $ids, true);
+        $passedPos = array_search($passed->getId(), $ids, true);
 
-        $this->assertNotContains($bob->getId(), array_column($data, 'id'));
+        $this->assertContains($fresh->getId(), $ids);
+        $this->assertContains($passed->getId(), $ids);
+        $this->assertIsInt($freshPos);
+        $this->assertIsInt($passedPos);
+        $this->assertGreaterThan($freshPos, $passedPos);
     }
 
     public function testFilterExcludesModerators(): void {

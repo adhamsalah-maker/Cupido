@@ -822,7 +822,7 @@ final class ConsulterDetailProfilTest extends WebTestCase
     }
 
     // ========================================================================
-    //  8. EXCLUSIONS – Propre profil / Déjà liké / Modérateur
+    //  8. EXCLUSIONS ET RETOUR DES PROFILS PASSÉS
     // ========================================================================
 
     public function testOwnProfileIsNeverDisplayed(): void
@@ -848,7 +848,7 @@ final class ConsulterDetailProfilTest extends WebTestCase
         $this->assertNotContains($bob->getId(), array_column($data, 'id'));
     }
 
-    public function testAlreadyPassedProfileIsExcluded(): void
+    public function testAlreadyPassedProfileRemainsVisible(): void
     {
         $bob = $this->createTestUser($this->em, [
             'email' => 'bob@test.com', 'prenom' => 'Bob', 'genre' => 'HOMME', 'age' => 28,
@@ -861,7 +861,7 @@ final class ConsulterDetailProfilTest extends WebTestCase
         $this->client->loginUser($this->viewer);
         $data = $this->postFilter();
 
-        $this->assertNotContains($bob->getId(), array_column($data, 'id'));
+        $this->assertContains($bob->getId(), array_column($data, 'id'));
     }
 
     public function testModeratorProfileIsExcluded(): void
@@ -1196,4 +1196,3 @@ final class ConsulterDetailProfilTest extends WebTestCase
         $this->assertSame((string)$bob->getId(), $card->first()->attr('data-user-id'));
     }
 }
-

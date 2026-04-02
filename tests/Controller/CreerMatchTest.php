@@ -561,21 +561,22 @@ final class CreerMatchTest extends WebTestCase
         $this->assertCount(1, $likes);
     }
 
-    public function testDoublePassReturnsAlreadyPassed(): void
+    public function testDoublePassReturnsSuccessWithoutDuplication(): void
     {
         $this->doPass($this->alice, $this->bob);
         $data = $this->doPass($this->alice, $this->bob);
 
         $this->assertResponseIsSuccessful();
-        $this->assertSame('Déjà passé', $data['message']);
+        $this->assertSame('Profil passé avec succès', $data['message']);
     }
 
-    public function testLikeAfterPassReturnsAlreadyInteracted(): void
+    public function testLikeAfterPassCreatesLike(): void
     {
         $this->doPass($this->alice, $this->bob);
         $data = $this->doLike($this->alice, $this->bob);
 
-        $this->assertSame('Déjà interagi', $data['message']);
+        $this->assertFalse($data['match']);
+        $this->assertSame('Like enregistré', $data['message']);
     }
 
     public function testPassAfterLikeReturnsAlreadyPassed(): void
@@ -1032,4 +1033,3 @@ final class CreerMatchTest extends WebTestCase
         $this->assertResponseStatusCodeSame(405);
     }
 }
-

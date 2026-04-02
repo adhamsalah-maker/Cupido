@@ -366,22 +366,69 @@ final class LikeControllerTest extends WebTestCase
         $this->assertFalse($pass->getEstMatch());
     }
 
-    public function testDuplicatePassReturnsAlreadyPassed(): void
+    public function testDuplicatePassRefreshesPassWithoutDuplication(): void
     {
         $this->doPass($this->alice, $this->bob);
         $data = $this->doPass($this->alice, $this->bob);
 
         $this->assertResponseIsSuccessful();
-        $this->assertSame('Déjà passé', $data['message']);
+        $this->assertSame('Profil passé avec succès', $data['message']);
+
+        $this->em->clear();
+        $passes = $this->em->getRepository(Like::class)->findBy([
+            'emetteur' => $this->alice->getId(),
+            'cible' => $this->bob->getId(),
+        ]);
+
+        $this->assertCount(1, $passes);
+        $this->assertSame('PASS', $passes[0]->getType());
     }
 
-    public function testLikeAfterPassReturnsAlreadyInteracted(): void
+    public function testLikeAfterPassConvertsPassToLike(): void
     {
         $this->doPass($this->alice, $this->bob);
         $data = $this->doLike($this->alice, $this->bob);
 
         $this->assertResponseIsSuccessful();
-        $this->assertSame('Déjà interagi', $data['message']);
+        $this->assertFalse($data['match']);
+        $this->assertSame('Like enregistré', $data['message']);
+
+        $this->em->clear();
+        $likes = $this->em->getRepository(Like::class)->findBy([
+            'emetteur' => $this->alice->getId(),
+            'cible' => $this->bob->getId(),
+        ]);
+
+        $this->assertCount(1, $likes);
+        $this->assertSame('LIKE', $likes[0]->getType());
+    }
+
+    public function testLikeAfterPassCanCreateMatch(): void
+    {
+        $this->doLike($this->bob, $this->alice);
+        $this->doPass($this->alice, $this->bob);
+        $data = $this->doLike($this->alice, $this->bob);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertTrue($data['match']);
+        $this->assertSame('Bob', $data['message']);
+
+        $this->em->clear();
+        $likeAliceToBob = $this->em->getRepository(Like::class)->findOneBy([
+            'emetteur' => $this->alice->getId(),
+            'cible' => $this->bob->getId(),
+        ]);
+        $likeBobToAlice = $this->em->getRepository(Like::class)->findOneBy([
+            'emetteur' => $this->bob->getId(),
+            'cible' => $this->alice->getId(),
+        ]);
+
+        $this->assertNotNull($likeAliceToBob);
+        $this->assertNotNull($likeBobToAlice);
+        $this->assertSame('LIKE', $likeAliceToBob->getType());
+        $this->assertTrue($likeAliceToBob->getEstMatch());
+        $this->assertTrue($likeBobToAlice->getEstMatch());
+        $this->assertNotNull($this->findConversation($this->alice, $this->bob));
     }
 
     public function testNotificationsPageContainsLiveNotificationHookWithoutReload(): void
