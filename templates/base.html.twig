@@ -7,6 +7,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
 
     {% block stylesheets %}{% endblock %}
+    {% block javascripts %}
+        {{ importmap('app') }}
+    {% endblock %}
 </head>
 
 <body data-user-id="{{ app.user ? app.user.id : '' }}">

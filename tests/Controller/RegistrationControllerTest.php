@@ -86,6 +86,17 @@ class RegistrationControllerTest extends WebTestCase {
         $this->assertNotEquals('password123', $user->getPassword(), "Sécurité: le MDP est en clair !");
     }
 
+    public function testRegistrationPageLoadsFrontendAssetsForDynamicValidation(): void
+    {
+        $this->client->request('GET', '/register');
+
+        $this->assertResponseIsSuccessful();
+        $content = $this->client->getResponse()->getContent();
+
+        $this->assertStringContainsString('type="importmap"', $content);
+        $this->assertStringContainsString('data-controller="registration-validation"', $content);
+    }
+
     // ==========================================
     //          CAS INVALIDES (ERREURS)
     // ==========================================
