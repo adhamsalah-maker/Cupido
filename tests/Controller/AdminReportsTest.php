@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\Message;
 use App\Entity\Signalement;
 use App\Entity\Utilisateur;
 use App\Tests\Traits\TestUserTrait;
@@ -97,6 +98,25 @@ final class AdminReportsTest extends WebTestCase
         $this->em->flush();
 
         return $report;
+    }
+
+    private function createMessage(
+        \App\Entity\Conversation $conversation,
+        Utilisateur $auteur,
+        string $contenu,
+        ?\DateTimeImmutable $dateEnvoi = null
+    ): Message {
+        $message = new Message($conversation, $auteur, $contenu);
+
+        if ($dateEnvoi !== null) {
+            $rp = new \ReflectionProperty($message, 'dateEnvoi');
+            $rp->setValue($message, $dateEnvoi);
+        }
+
+        $this->em->persist($message);
+        $this->em->flush();
+
+        return $message;
     }
 
     private function getDecisionCsrfToken(Signalement $report): string
@@ -329,6 +349,171 @@ final class AdminReportsTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('body', 'Non précisée');
+    }
+
+    public function testReportsDetailForProfileReportShowsLinksToSignalantAndReportedProfile(): void
+    {
+        $moderator = $this->createModerator('mod-profile-links@test.com', 'ModoProfileLinks');
+        $signalant = $this->createRegularUser('signalant-profile-links@test.com', 'SignalantProfileLinks');
+        $cible = $this->createRegularUser('cible-profile-links@test.com', 'CibleProfileLinks');
+        $report = $this->createReport($signalant, Signalement::TYPE_PROFIL, $cible->getId(), 'Photo truquée');
+
+        $this->client->loginUser($moderator);
+        $this->client->request('GET', '/admin/reports/' . $report->getId());
+
+        $content = (string) $this->client->getResponse()->getContent();
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Voir profil du signalant', $content);
+        $this->assertStringContainsString('Voir profil signalé', $content);
+        $this->assertStringContainsString('/admin/utilisateurs/' . $signalant->getId(), $content);
+        $this->assertStringContainsString('/admin/utilisateurs/' . $cible->getId(), $content);
+        $this->assertStringNotContainsString('/admin/conversations/', $content);
+    }
+
+    public function testReportsDetailForProfileReportKeepsOnlySignalantLinkWhenTargetProfileIsMissing(): void
+    {
+        $moderator = $this->createModerator('mod-profile-missing@test.com', 'ModoProfileMissing');
+        $signalant = $this->createRegularUser('signalant-profile-missing@test.com', 'SignalantProfileMissing');
+        $report = $this->createReport($signalant, Signalement::TYPE_PROFIL, 999999, 'Cible supprimée');
+
+        $this->client->loginUser($moderator);
+        $this->client->request('GET', '/admin/reports/' . $report->getId());
+
+        $content = (string) $this->client->getResponse()->getContent();
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Voir profil du signalant', $content);
+        $this->assertStringContainsString('/admin/utilisateurs/' . $signalant->getId(), $content);
+        $this->assertStringNotContainsString('Voir profil signalé', $content);
+        $this->assertStringNotContainsString('/admin/conversations/', $content);
+    }
+
+    public function testReportsDetailForConversationReportShowsParticipantLinksAndHistoryButton(): void
+    {
+        $moderator = $this->createModerator('mod-conv-links@test.com', 'ModoConvLinks');
+        $signalant = $this->createRegularUser('signalant-conv-links@test.com', 'SignalantConvLinks');
+        $cible = $this->createRegularUser('cible-conv-links@test.com', 'CibleConvLinks');
+
+        $convRepo = static::getContainer()->get(\App\Repository\ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($signalant, $cible, $this->em);
+        $report = $this->createReport($signalant, Signalement::TYPE_CONVERSATION, $conversation->getId(), 'Conversation toxique');
+
+        $this->client->loginUser($moderator);
+        $this->client->request('GET', '/admin/reports/' . $report->getId());
+
+        $content = (string) $this->client->getResponse()->getContent();
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Voir profil du signalant', $content);
+        $this->assertStringContainsString('Voir profil de CibleConvLinks', $content);
+        $this->assertStringContainsString('Voir l\'historique de la conversation', $content);
+        $this->assertStringContainsString('/admin/utilisateurs/' . $signalant->getId(), $content);
+        $this->assertStringContainsString('/admin/utilisateurs/' . $cible->getId(), $content);
+        $this->assertStringContainsString('/admin/conversations/' . $conversation->getId(), $content);
+    }
+
+    public function testReportsDetailForConversationReportKeepsOnlySignalantLinkWhenConversationIsMissing(): void
+    {
+        $moderator = $this->createModerator('mod-conv-missing@test.com', 'ModoConvMissing');
+        $signalant = $this->createRegularUser('signalant-conv-missing@test.com', 'SignalantConvMissing');
+        $report = $this->createReport($signalant, Signalement::TYPE_CONVERSATION, 999999, 'Conversation introuvable');
+
+        $this->client->loginUser($moderator);
+        $this->client->request('GET', '/admin/reports/' . $report->getId());
+
+        $content = (string) $this->client->getResponse()->getContent();
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Voir profil du signalant', $content);
+        $this->assertStringContainsString('/admin/utilisateurs/' . $signalant->getId(), $content);
+        $this->assertStringNotContainsString('Voir l\'historique de la conversation', $content);
+        $this->assertStringNotContainsString('/admin/conversations/999999', $content);
+    }
+
+    public function testModeratorCanViewReportedUserProfileDetail(): void
+    {
+        $moderator = $this->createModerator('mod-user-detail@test.com', 'ModoUserDetail');
+        $utilisateur = $this->createRegularUser('reported-user@test.com', 'ReportedUser');
+        $utilisateur->setVille('Paris');
+        $utilisateur->setGenre('FEMME');
+        $utilisateur->setDescription('Description détaillée');
+        $utilisateur->setPhotoProfil('main-photo.jpg');
+        $utilisateur->setPhotos(['photo-1.jpg', 'photo-2.jpg']);
+        $this->em->flush();
+
+        $this->client->loginUser($moderator);
+        $this->client->request('GET', '/admin/utilisateurs/' . $utilisateur->getId());
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'Profil utilisateur');
+        $this->assertSelectorTextContains('body', 'ReportedUser');
+        $this->assertSelectorTextContains('body', 'reported-user@test.com');
+        $this->assertSelectorTextContains('body', 'Paris');
+        $this->assertSelectorTextContains('body', 'FEMME');
+        $this->assertSelectorTextContains('body', 'Description détaillée');
+        $this->assertSelectorTextContains('body', 'main-photo.jpg');
+        $this->assertSelectorTextContains('body', 'photo-1.jpg');
+        $this->assertSelectorTextContains('body', 'photo-2.jpg');
+    }
+
+    public function testReportedUserProfileDetailReturns404WhenUserDoesNotExist(): void
+    {
+        $moderator = $this->createModerator('mod-user-404@test.com', 'ModoUser404');
+        $this->client->loginUser($moderator);
+
+        $this->client->request('GET', '/admin/utilisateurs/999999');
+
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    public function testModeratorCanViewConversationHistoryFromReportContext(): void
+    {
+        $moderator = $this->createModerator('mod-conv-history@test.com', 'ModoConvHistory');
+        $signalant = $this->createRegularUser('signalant-conv-history@test.com', 'SignalantConvHistory');
+        $cible = $this->createRegularUser('cible-conv-history@test.com', 'CibleConvHistory');
+
+        $convRepo = static::getContainer()->get(\App\Repository\ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($signalant, $cible, $this->em);
+        $conversation->bloquer($signalant);
+        $this->em->flush();
+
+        $this->createMessage($conversation, $signalant, 'Premier message', new \DateTimeImmutable('-2 hours'));
+        $this->createMessage($conversation, $cible, 'Réponse du second participant', new \DateTimeImmutable('-1 hour'));
+
+        $this->client->loginUser($moderator);
+        $this->client->request('GET', '/admin/conversations/' . $conversation->getId());
+
+        $content = (string) $this->client->getResponse()->getContent();
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'Historique de la conversation');
+        $this->assertSelectorTextContains('body', 'SignalantConvHistory');
+        $this->assertSelectorTextContains('body', 'CibleConvHistory');
+        $this->assertSelectorTextContains('body', 'Premier message');
+        $this->assertSelectorTextContains('body', 'Réponse du second participant');
+        $this->assertStringContainsString('BLOQUÉE', $content);
+    }
+
+    public function testConversationHistoryShowsEmptyStateWhenThereAreNoMessages(): void
+    {
+        $moderator = $this->createModerator('mod-conv-empty@test.com', 'ModoConvEmpty');
+        $signalant = $this->createRegularUser('signalant-conv-empty@test.com', 'SignalantConvEmpty');
+        $cible = $this->createRegularUser('cible-conv-empty@test.com', 'CibleConvEmpty');
+
+        $convRepo = static::getContainer()->get(\App\Repository\ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($signalant, $cible, $this->em);
+
+        $this->client->loginUser($moderator);
+        $this->client->request('GET', '/admin/conversations/' . $conversation->getId());
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'Aucun message dans cette conversation.');
+    }
+
+    public function testConversationHistoryReturns404WhenConversationDoesNotExist(): void
+    {
+        $moderator = $this->createModerator('mod-conv-404@test.com', 'ModoConv404');
+        $this->client->loginUser($moderator);
+
+        $this->client->request('GET', '/admin/conversations/999999');
+
+        $this->assertResponseStatusCodeSame(404);
     }
 
     public function testReportsDetailRedirectsWhenReportDoesNotExist(): void
