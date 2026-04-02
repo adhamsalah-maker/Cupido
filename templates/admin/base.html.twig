@@ -18,7 +18,10 @@
             {% for item in nav_items %}
                 <a href="{{ path(item.route) }}"
                    class="w-full text-left px-4 py-3 text-sm font-bold flex justify-between items-center border-2 transition-all block
-                   {% if app.request.attributes.get('_route') == item.route or (item.route == 'app_admin_verification' and app.request.attributes.get('_route') == 'app_admin_verification_detail') or (item.route == 'app_admin_reports' and app.request.attributes.get('_route') == 'app_admin_reports_detail') %}bg-black text-white border-black
+                   {% if app.request.attributes.get('_route') == item.route
+                       or (item.route == 'app_admin_verification' and app.request.attributes.get('_route') == 'app_admin_verification_detail')
+                       or (item.route == 'app_admin_reports' and app.request.attributes.get('_route') in ['app_admin_reports_detail', 'admin_conversation_history'])
+                       or (item.route == 'admin_utilisateurs' and app.request.attributes.get('_route') == 'admin_utilisateur_detail') %}bg-black text-white border-black
                    {% else %}bg-white text-gray-600 border-transparent hover:border-gray-300 hover:bg-gray-50{% endif %}">
                     <span class="flex items-center gap-2">
                         {% include 'admin/_icons.html.twig' with {'icon': item.icon, 'size': 16} %}
