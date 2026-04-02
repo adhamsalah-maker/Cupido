@@ -32,6 +32,9 @@
                         <th class="border px-4 py-2 text-left">Ville</th>
                         <th class="border px-4 py-2 text-left">Statut</th>
                         <th class="border px-4 py-2 text-left">Rôle métier</th>
+                        {% if statutSelectionne %}
+                            <th class="border px-4 py-2 text-left">Actions</th>
+                        {% endif %}
                     </tr>
                     </thead>
                     <tbody>
@@ -43,6 +46,46 @@
                             <td class="border px-4 py-2">{{ utilisateur.ville ?? '-' }}</td>
                             <td class="border px-4 py-2">{{ utilisateur.statutCompte }}</td>
                             <td class="border px-4 py-2">{{ utilisateur.roleMetier }}</td>
+
+                            {% if statutSelectionne %}
+                                <td class="border px-4 py-2">
+                                    {% if statutSelectionne == 'EN_ATTENTE_DOC' %}
+                                        <div class="flex gap-2">
+                                            <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-green-600 bg-green-600 text-white hover:bg-green-700">
+                                                Valider doc
+                                            </button>
+                                            <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-red-600 bg-red-600 text-white hover:bg-red-700">
+                                                Rejeter doc
+                                            </button>
+                                        </div>
+
+                                    {% elseif statutSelectionne == 'EN_ATTENTE_VALIDATION' %}
+                                        <div class="flex gap-2">
+                                            <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-green-600 bg-green-600 text-white hover:bg-green-700">
+                                                Valider
+                                            </button>
+                                            <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-red-600 bg-red-600 text-white hover:bg-red-700">
+                                                Rejeter
+                                            </button>
+                                        </div>
+
+                                    {% elseif statutSelectionne == 'ACTIF' %}
+                                        <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-red-600 bg-red-600 text-white hover:bg-red-700">
+                                            Désactiver
+                                        </button>
+
+                                    {% elseif statutSelectionne == 'BLOQUE' %}
+                                        <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-green-600 bg-green-600 text-white hover:bg-green-700">
+                                            Débloquer
+                                        </button>
+
+                                    {% elseif statutSelectionne == 'SUPPRIME' %}
+                                        <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-blue-600 bg-blue-600 text-white hover:bg-blue-700">
+                                            Remettre le compte
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
                         </tr>
                     {% endfor %}
                     </tbody>
