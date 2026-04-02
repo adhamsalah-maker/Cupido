@@ -30,6 +30,10 @@ final class AdminReportsTest extends WebTestCase
         $this->client = static::createClient();
         $this->em = $this->client->getContainer()->get('doctrine')->getManager();
 
+        if ($this->client->getContainer()->has('mailer.message_logger_listener')) {
+            $this->client->getContainer()->get('mailer.message_logger_listener')->reset();
+        }
+
         $schemaTool = new SchemaTool($this->em);
         $metadata = $this->em->getMetadataFactory()->getAllMetadata();
         $schemaTool->updateSchema($metadata);
@@ -93,6 +97,30 @@ final class AdminReportsTest extends WebTestCase
         $this->em->flush();
 
         return $report;
+    }
+
+    private function getDecisionCsrfToken(Signalement $report): string
+    {
+        $crawler = $this->client->request('GET', '/admin/reports/' . $report->getId());
+        $this->assertResponseIsSuccessful();
+
+        return $crawler->selectButton('block')->form()->get('_csrf_token')->getValue();
+    }
+
+    private function assertBlockedEmailWasSentTo(string $recipientEmail, string $prenom, string $reason): void
+    {
+        self::assertEmailCount(1);
+
+        $email = self::getMailerMessage();
+        $this->assertNotNull($email, 'Le mail de suspension doit être capturé par le mailer de test.');
+
+        self::assertEmailAddressContains($email, 'To', $recipientEmail);
+        self::assertEmailSubjectContains($email, 'Votre compte a été suspendu');
+        self::assertEmailHtmlBodyContains($email, 'Bonjour ' . $prenom);
+        self::assertEmailHtmlBodyContains($email, $reason);
+        self::assertEmailHtmlBodyContains($email, 'contester cette suspension');
+        self::assertEmailHtmlBodyContains($email, 'moderateur@ohmycupido.tech');
+        self::assertEmailHtmlBodyContains($email, 'CONTACTER LE MODÉRATEUR');
     }
 
     public function testReportsListRequiresModeratorRole(): void
@@ -360,14 +388,7 @@ final class AdminReportsTest extends WebTestCase
         );
 
         $this->client->loginUser($moderator);
-
-        // Make a GET request and extract token from form
-        $crawler = $this->client->request('GET', '/admin/reports/' . $report->getId());
-        $this->assertResponseIsSuccessful();
-
-        // Extract the CSRF token from the form in the HTML
-        $form = $crawler->selectButton('block')->form();
-        $csrfToken = $form->get('_csrf_token')->getValue();
+        $csrfToken = $this->getDecisionCsrfToken($report);
 
         $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
             'decision'    => 'block',
@@ -394,6 +415,44 @@ final class AdminReportsTest extends WebTestCase
         ]);
         $this->assertNotNull($notification, 'Une notification doit être envoyée à l\'utilisateur bloqué.');
         $this->assertStringContainsString('Comportement inacceptable', $notification->getContenu());
+
+        $this->assertBlockedEmailWasSentTo('cible-block@test.com', 'Cible', 'Comportement inacceptable');
+    }
+
+    public function testDeciderBlocageProfilEnvoieMailDeContestationAuProfilCible(): void
+    {
+        $moderator = $this->createModerator('mod-profile-block@test.com', 'ModoProfileBlock');
+        $signalant = $this->createRegularUser('signalant-profile-block@test.com', 'SignalantProfileBlock');
+        $cible = $this->createRegularUser('cible-profile-block@test.com', 'CibleProfileBlock');
+
+        $report = $this->createReport(
+            $signalant,
+            Signalement::TYPE_PROFIL,
+            $cible->getId(),
+            'Usurpation de profil'
+        );
+
+        $this->client->loginUser($moderator);
+        $csrfToken = $this->getDecisionCsrfToken($report);
+
+        $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
+            '_csrf_token' => $csrfToken,
+            'decision' => 'block',
+            'reason' => 'Récidive après plusieurs avertissements',
+        ]);
+
+        $this->assertResponseRedirects('/admin/reports');
+
+        $this->em->clear();
+        $cibleEnBase = $this->em->getRepository(Utilisateur::class)->find($cible->getId());
+        $this->assertNotNull($cibleEnBase);
+        $this->assertSame(Utilisateur::STATUT_BLOQUE, $cibleEnBase->getStatutCompte());
+
+        $this->assertBlockedEmailWasSentTo(
+            'cible-profile-block@test.com',
+            'CibleProfileBlock',
+            'Récidive après plusieurs avertissements'
+        );
     }
 
     /**
@@ -418,13 +477,7 @@ final class AdminReportsTest extends WebTestCase
         );
 
         $this->client->loginUser($moderator);
-        // Make a GET request and extract token from form
-        $crawler = $this->client->request('GET', '/admin/reports/' . $report->getId());
-        $this->assertResponseIsSuccessful();
-
-        // Extract the CSRF token from the form in the HTML
-        $form = $crawler->selectButton('block')->form();
-        $csrfToken = $form->get('_csrf_token')->getValue();
+        $csrfToken = $this->getDecisionCsrfToken($report);
 
         $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
             '_csrf_token' => $csrfToken,
@@ -447,6 +500,38 @@ final class AdminReportsTest extends WebTestCase
         ]);
         $this->assertNotNull($notification, 'Le signalant doit être notifié de la décision.');
         $this->assertStringContainsString('Aucune infraction constatée', $notification->getContenu());
+
+        self::assertEmailCount(0);
+    }
+
+    public function testDeciderBlocageSansUtilisateurCibleNenvoiePasDeMail(): void
+    {
+        $moderator = $this->createModerator('mod-missing-target@test.com', 'ModoMissingTarget');
+        $signalant = $this->createRegularUser('signalant-missing-target@test.com', 'SignalantMissingTarget');
+        $report = $this->createReport(
+            $signalant,
+            Signalement::TYPE_PROFIL,
+            999999,
+            'Compte introuvable'
+        );
+
+        $this->client->loginUser($moderator);
+        $csrfToken = $this->getDecisionCsrfToken($report);
+
+        $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
+            '_csrf_token' => $csrfToken,
+            'decision' => 'block',
+            'reason' => 'Blocage administratif',
+        ]);
+
+        $this->assertResponseRedirects('/admin/reports');
+
+        $this->em->clear();
+        $reportEnBase = $this->em->getRepository(Signalement::class)->find($report->getId());
+        $this->assertSame(Signalement::STATUT_TRAITE_BLOQUE, $reportEnBase->getStatut());
+        $this->assertSame('Blocage administratif', $reportEnBase->getMotifDecision());
+
+        self::assertEmailCount(0);
     }
 
     /**
@@ -461,13 +546,7 @@ final class AdminReportsTest extends WebTestCase
         $report    = $this->createReport($signalant, Signalement::TYPE_PROFIL, 1, 'Test');
 
         $this->client->loginUser($moderator);
-        // Make a GET request and extract token from form
-        $crawler = $this->client->request('GET', '/admin/reports/' . $report->getId());
-        $this->assertResponseIsSuccessful();
-
-        // Extract the CSRF token from the form in the HTML
-        $form = $crawler->selectButton('block')->form();
-        $csrfToken = $form->get('_csrf_token')->getValue();
+        $csrfToken = $this->getDecisionCsrfToken($report);
 
         $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
             '_csrf_token' => $csrfToken,
@@ -480,6 +559,7 @@ final class AdminReportsTest extends WebTestCase
         $this->em->clear();
         $reportEnBase = $this->em->getRepository(Signalement::class)->find($report->getId());
         $this->assertSame(Signalement::STATUT_EN_ATTENTE, $reportEnBase->getStatut());
+        self::assertEmailCount(0);
     }
 
     /**
@@ -516,13 +596,7 @@ final class AdminReportsTest extends WebTestCase
         $report    = $this->createReport($signalant, Signalement::TYPE_PROFIL, 1, 'Test');
 
         $this->client->loginUser($moderator);
-        // Make a GET request and extract token from form
-        $crawler = $this->client->request('GET', '/admin/reports/' . $report->getId());
-        $this->assertResponseIsSuccessful();
-
-        // Extract the CSRF token from the form in the HTML
-        $form = $crawler->selectButton('block')->form();
-        $csrfToken = $form->get('_csrf_token')->getValue();
+        $csrfToken = $this->getDecisionCsrfToken($report);
 
         $this->client->request('POST', '/admin/reports/' . $report->getId() . '/decide', [
             '_csrf_token' => $csrfToken,
@@ -535,5 +609,6 @@ final class AdminReportsTest extends WebTestCase
         $this->em->clear();
         $reportEnBase = $this->em->getRepository(Signalement::class)->find($report->getId());
         $this->assertSame(Signalement::STATUT_EN_ATTENTE, $reportEnBase->getStatut());
+        self::assertEmailCount(0);
     }
 }
