@@ -50,39 +50,82 @@
                             {% if statutSelectionne %}
                                 <td class="border px-4 py-2">
                                     {% if statutSelectionne == 'EN_ATTENTE_DOC' %}
-                                        <div class="flex gap-2">
-                                            <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-green-600 bg-green-600 text-white hover:bg-green-700">
-                                                Valider doc
-                                            </button>
-                                            <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-red-600 bg-red-600 text-white hover:bg-red-700">
-                                                Rejeter doc
-                                            </button>
-                                        </div>
+                                        {% if utilisateur.roleMetier != 'MODERATEUR' %}
+                                            <div class="flex gap-2">
+                                                <form method="post" action="{{ path('admin_utilisateur_valider_doc', {id: utilisateur.id}) }}">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('valider_doc_utilisateur_' ~ utilisateur.id) }}">
+                                                    <button type="submit" class="px-3 py-1 text-xs font-bold border-2 border-green-600 bg-green-600 text-white hover:bg-green-700">
+                                                        Valider doc
+                                                    </button>
+                                                </form>
+
+                                                <form method="post" action="{{ path('admin_utilisateur_rejeter_doc', {id: utilisateur.id}) }}">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('rejeter_doc_utilisateur_' ~ utilisateur.id) }}">
+                                                    <button type="submit" class="px-3 py-1 text-xs font-bold border-2 border-red-600 bg-red-600 text-white hover:bg-red-700">
+                                                        Rejeter doc
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        {% else %}
+                                            <span class="text-xs text-gray-500 font-bold">Aucune action</span>
+                                        {% endif %}
 
                                     {% elseif statutSelectionne == 'EN_ATTENTE_VALIDATION' %}
-                                        <div class="flex gap-2">
-                                            <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-green-600 bg-green-600 text-white hover:bg-green-700">
-                                                Valider
-                                            </button>
-                                            <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-red-600 bg-red-600 text-white hover:bg-red-700">
-                                                Rejeter
-                                            </button>
-                                        </div>
+                                        {% if utilisateur.roleMetier != 'MODERATEUR' %}
+                                            <div class="flex gap-2">
+                                                <form method="post" action="{{ path('admin_utilisateur_valider', {id: utilisateur.id}) }}">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('valider_utilisateur_' ~ utilisateur.id) }}">
+                                                    <button type="submit" class="px-3 py-1 text-xs font-bold border-2 border-green-600 bg-green-600 text-white hover:bg-green-700">
+                                                        Valider
+                                                    </button>
+                                                </form>
+
+                                                <form method="post" action="{{ path('admin_utilisateur_rejeter', {id: utilisateur.id}) }}">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('rejeter_utilisateur_' ~ utilisateur.id) }}">
+                                                    <button type="submit" class="px-3 py-1 text-xs font-bold border-2 border-red-600 bg-red-600 text-white hover:bg-red-700">
+                                                        Rejeter
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        {% else %}
+                                            <span class="text-xs text-gray-500 font-bold">Aucune action</span>
+                                        {% endif %}
 
                                     {% elseif statutSelectionne == 'ACTIF' %}
-                                        <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-red-600 bg-red-600 text-white hover:bg-red-700">
-                                            Désactiver
-                                        </button>
+                                        {% if utilisateur.roleMetier != 'MODERATEUR' %}
+                                            <form method="post" action="{{ path('admin_utilisateur_desactiver', {id: utilisateur.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('desactiver_utilisateur_' ~ utilisateur.id) }}">
+                                                <button type="submit" class="px-3 py-1 text-xs font-bold border-2 border-red-600 bg-red-600 text-white hover:bg-red-700">
+                                                    Bloquer
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <span class="text-xs text-gray-500 font-bold">Aucune action</span>
+                                        {% endif %}
 
                                     {% elseif statutSelectionne == 'BLOQUE' %}
-                                        <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-green-600 bg-green-600 text-white hover:bg-green-700">
-                                            Débloquer
-                                        </button>
+                                        {% if utilisateur.roleMetier != 'MODERATEUR' %}
+                                            <form method="post" action="{{ path('admin_utilisateur_debloquer', {id: utilisateur.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('debloquer_utilisateur_' ~ utilisateur.id) }}">
+                                                <button type="submit" class="px-3 py-1 text-xs font-bold border-2 border-green-600 bg-green-600 text-white hover:bg-green-700">
+                                                    Débloquer
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <span class="text-xs text-gray-500 font-bold">Aucune action</span>
+                                        {% endif %}
 
                                     {% elseif statutSelectionne == 'SUPPRIME' %}
-                                        <button type="button" class="px-3 py-1 text-xs font-bold border-2 border-blue-600 bg-blue-600 text-white hover:bg-blue-700">
-                                            Remettre le compte
-                                        </button>
+                                        {% if utilisateur.roleMetier != 'MODERATEUR' %}
+                                            <form method="post" action="{{ path('admin_utilisateur_remettre', {id: utilisateur.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('remettre_utilisateur_' ~ utilisateur.id) }}">
+                                                <button type="submit" class="px-3 py-1 text-xs font-bold border-2 border-blue-600 bg-blue-600 text-white hover:bg-blue-700">
+                                                    Remettre le compte
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <span class="text-xs text-gray-500 font-bold">Aucune action</span>
+                                        {% endif %}
                                     {% endif %}
                                 </td>
                             {% endif %}

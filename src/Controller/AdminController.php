@@ -420,4 +420,233 @@ final class AdminController extends AbstractController {
             'statuts' => $statuts,
         ]);
     }
+
+    #[Route('/utilisateurs/{id}/desactiver', name: 'admin_utilisateur_desactiver', methods: ['POST'])]
+    public function desactiverUtilisateur(int $id, Request $request, UtilisateurRepository $utilisateurRepository): Response
+    {
+        $utilisateur = $utilisateurRepository->find($id);
+
+        if (!$utilisateur) {
+            throw $this->createNotFoundException('Utilisateur introuvable.');
+        }
+
+        if (!$this->isCsrfTokenValid('desactiver_utilisateur_' . $utilisateur->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        if ($utilisateur->getRoleMetier() === Utilisateur::ROLE_MODERATEUR) {
+            $this->addFlash('error', 'Impossible de désactiver un modérateur.');
+            return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'ACTIF']);
+        }
+
+        $utilisateur->setStatutCompte(Utilisateur::STATUT_BLOQUE);
+        $utilisateur->setForceLogoutAt(new \DateTimeImmutable());
+
+        $this->entityManager->flush();
+
+        $this->addFlash('success', 'Le compte a bien été désactivé.');
+
+        return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'ACTIF']);
+    }
+
+    #[Route('/utilisateurs/{id}/debloquer', name: 'admin_utilisateur_debloquer', methods: ['POST'])]
+    public function debloquerUtilisateur(int $id, Request $request, UtilisateurRepository $utilisateurRepository): Response
+    {
+        $utilisateur = $utilisateurRepository->find($id);
+
+        if (!$utilisateur) {
+            throw $this->createNotFoundException('Utilisateur introuvable.');
+        }
+
+        if (!$this->isCsrfTokenValid('debloquer_utilisateur_' . $utilisateur->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        if ($utilisateur->getRoleMetier() === Utilisateur::ROLE_MODERATEUR) {
+            $this->addFlash('error', 'Impossible de modifier le statut d’un modérateur.');
+            return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'BLOQUE']);
+        }
+
+        $utilisateur->setStatutCompte(Utilisateur::STATUT_ACTIF);
+        $utilisateur->setForceLogoutAt(null);
+
+        $this->entityManager->flush();
+
+        $this->addFlash('success', 'Le compte a bien été débloqué.');
+
+        return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'BLOQUE']);
+    }
+
+    #[Route('/utilisateurs/{id}/valider', name: 'admin_utilisateur_valider', methods: ['POST'])]
+    public function validerUtilisateur(int $id, Request $request, UtilisateurRepository $utilisateurRepository): Response
+    {
+        $utilisateur = $utilisateurRepository->find($id);
+
+        if (!$utilisateur) {
+            throw $this->createNotFoundException('Utilisateur introuvable.');
+        }
+
+        if (!$this->isCsrfTokenValid('valider_utilisateur_' . $utilisateur->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        if ($utilisateur->getRoleMetier() === Utilisateur::ROLE_MODERATEUR) {
+            $this->addFlash('error', 'Impossible de modifier ce compte.');
+            return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'EN_ATTENTE_VALIDATION']);
+        }
+
+        $utilisateur->setStatutCompte(Utilisateur::STATUT_ACTIF);
+
+        $this->entityManager->flush();
+
+        $this->addFlash('success', 'Le compte a bien été validé.');
+
+        return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'EN_ATTENTE_VALIDATION']);
+    }
+
+    #[Route('/utilisateurs/{id}/rejeter', name: 'admin_utilisateur_rejeter', methods: ['POST'])]
+    public function rejeterUtilisateur(int $id, Request $request, UtilisateurRepository $utilisateurRepository): Response
+    {
+        $utilisateur = $utilisateurRepository->find($id);
+
+        if (!$utilisateur) {
+            throw $this->createNotFoundException('Utilisateur introuvable.');
+        }
+
+        if (!$this->isCsrfTokenValid('rejeter_utilisateur_' . $utilisateur->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        if ($utilisateur->getRoleMetier() === Utilisateur::ROLE_MODERATEUR) {
+            $this->addFlash('error', 'Impossible de modifier ce compte.');
+            return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'EN_ATTENTE_VALIDATION']);
+        }
+
+        $utilisateur->setStatutCompte(Utilisateur::STATUT_SUPPRIME);
+
+        $this->entityManager->flush();
+
+        $this->addFlash('success', 'Le compte a bien été rejeté.');
+
+        return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'EN_ATTENTE_VALIDATION']);
+    }
+
+    #[Route('/utilisateurs/{id}/remettre', name: 'admin_utilisateur_remettre', methods: ['POST'])]
+    public function remettreUtilisateur(int $id, Request $request, UtilisateurRepository $utilisateurRepository): Response
+    {
+        $utilisateur = $utilisateurRepository->find($id);
+
+        if (!$utilisateur) {
+            throw $this->createNotFoundException('Utilisateur introuvable.');
+        }
+
+        if (!$this->isCsrfTokenValid('remettre_utilisateur_' . $utilisateur->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        if ($utilisateur->getRoleMetier() === Utilisateur::ROLE_MODERATEUR) {
+            $this->addFlash('error', 'Impossible de modifier ce compte.');
+            return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'SUPPRIME']);
+        }
+
+        $utilisateur->setStatutCompte(Utilisateur::STATUT_ACTIF);
+        $utilisateur->setForceLogoutAt(null);
+
+        $this->entityManager->flush();
+
+        $this->addFlash('success', 'Le compte a bien été réactivé.');
+
+        return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'SUPPRIME']);
+    }
+
+    #[Route('/utilisateurs/{id}/valider-doc', name: 'admin_utilisateur_valider_doc', methods: ['POST'])]
+    public function validerDocumentUtilisateur(int $id, Request $request, UtilisateurRepository $utilisateurRepository): Response
+    {
+        $utilisateur = $utilisateurRepository->find($id);
+
+        if (!$utilisateur) {
+            throw $this->createNotFoundException('Utilisateur introuvable.');
+        }
+
+        if (!$this->isCsrfTokenValid('valider_doc_utilisateur_' . $utilisateur->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        if ($utilisateur->getRoleMetier() === Utilisateur::ROLE_MODERATEUR) {
+            $this->addFlash('error', 'Impossible de modifier ce compte.');
+            return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'EN_ATTENTE_DOC']);
+        }
+
+        $document = $this->documentIdentiteRepository->findOneBy([
+            'utilisateur' => $utilisateur,
+            'statutVerification' => DocumentIdentite::STATUT_EN_ATTENTE,
+        ]);
+
+        if (!$document) {
+            $this->addFlash('error', 'Aucun document en attente trouvé pour cet utilisateur.');
+            return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'EN_ATTENTE_DOC']);
+        }
+
+        $moderator = $this->getUser();
+        if (!$moderator instanceof Utilisateur) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $document->decider($moderator, DocumentIdentite::STATUT_VALIDE, null);
+        $utilisateur->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_VALIDATION);
+
+        $this->deleteIdentityFileIfExists($document->getPhotoDocument());
+        $this->entityManager->remove($document);
+        $this->entityManager->flush();
+
+        $this->addFlash('success', 'Le document a bien été validé. Le compte passe en attente de validation.');
+
+        return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'EN_ATTENTE_DOC']);
+    }
+
+    #[Route('/utilisateurs/{id}/rejeter-doc', name: 'admin_utilisateur_rejeter_doc', methods: ['POST'])]
+    public function rejeterDocumentUtilisateur(int $id, Request $request, UtilisateurRepository $utilisateurRepository): Response
+    {
+        $utilisateur = $utilisateurRepository->find($id);
+
+        if (!$utilisateur) {
+            throw $this->createNotFoundException('Utilisateur introuvable.');
+        }
+
+        if (!$this->isCsrfTokenValid('rejeter_doc_utilisateur_' . $utilisateur->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        if ($utilisateur->getRoleMetier() === Utilisateur::ROLE_MODERATEUR) {
+            $this->addFlash('error', 'Impossible de modifier ce compte.');
+            return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'EN_ATTENTE_DOC']);
+        }
+
+        $document = $this->documentIdentiteRepository->findOneBy([
+            'utilisateur' => $utilisateur,
+            'statutVerification' => DocumentIdentite::STATUT_EN_ATTENTE,
+        ]);
+
+        if (!$document) {
+            $this->addFlash('error', 'Aucun document en attente trouvé pour cet utilisateur.');
+            return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'EN_ATTENTE_DOC']);
+        }
+
+        $moderator = $this->getUser();
+        if (!$moderator instanceof Utilisateur) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $document->decider($moderator, DocumentIdentite::STATUT_REFUSE, null);
+
+        $utilisateur->setStatutCompte(Utilisateur::STATUT_EN_ATTENTE_DOC);
+
+        $this->deleteIdentityFileIfExists($document->getPhotoDocument());
+        $this->entityManager->remove($document);
+        $this->entityManager->flush();
+
+        $this->addFlash('success', 'Le document a bien été rejeté.');
+
+        return $this->redirectToRoute('admin_utilisateurs', ['statut' => 'EN_ATTENTE_DOC']);
+    }
 }
