@@ -24,6 +24,16 @@ class MessageRepository extends ServiceEntityRepository {
             ->getResult();
     }
 
+    public function findAllByConversation(Conversation $conversation): array
+    {
+        return $this->createQueryBuilder('m')
+            ->where('m.conversation = :conv')
+            ->setParameter('conv', $conversation)
+            ->orderBy('m.dateEnvoi', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
     /**
      * Returns a map of [conversationId => unreadCount] for the given conversations and user
      */
