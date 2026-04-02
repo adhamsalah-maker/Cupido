@@ -1,0 +1,49 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Historique conversation - Admin - Cupido{% endblock %}
+
+{% block admin_content %}
+    <div class="space-y-6">
+        <h2 class="text-2xl font-bold uppercase border-b-4 border-black inline-block pb-1">
+            Historique de la conversation
+        </h2>
+
+        <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)] space-y-4">
+            <div><span class="font-bold uppercase">Conversation :</span> #{{ conversation.id }}</div>
+            <div><span class="font-bold uppercase">Participant 1 :</span> {{ conversation.utilisateur1.prenom }} ({{ conversation.utilisateur1.email }})</div>
+            <div><span class="font-bold uppercase">Participant 2 :</span> {{ conversation.utilisateur2.prenom }} ({{ conversation.utilisateur2.email }})</div>
+            <div><span class="font-bold uppercase">Statut :</span> {{ conversation.bloquee ? 'BLOQUÉE' : 'ACTIVE' }}</div>
+            <div><span class="font-bold uppercase">Créée le :</span> {{ conversation.dateCreation|date('d/m/Y H:i') }}</div>
+        </div>
+
+        <div class="bg-white border-4 border-black p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)] space-y-4">
+            <div class="font-bold uppercase text-sm">Messages</div>
+
+            {% if messages is empty %}
+                <p class="text-sm text-gray-600">Aucun message dans cette conversation.</p>
+            {% else %}
+                <div class="space-y-3">
+                    {% for message in messages %}
+                        <div class="border-2 border-gray-200 p-4 bg-gray-50">
+                            <div class="flex items-center justify-between gap-4 text-xs font-bold uppercase">
+                                <span>{{ message.auteur.prenom }}</span>
+                                <span>{{ message.dateEnvoi|date('d/m/Y H:i') }}</span>
+                            </div>
+                            <p class="mt-3 text-sm whitespace-pre-line">{{ message.contenu }}</p>
+                            {% if message.flou %}
+                                <p class="mt-2 text-[11px] font-bold uppercase text-red-600">Message flouté</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="flex flex-wrap gap-4">
+            <a href="{{ path('app_admin_reports') }}"
+               class="inline-block bg-black text-white font-bold font-mono px-6 py-3 uppercase hover:bg-gray-800 transition-colors border-2 border-black">
+                Retour aux signalements
+            </a>
+        </div>
+    </div>
+{% endblock %}
