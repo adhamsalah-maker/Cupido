@@ -268,22 +268,44 @@ final class LikeControllerTest extends WebTestCase
         $this->assertStringContainsString('Bob', $aliceNotif->getContenu());
         $this->assertStringContainsString('Alice', $bobNotif->getContenu());
 
-        $this->assertCount(2, $this->capturedPusherEvents);
+        $this->assertCount(4, $this->capturedPusherEvents);
 
-        $channels = array_column($this->capturedPusherEvents, 0);
-        sort($channels);
+        $eventsByType = [];
+        foreach ($this->capturedPusherEvents as [$channel, $event, $payload]) {
+            $eventsByType[$event][] = [$channel, $payload];
+        }
+
+        $this->assertArrayHasKey('new-notification', $eventsByType);
+        $this->assertArrayHasKey('new-match', $eventsByType);
+
+        $this->assertCount(2, $eventsByType['new-notification']);
+        $this->assertCount(2, $eventsByType['new-match']);
+
+        $notificationChannels = array_map(fn($e) => $e[0], $eventsByType['new-notification']);
+        sort($notificationChannels);
         $this->assertSame(
             ['private-user.' . $this->alice->getId(), 'private-user.' . $this->bob->getId()],
-            $channels
+            $notificationChannels
         );
 
-        foreach ($this->capturedPusherEvents as [$channel, $event, $payload]) {
-            $this->assertSame('new-notification', $event);
+        foreach ($eventsByType['new-notification'] as [$channel, $payload]) {
             $this->assertSame('MATCH', $payload['type']);
             $this->assertArrayHasKey('id', $payload);
             $this->assertArrayHasKey('content', $payload);
             $this->assertArrayHasKey('created_at', $payload);
             $this->assertArrayHasKey('user_id', $payload);
+        }
+
+        $matchChannels = array_map(fn($e) => $e[0], $eventsByType['new-match']);
+        sort($matchChannels);
+        $this->assertSame(
+            ['private-user-' . $this->alice->getId(), 'private-user-' . $this->bob->getId()],
+            $matchChannels
+        );
+
+        foreach ($eventsByType['new-match'] as [$channel, $payload]) {
+            $this->assertSame('Nouveau match !', $payload['message']);
+            $this->assertArrayHasKey('user', $payload);
         }
     }
 
@@ -300,12 +322,30 @@ final class LikeControllerTest extends WebTestCase
         $this->doLike($this->alice, $this->bob);
 
         $this->em->clear();
-
         $this->assertSame(1, $this->countMatchNotifications($this->alice));
         $this->assertSame(0, $this->countMatchNotifications($this->bob));
-        $this->assertCount(1, $this->capturedPusherEvents);
-        $this->assertSame('private-user.' . $this->alice->getId(), $this->capturedPusherEvents[0][0]);
-        $this->assertSame('new-notification', $this->capturedPusherEvents[0][1]);
+
+        $this->assertCount(3, $this->capturedPusherEvents);
+
+        $eventsByType = [];
+        foreach ($this->capturedPusherEvents as [$channel, $event, $payload]) {
+            $eventsByType[$event][] = [$channel, $payload];
+        }
+
+        $this->assertCount(1, $eventsByType['new-notification'] ?? []);
+        $this->assertCount(2, $eventsByType['new-match'] ?? []);
+
+        $this->assertSame(
+            'private-user.' . $this->alice->getId(),
+            $eventsByType['new-notification'][0][0]
+        );
+
+        $matchChannels = array_map(fn($e) => $e[0], $eventsByType['new-match']);
+        sort($matchChannels);
+        $this->assertSame(
+            ['private-user-' . $this->alice->getId(), 'private-user-' . $this->bob->getId()],
+            $matchChannels
+        );
     }
 
     public function testPassCreatesPassEntity(): void
