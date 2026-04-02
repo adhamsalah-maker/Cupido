@@ -10,6 +10,7 @@ This project is built using:
 - **Database:** Neon (PostgreSQL 17)
 - **Hosting:** Railway
 - **Email Service:** Resend
+- **Media Storage:** Supabase Storage
 - **Frontend:** Twig & TailwindCSS
 
 ## Links
@@ -22,7 +23,7 @@ This project is built using:
 This project was developed by:
 
 - **Ayoub DELLOUFI**
-- **Antasse ANATARI**
+- **Anasse ANTARI**
 - **Kamel LARBI**
 - **Soufiane ABID**
 - **Adham CHERRAK**
