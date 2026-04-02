@@ -54,12 +54,9 @@
                     <a href="{{ path('app_profile') }}"
                        class="block w-10 h-10 rounded-full border-2 border-black overflow-hidden hover:border-red-600 transition-colors {{ app.request.attributes.get('_route') == 'app_profile' ? 'border-red-600' : '' }}"
                        title="Mon profil">
-                        {% if app.user.photoProfil %}
-                            <img src="{{ asset('uploads/photos/' ~ app.user.photoProfil) }}"
-                                 alt="Photo de profil"
-                                 class="w-full h-full object-cover">
-                        {% elseif app.user.photos is not empty and app.user.photos[0] is defined %}
-                            <img src="{{ asset('uploads/photos/' ~ app.user.photos[0]) }}"
+                        {% set currentUserPhotoUrl = user_photo_url(app.user) %}
+                        {% if currentUserPhotoUrl %}
+                            <img src="{{ currentUserPhotoUrl }}"
                                  alt="Photo de profil"
                                  class="w-full h-full object-cover">
                         {% else %}

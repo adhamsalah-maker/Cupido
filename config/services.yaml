@@ -10,6 +10,12 @@ parameters:
     identity_documents_dir: '%kernel.project_dir%/var/uploads/identity_documents'
     photos_directory: '%kernel.project_dir%/public/uploads/photos'
     app.mail_from: '%env(MAIL_FROM)%'
+    app.storage_driver: '%env(APP_STORAGE_DRIVER)%'
+    app.supabase_url: '%env(string:SUPABASE_URL)%'
+    app.supabase_service_role_key: '%env(string:SUPABASE_SERVICE_ROLE_KEY)%'
+    app.supabase_photos_bucket: '%env(string:SUPABASE_PHOTOS_BUCKET)%'
+    app.supabase_identity_bucket: '%env(string:SUPABASE_IDENTITY_BUCKET)%'
+    app.identity_document_signed_url_ttl: '%env(int:IDENTITY_DOCUMENT_SIGNED_URL_TTL)%'
 
 services:
     # default configuration for services in *this* file
@@ -18,8 +24,15 @@ services:
         autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
 
         bind:
+            string $photosDirectory: '%photos_directory%'
             string $identityDocumentsDir: '%identity_documents_dir%'
             string $fromEmail: '%app.mail_from%'
+            string $storageDriver: '%app.storage_driver%'
+            string $supabaseUrl: '%app.supabase_url%'
+            string $supabaseServiceRoleKey: '%app.supabase_service_role_key%'
+            string $supabasePhotosBucket: '%app.supabase_photos_bucket%'
+            string $supabaseIdentityBucket: '%app.supabase_identity_bucket%'
+            int $signedUrlTtl: '%app.identity_document_signed_url_ttl%'
 
 
     # makes classes in src/ available to be used as services

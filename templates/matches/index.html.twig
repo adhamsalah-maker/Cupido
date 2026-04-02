@@ -32,8 +32,10 @@
                                  onclick="selectMatch(this, {{ profil.id }})">
 
                                 <div class="w-12 h-12 rounded-full border-2 border-black overflow-hidden bg-gray-200 shrink-0">
-                                    {% if profil.photos is not empty %}
-                                        <img src="{{ asset('uploads/photos/' ~ profil.photos[0]) }}" class="w-full h-full object-cover">
+                                    {% if profil.photoProfil %}
+                                        <img src="{{ photo_url(profil.photoProfil) }}" class="w-full h-full object-cover">
+                                    {% elseif profil.photos is not empty %}
+                                        <img src="{{ photo_url(profil.photos[0]) }}" class="w-full h-full object-cover">
                                     {% else %}
                                         <div class="w-full h-full flex items-center justify-center text-xl grayscale">👤</div>
                                     {% endif %}
@@ -59,8 +61,10 @@
                                 <!-- Photo + info perso -->
                                 <div class="flex gap-6 items-start mb-6">
                                     <div class="w-32 h-32 border-2 border-black overflow-hidden bg-gray-100 shrink-0">
-                                        {% if profil.photos is not empty %}
-                                            <img src="{{ asset('uploads/photos/' ~ profil.photos[0]) }}" class="w-full h-full object-cover">
+                                        {% if profil.photoProfil %}
+                                            <img src="{{ photo_url(profil.photoProfil) }}" class="w-full h-full object-cover">
+                                        {% elseif profil.photos is not empty %}
+                                            <img src="{{ photo_url(profil.photos[0]) }}" class="w-full h-full object-cover">
                                         {% else %}
                                             <div class="w-full h-full flex items-center justify-center text-4xl grayscale">👤</div>
                                         {% endif %}
@@ -97,7 +101,7 @@
                                         <div class="flex gap-2 overflow-x-auto pb-2">
                                             {% for photo in profil.photos|slice(1) %}
                                                 <div class="w-24 h-24 border-2 border-black shrink-0 overflow-hidden">
-                                                    <img src="{{ asset('uploads/photos/' ~ photo) }}" class="w-full h-full object-cover">
+                                                    <img src="{{ photo_url(photo) }}" class="w-full h-full object-cover">
                                                 </div>
                                             {% endfor %}
                                         </div>

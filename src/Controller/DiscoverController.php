@@ -65,6 +65,7 @@ class DiscoverController extends AbstractController {
                 'ville' => $profil->getVille() ?? 'Inconnu',
                 'description' => $profil->getDescription() ?? 'Biographie vide...',
                 'distance' => $distance,
+                'photoProfil' => $profil->getPhotoProfil(),
                 'photos' => $photos,
                 'centresInteret' => $centresInteretNoms,
             ];

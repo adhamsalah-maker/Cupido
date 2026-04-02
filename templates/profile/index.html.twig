@@ -171,7 +171,7 @@
                                 {# Photo actuelle #}
                                 {% if user.photoProfil %}
                                     <div class="mb-3">
-                                        <img src="{{ asset('uploads/photos/' ~ user.photoProfil) }}"
+                                        <img src="{{ photo_url(user.photoProfil) }}"
                                              class="w-full aspect-square object-cover border-2 border-black"
                                              alt="Photo de profil actuelle">
                                     </div>
@@ -207,7 +207,7 @@
                                 <div class="grid grid-cols-2 gap-4">
                                     {% for photo in user.photos %}
                                         <div class="relative group">
-                                            <img src="{{ asset('uploads/photos/' ~ photo) }}"
+                                            <img src="{{ photo_url(photo) }}"
                                                  class="w-full aspect-square object-cover border-2 border-black"
                                                  alt="Photo de profil">
                                             <a href="{{ path('app_profile_photo_delete', {filename: photo}) }}"
@@ -595,4 +595,3 @@
         }
     </script>
 {% endblock %}
-

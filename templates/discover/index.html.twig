@@ -117,13 +117,13 @@
                         {# 1. Si une photo de profil principale est définie #}
                         {% if profil.photoProfil %}
                             <div class="w-full h-full">
-                                <img src="{{ asset('uploads/photos/' ~ profil.photoProfil) }}" class="w-full h-full object-cover" alt="Photo de profil de {{ profil.prenom }}">
+                                <img src="{{ photo_url(profil.photoProfil) }}" class="w-full h-full object-cover" alt="Photo de profil de {{ profil.prenom }}">
                             </div>
                         {# 2. Sinon, s'il y a des photos dans la galerie #}
                         {% elseif profil.photos is not empty %}
                             <div class="w-full h-full flex overflow-x-auto snap-x snap-mandatory scrollbar-hide">
                                 {% for photo in profil.photos %}
-                                    <img src="{{ asset('uploads/photos/' ~ photo) }}" class="w-full h-full object-cover flex-shrink-0 snap-center" alt="Photo">
+                                    <img src="{{ photo_url(photo) }}" class="w-full h-full object-cover flex-shrink-0 snap-center" alt="Photo">
                                 {% endfor %}
                             </div>
                         {# 3. Sinon, on affiche la première lettre du prénom #}
@@ -232,7 +232,7 @@
     (function() {
         const container = document.getElementById('cards-container');
         if (!container) return;
-        const uploadsBase = '{{ asset("uploads/photos/") }}';
+        const uploadsBase = '{{ photos_base_url() }}';
 
         // ========================
         // CARDS LOGIC
@@ -369,7 +369,9 @@
 
         // Construire un profil card HTML à partir des données JSON
         function buildCardHTML(profil, isFirst) {
-            const photosHTML = profil.photos.length > 0
+            const photosHTML = profil.photoProfil
+                ? `<div class="w-full h-full"><img src="${uploadsBase}${profil.photoProfil}" class="w-full h-full object-cover" alt="Photo de profil"></div>`
+                : profil.photos.length > 0
                 ? `<div class="w-full h-full flex overflow-x-auto snap-x snap-mandatory scrollbar-hide">
                     ${profil.photos.map(p => `<img src="${uploadsBase}${p}" class="w-full h-full object-cover flex-shrink-0 snap-center" alt="Photo">`).join('')}
                    </div>`

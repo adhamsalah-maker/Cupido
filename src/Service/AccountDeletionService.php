@@ -10,7 +10,7 @@ final class AccountDeletionService
 {
     public function __construct(
         private EntityManagerInterface $em,
-        private string $identityDocumentsDir,
+        private MediaStorage $mediaStorage,
     ) {}
 
     public function softDeleteUtilisateur(Utilisateur $user): void
@@ -23,8 +23,7 @@ final class AccountDeletionService
         // 1) Supprimer le document d'identité (sensible) + fichier
         $doc = $this->em->getRepository(DocumentIdentite::class)->findOneBy(['utilisateur' => $user]);
         if ($doc instanceof DocumentIdentite) {
-            // photoDocument = nom de fichier chez vous
-            $this->deleteIdentityFileIfExists((string) $doc->getPhotoDocument());
+            $this->mediaStorage->deleteIdentityDocument((string) $doc->getPhotoDocument());
             $this->em->remove($doc);
         }
 
@@ -46,18 +45,4 @@ final class AccountDeletionService
         // 3) Flush
         $this->em->flush();
     }
-
-    private function deleteIdentityFileIfExists(string $filename): void
-    {
-        $filename = trim($filename);
-        if ($filename === '') {
-            return;
-        }
-
-        $path = rtrim($this->identityDocumentsDir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$filename;
-        if (is_file($path)) {
-            @unlink($path);
-        }
-    }
-
 }

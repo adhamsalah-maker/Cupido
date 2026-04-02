@@ -10,6 +10,7 @@ use App\Repository\ConversationRepository;
 use App\Repository\DocumentIdentiteRepository;
 use App\Repository\MessageRepository;
 use App\Repository\SignalementRepository;
+use App\Service\MediaStorage;
 use App\Service\NotificationManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,9 +32,9 @@ final class AdminController extends AbstractController {
         private readonly ConversationRepository $conversationRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly MailerInterface $mailer,
+        private readonly MediaStorage $mediaStorage,
         private readonly NotificationManager $notificationManager,
         private readonly string $fromEmail,
-        private readonly string $identityDocumentsDir,
     ) {}
 
     /**
@@ -398,16 +399,21 @@ final class AdminController extends AbstractController {
      * Serve document file (image or PDF) securely to moderators
      */
     #[Route('/document/{id}/file', name: 'app_admin_document_file')]
-    public function documentFile(int $id, string $identityDocumentsDir): Response {
+    public function documentFile(int $id): Response {
         $document = $this->documentIdentiteRepository->find($id);
 
         if (!$document) {
             throw $this->createNotFoundException('Document non trouvé.');
         }
 
-        $filePath = $identityDocumentsDir . '/' . $document->getPhotoDocument();
+        $signedUrl = $this->mediaStorage->createIdentityDocumentAccessUrl($document->getPhotoDocument());
+        if (is_string($signedUrl) && $signedUrl !== '') {
+            return $this->redirect($signedUrl);
+        }
 
-        if (!file_exists($filePath)) {
+        $filePath = $this->mediaStorage->getIdentityDocumentFilesystemPath($document->getPhotoDocument());
+
+        if (!$filePath || !file_exists($filePath)) {
             throw $this->createNotFoundException('Fichier non trouvé.');
         }
 
@@ -420,10 +426,7 @@ final class AdminController extends AbstractController {
     }
 
     private function deleteIdentityFileIfExists(string $filename): void {
-        $filePath = $this->identityDocumentsDir . '/' . $filename;
-        if (file_exists($filePath)) {
-            unlink($filePath);
-        }
+        $this->mediaStorage->deleteIdentityDocument($filename);
     }
 
 

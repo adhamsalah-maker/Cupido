@@ -29,12 +29,25 @@
                     {{ utilisateur.photoProfil ?: 'Aucune photo principale' }}
                 </div>
 
+                {% if utilisateur.photoProfil %}
+                    <div class="border-2 border-black overflow-hidden max-w-xs">
+                        <img src="{{ photo_url(utilisateur.photoProfil) }}"
+                             alt="Photo principale du profil"
+                             class="w-full aspect-square object-cover">
+                    </div>
+                {% endif %}
+
                 <div class="space-y-2">
                     <div class="font-bold uppercase">Galerie :</div>
                     {% if utilisateur.photos is not empty %}
                         <ul class="space-y-1 text-sm">
                             {% for photo in utilisateur.photos %}
-                                <li class="border border-gray-300 px-3 py-2">{{ photo }}</li>
+                                <li class="border border-gray-300 px-3 py-2">
+                                    <div>{{ photo }}</div>
+                                    <div class="mt-2 border border-gray-200 overflow-hidden max-w-[120px]">
+                                        <img src="{{ photo_url(photo) }}" alt="Photo de galerie" class="w-full aspect-square object-cover">
+                                    </div>
+                                </li>
                             {% endfor %}
                         </ul>
                     {% else %}

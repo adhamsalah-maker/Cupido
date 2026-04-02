@@ -5,9 +5,9 @@ namespace App\Controller;
 use App\Entity\DocumentIdentite;
 use App\Entity\Utilisateur;
 use App\Form\DocumentIdentiteUploadType;
+use App\Service\MediaStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -22,7 +22,7 @@ class DocumentIdentiteController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         SluggerInterface $slugger,
-        string $identityDocumentsDir,
+        MediaStorage $mediaStorage,
         MailerInterface $mailer,
         string $fromEmail
     ): Response {
@@ -61,14 +61,9 @@ class DocumentIdentiteController extends AbstractController
                 $safeFilename = $slugger->slug($originalFilename);
                 $newFilename = $safeFilename.'-'.uniqid('', true).'.'.$uploadedFile->guessExtension();
 
-                // Dossier privé (hors /public)
-                if (!is_dir($identityDocumentsDir)) {
-                    @mkdir($identityDocumentsDir, 0775, true);
-                }
-
                 try {
-                    $uploadedFile->move($identityDocumentsDir, $newFilename);
-                } catch (FileException $e) {
+                    $mediaStorage->uploadIdentityDocument($uploadedFile, $newFilename);
+                } catch (\Throwable) {
                     $this->addFlash('error', 'Impossible d\'enregistrer le document. Réessayez.');
                     return $this->redirectToRoute('app_register_identity');
                 }

@@ -52,11 +52,11 @@
                         <div class="flex items-center gap-3">
                             <div class="w-10 h-10 border border-black overflow-hidden bg-gray-100 rounded-full">
                                     {% if other.photoProfil %}
-                                        <img src="{{ asset('uploads/photos/' ~ other.photoProfil) }}"
+                                        <img src="{{ photo_url(other.photoProfil) }}"
                                              alt="Photo de profil"
                                              class="w-full h-full object-cover">
                                     {% elseif other.photos is not empty and other.photos[0] is defined %}
-                                        <img src="{{ asset('uploads/photos/' ~ other.photos[0]) }}"
+                                        <img src="{{ photo_url(other.photos[0]) }}"
                                              alt="Photo de profil"
                                              class="w-full h-full object-cover">
                                     {% else %}

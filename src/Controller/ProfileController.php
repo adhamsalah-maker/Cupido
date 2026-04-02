@@ -7,12 +7,12 @@ use App\Entity\Utilisateur;
 use App\Entity\UtilisateurCentreInteret;
 use App\Form\ProfileFormType;
 use App\Form\ChangePasswordFormType;
+use App\Service\MediaStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\String\Slugger\SluggerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -24,7 +24,8 @@ final class ProfileController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         SluggerInterface $slugger,
-        UserPasswordHasherInterface $passwordHasher
+        UserPasswordHasherInterface $passwordHasher,
+        MediaStorage $mediaStorage,
     ): Response
     {
         $user = $this->getUser(); /** @var Utilisateur $user */
@@ -69,22 +70,16 @@ final class ProfileController extends AbstractController
                 $newFilename = 'profile-' . $safeFilename . '-' . uniqid() . '.' . $profilePhotoFile->guessExtension();
 
                 try {
-                    $profilePhotoFile->move(
-                        $this->getParameter('photos_directory'),
-                        $newFilename
-                    );
+                    $mediaStorage->uploadProfilePhoto($profilePhotoFile, $newFilename);
 
                     // Supprimer l'ancienne photo de profil si elle existe
                     $oldPhoto = $user->getPhotoProfil();
                     if ($oldPhoto) {
-                        $oldPhotoPath = $this->getParameter('photos_directory') . '/' . $oldPhoto;
-                        if (file_exists($oldPhotoPath)) {
-                            unlink($oldPhotoPath);
-                        }
+                        $mediaStorage->deleteProfilePhoto($oldPhoto);
                     }
 
                     $user->setPhotoProfil($newFilename);
-                } catch (FileException $e) {
+                } catch (\Throwable) {
                     $this->addFlash('error', 'Erreur lors de l\'upload de la photo de profil');
                 }
             }
@@ -98,16 +93,13 @@ final class ProfileController extends AbstractController
                     $newFilename = $safeFilename.'-'.uniqid().'.'.$photoFile->guessExtension();
 
                     try {
-                        $photoFile->move(
-                            $this->getParameter('photos_directory'),
-                            $newFilename
-                        );
+                        $mediaStorage->uploadProfilePhoto($photoFile, $newFilename);
 
                         // Ajoutez le nom du fichier aux photos existantes
                         $currentPhotos = $user->getPhotos() ?? [];
                         $currentPhotos[] = $newFilename;
                         $user->setPhotos($currentPhotos);
-                    } catch (FileException $e) {
+                    } catch (\Throwable) {
                         $this->addFlash('error', 'Erreur lors de l\'upload de la photo');
                     }
                 }
@@ -226,7 +218,7 @@ final class ProfileController extends AbstractController
     }
 
     #[Route('/profile/photo/delete/{filename}', name: 'app_profile_photo_delete')]
-    public function deletePhoto(string $filename, EntityManagerInterface $entityManager): Response
+    public function deletePhoto(string $filename, EntityManagerInterface $entityManager, MediaStorage $mediaStorage): Response
     {
         $user = $this->getUser();
 
@@ -241,11 +233,7 @@ final class ProfileController extends AbstractController
             unset($currentPhotos[$key]);
             $user->setPhotos(array_values($currentPhotos));
 
-            // Supprimez le fichier physiquement
-            $photoPath = $this->getParameter('photos_directory').'/'.$filename;
-            if (file_exists($photoPath)) {
-                unlink($photoPath);
-            }
+            $mediaStorage->deleteProfilePhoto($filename);
 
             $entityManager->flush();
             $this->addFlash('success', 'Photo supprimée avec succès !');
