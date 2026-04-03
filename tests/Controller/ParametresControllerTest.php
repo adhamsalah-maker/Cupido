@@ -52,6 +52,29 @@ final class ParametresControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    public function testNewUserSettingsDefaultToUnlimitedDistances(): void
+    {
+        $client = static::createClient();
+        $em = $client->getContainer()->get('doctrine')->getManager();
+
+        $user = $this->createUser($em);
+
+        $client->loginUser($user);
+        $client->request('GET', '/settings');
+
+        $this->assertResponseIsSuccessful();
+        $content = $client->getResponse()->getContent();
+        $this->assertStringContainsString('Infini', $content);
+        $this->assertStringContainsString('portée illimitée', $content);
+
+        $em->clear();
+        $reloadedUser = $em->getRepository(Utilisateur::class)->find($user->getId());
+        $this->assertNotNull($reloadedUser);
+        $this->assertNotNull($reloadedUser->getParametres());
+        $this->assertNull($reloadedUser->getParametres()->getFiltreProximite());
+        $this->assertNull($reloadedUser->getParametres()->getVisibiliteDistanceMax());
+    }
+
     public function testUserCanUpdatePreferences(): void
     {
         $client = static::createClient();

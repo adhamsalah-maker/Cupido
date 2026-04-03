@@ -61,7 +61,7 @@
                         {{ _self.champ(form.filtreAgeMin) }}
                         {{ _self.champ(form.filtreAgeMax) }}
                     </div>
-                    {{ _self.champ(form.filtreProximite, "Laissez vide pour une portée de 100km") }}
+                    {{ _self.champ(form.filtreProximite, "Laissez vide pour une portée illimitée") }}
                 </div>
             </div>
 
@@ -86,7 +86,7 @@
                             {{ _self.champ(form.visibiliteAgeMin) }}
                             {{ _self.champ(form.visibiliteAgeMax) }}
                         </div>
-                        {{ _self.champ(form.visibiliteDistanceMax) }}
+                        {{ _self.champ(form.visibiliteDistanceMax, "Laissez vide pour une portée illimitée") }}
                     </div>
                 </div>
             </div>

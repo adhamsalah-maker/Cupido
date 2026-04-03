@@ -52,7 +52,7 @@ class ParametresUtilisateur
         value: 1,
         message: "La distance doit être supérieure ou égale à {{ compared_value }} km."
     )]
-    private ?int $filtreProximite = 100;
+    private ?int $filtreProximite = null;
 
     #[ORM\Column(name: 'filtre_age_min', type: Types::INTEGER, nullable: true)]
     #[Assert\GreaterThanOrEqual(
@@ -114,7 +114,7 @@ class ParametresUtilisateur
         value: 500,
         message: "La distance maximale est de {{ compared_value }} km."
     )]
-    private ?int $visibiliteDistanceMax = 100;
+    private ?int $visibiliteDistanceMax = null;
 
     /* ==========================
      *  CONSTRUCTEUR

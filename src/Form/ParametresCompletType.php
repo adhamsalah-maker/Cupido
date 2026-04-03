@@ -84,10 +84,10 @@ class ParametresCompletType extends AbstractType {
                 'attr' => [
                     'min' => 1,
                     'max' => 500,
-                    'placeholder' => '100',
+                    'placeholder' => 'Infini',
                 ],
-                'empty_data' => '100',
-                'help' => 'Laissez vide pour une portée de 100 km',
+                'empty_data' => null,
+                'help' => 'Laissez vide pour une portée illimitée',
             ])
 
 
@@ -129,9 +129,10 @@ class ParametresCompletType extends AbstractType {
                 'attr' => [
                     'min' => 1,
                     'max' => 500,
-                    'placeholder' => '100',
+                    'placeholder' => 'Infini',
                 ],
-                'help' => 'Laissez vide pour une portée de 100 km',
+                'empty_data' => null,
+                'help' => 'Laissez vide pour une portée illimitée',
             ])
         ;
     }
