@@ -164,6 +164,16 @@ final class DiscoverControllerTest extends WebTestCase {
         $this->assertStringContainsString('Infini', $content);
     }
 
+    public function testDiscoverFilteredCardsKeepInitialFallbackAvatar(): void {
+        $this->client->loginUser($this->alice);
+        $this->client->request('GET', '/discover');
+
+        $this->assertResponseIsSuccessful();
+        $content = $this->client->getResponse()->getContent();
+        $this->assertStringContainsString("charAt(0) || '?').toUpperCase()", $content);
+        $this->assertStringContainsString('text-9xl font-black text-gray-400 uppercase', $content);
+    }
+
     public function testDiscoverPageKeepsPassedProfileAfterUntouchedOnes(): void {
         $fresh = $this->createTestUser($this->em, [
             'email' => 'fresh-discover@test.com',

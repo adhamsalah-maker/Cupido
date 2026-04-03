@@ -385,13 +385,17 @@
 
         // Construire un profil card HTML à partir des données JSON
         function buildCardHTML(profil, isFirst) {
+            const photos = Array.isArray(profil.photos) ? profil.photos : [];
+            const initial = ((profil.prenom || '').trim().charAt(0) || '?').toUpperCase();
+            const photoSrc = (path) => /^https?:\/\//.test(path) ? path : `${uploadsBase}${path}`;
+
             const photosHTML = profil.photoProfil
-                ? `<div class="w-full h-full"><img src="${uploadsBase}${profil.photoProfil}" class="w-full h-full object-cover" alt="Photo de profil"></div>`
-                : profil.photos.length > 0
+                ? `<div class="w-full h-full"><img src="${photoSrc(profil.photoProfil)}" class="w-full h-full object-cover" alt="Photo de profil"></div>`
+                : photos.length > 0
                 ? `<div class="w-full h-full flex overflow-x-auto snap-x snap-mandatory scrollbar-hide">
-                    ${profil.photos.map(p => `<img src="${uploadsBase}${p}" class="w-full h-full object-cover flex-shrink-0 snap-center" alt="Photo">`).join('')}
+                    ${photos.map(p => `<img src="${photoSrc(p)}" class="w-full h-full object-cover flex-shrink-0 snap-center" alt="Photo">`).join('')}
                    </div>`
-                : `<div class="w-full h-full bg-white flex items-center justify-center"><span class="text-8xl opacity-20 grayscale"></span></div>`;
+                : `<div class="w-full h-full bg-gray-200 flex items-center justify-center"><span class="text-9xl font-black text-gray-400 uppercase">${escapeHtml(initial)}</span></div>`;
 
             const centresHTML = profil.centresInteret.map(ci =>
                 `<span class="px-2 py-1 bg-white border border-black text-[10px] font-bold uppercase tracking-wider text-black">${ci}</span>`
