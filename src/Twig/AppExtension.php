@@ -2,7 +2,7 @@
 
 namespace App\Twig;
 
-use App\Repository\LikeRepository;
+use App\Repository\NotificationRepository;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -11,7 +11,7 @@ class AppExtension extends AbstractExtension
 {
     public function __construct(
         private Security $security,
-        private LikeRepository $likeRepository
+        private NotificationRepository $notificationRepository,
     ) {}
 
     public function getFunctions(): array
@@ -27,6 +27,6 @@ class AppExtension extends AbstractExtension
 
         if (!$user) return 0;
 
-        return $this->likeRepository->countMatchesForUser($user);
+        return $this->notificationRepository->countUnreadMatchesByUser($user);
     }
 }

@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\Utilisateur;
 use App\Repository\LikeRepository;
 use App\Repository\ConversationRepository;
+use App\Repository\NotificationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,10 +21,16 @@ class MatchController extends AbstractController
     public function index(
         LikeRepository $likeRepository,
         ConversationRepository $conversationRepo,
+        NotificationRepository $notificationRepository,
         EntityManagerInterface $em
     ): Response {
         /** @var Utilisateur $currentUser */
         $currentUser = $this->getUser();
+
+        $notificationRepository->markUnreadMatchesAsRead($currentUser);
+        $em->clear();
+        /** @var Utilisateur $currentUser */
+        $currentUser = $em->getRepository(Utilisateur::class)->find($currentUser->getId());
 
         $likes = $likeRepository->findMatchesForUser($currentUser);
 

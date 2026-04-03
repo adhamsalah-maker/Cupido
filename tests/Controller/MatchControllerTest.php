@@ -5,69 +5,126 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\Like;
+use App\Entity\Notification;
 use App\Entity\Utilisateur;
+use App\Tests\Traits\TestUserTrait;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-class MatchControllerTest extends WebTestCase
+final class MatchControllerTest extends WebTestCase
 {
-    public function testMatchesPageShowsOnlyReciprocalLikesAndChatLink(): void
+    use TestUserTrait;
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
     {
-        $client = static::createClient();
-        $em = static::getContainer()->get(EntityManagerInterface::class);
+        parent::setUp();
 
-        // 1) Créer 3 utilisateurs
-        $userA = $this->createUser($em, 'a@test.com', 'Adham');
-        $userB = $this->createUser($em, 'b@test.com', 'Basma');
-        $userC = $this->createUser($em, 'c@test.com', 'Celine');
+        $this->client = static::createClient();
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
 
-        // 2) Likes : A<->B = match, A->C = pas match
-        $likeAB = new Like($userA, $userB);
+        $schemaTool = new SchemaTool($this->em);
+        $schemaTool->updateSchema($this->em->getMetadataFactory()->getAllMetadata());
+
+        $connection = $this->em->getConnection();
+        $tables = $connection->createSchemaManager()->listTableNames();
+        foreach ($tables as $table) {
+            try {
+                $connection->executeStatement("TRUNCATE TABLE \"$table\" RESTART IDENTITY CASCADE");
+            } catch (\Throwable) {
+                try {
+                    $connection->executeStatement("DELETE FROM \"$table\"");
+                } catch (\Throwable) {
+                }
+            }
+        }
+    }
+
+    private function createMatch(Utilisateur $a, Utilisateur $b): void
+    {
+        $likeAB = new Like($a, $b);
+        $likeAB->setType('LIKE');
         $likeAB->setEstMatch(true);
 
-        $likeBA = new Like($userB, $userA);
+        $likeBA = new Like($b, $a);
+        $likeBA->setType('LIKE');
         $likeBA->setEstMatch(true);
 
+        $this->em->persist($likeAB);
+        $this->em->persist($likeBA);
+        $this->em->flush();
+    }
+
+    public function testMatchesPageShowsOnlyReciprocalLikesAndChatLink(): void
+    {
+        $userA = $this->createTestUser($this->em, ['email' => 'a@test.com', 'prenom' => 'Adham']);
+        $userB = $this->createTestUser($this->em, ['email' => 'b@test.com', 'prenom' => 'Basma']);
+        $userC = $this->createTestUser($this->em, ['email' => 'c@test.com', 'prenom' => 'Celine']);
+
+        $this->createMatch($userA, $userB);
+
         $likeAC = new Like($userA, $userC);
+        $likeAC->setType('LIKE');
         $likeAC->setEstMatch(false);
+        $this->em->persist($likeAC);
+        $this->em->flush();
 
-        $em->persist($likeAB);
-        $em->persist($likeBA);
-        $em->persist($likeAC);
-        $em->flush();
+        $this->client->loginUser($userA);
+        $crawler = $this->client->request('GET', '/matches');
 
-        // 3) Se connecter en tant que userA
-        $client->loginUser($userA);
-
-        // 4) Aller sur /matches
-        $crawler = $client->request('GET', '/matches');
         $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Basma', $this->client->getResponse()->getContent());
+        $this->assertStringNotContainsString('Celine', $this->client->getResponse()->getContent());
 
-        // 5) Vérifier : B apparait, C n'apparait pas
-        $this->assertStringContainsString('Basma', $client->getResponse()->getContent());
-        $this->assertStringNotContainsString('Celine', $client->getResponse()->getContent());
-
-        // 6) Vérifier : lien "Envoyer un message" existe vers B
         $link = $crawler->filter('a[href*="/chat/"]')->first();
         $this->assertGreaterThan(0, $link->count());
     }
 
-    private function createUser(EntityManagerInterface $em, string $email, string $prenom): Utilisateur
+    public function testMatchesPageResetsUnreadMatchBadgeAfterConsultation(): void
     {
-        $user = new Utilisateur();
-        $user->setEmail($email);
-        $user->setPrenom($prenom);
+        $user = $this->createTestUser($this->em, ['email' => 'badge@test.com', 'prenom' => 'Badge']);
 
-        // champs obligatoires dans ton entity
-        $user->setDateNaissance(new \DateTimeImmutable('2000-01-01'));
-        $user->setMotDePasse('fake_hash'); // ok pour tests si pas de vérif hash
+        $notification = new Notification($user, 'MATCH', 'Nouveau match');
+        $this->em->persist($notification);
+        $this->em->flush();
 
-        // important : statut actif sinon ton UserStatusChecker peut bloquer
-        $user->setStatutCompte(Utilisateur::STATUT_ACTIF);
+        $this->client->loginUser($user);
 
-        $em->persist($user);
-        $em->flush();
+        $this->client->request('GET', '/settings');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('#match-badge', '1');
 
-        return $user;
+        $this->client->request('GET', '/matches');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('#match-badge.hidden');
+
+        $this->em->clear();
+        $notificationReloaded = $this->em->getRepository(Notification::class)->find($notification->getId());
+        $this->assertNotNull($notificationReloaded);
+        $this->assertTrue($notificationReloaded->isLu());
+
+        $this->client->request('GET', '/settings');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('#match-badge.hidden');
+    }
+
+    public function testMatchesPageContainsLinksToPublicProfile(): void
+    {
+        $userA = $this->createTestUser($this->em, ['email' => 'profile-a@test.com', 'prenom' => 'AliceMatch']);
+        $userB = $this->createTestUser($this->em, ['email' => 'profile-b@test.com', 'prenom' => 'BobMatch']);
+
+        $this->createMatch($userA, $userB);
+
+        $this->client->loginUser($userA);
+        $this->client->request('GET', '/matches');
+
+        $this->assertResponseIsSuccessful();
+        $content = $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('/profil/' . $userB->getId(), $content);
+        $this->assertStringContainsString('Voir le profil', $content);
     }
 }

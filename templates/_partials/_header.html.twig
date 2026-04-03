@@ -169,13 +169,15 @@
                 console.log("MATCH LIVE", data);
 
                 let matchBadge = document.getElementById('match-badge');
+                const onMatchesPage = window.location.pathname === '{{ path('app_matches') }}';
 
-                if (matchBadge) {
+                if (matchBadge && !onMatchesPage) {
                     let count = parseInt(matchBadge.innerText) || 0;
                     count++;
 
                     matchBadge.innerText = count;
                     matchBadge.classList.remove('hidden');
+                    matchBadge.style.display = 'flex';
                 }
 
                 showToast("MATCH 🔥", "Nouveau match avec " + data.user);
