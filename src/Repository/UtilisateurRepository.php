@@ -6,6 +6,7 @@ use App\Entity\Utilisateur;
 use App\Entity\ParametresUtilisateur;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\ORM\QueryBuilder;
 
 /**
  * @extends ServiceEntityRepository<Utilisateur>
@@ -16,195 +17,62 @@ class UtilisateurRepository extends ServiceEntityRepository {
     }
 
     /**
-     * Trouve des profils recommandés pour l'utilisateur connecté
-     *
-     * Cette méthode applique deux types de filtres :
-     * 1. FILTRES DE VISIBILITÉ : Les profils cibles doivent accepter d'etre vus par moi
-     * 2. FILTRES DE DÉCOUVERTE : J'applique mes préférences de recherche
+     * Trouve des profils recommandés pour l'utilisateur connecté avec l'algorithme "Scoring Hybride" et "Rotation"
      *
      * @param Utilisateur $user L'utilisateur connecté
-     * @return Utilisateur[] Liste des profils recommandés (max 20)
-     * @throws \DateMalformedStringException
+     * @return array Liste associative des profils
      */
     public function findRecommandations(Utilisateur $user): array {
         $qb = $this->createQueryBuilder('u');
 
-        $userLat = $user->getLatitude();
-        $userLon = $user->getLongitude();
+        $this->applyBaseExclusionsAndVisibilite($qb, $user);
+        $this->applyDiscoveryFilters($qb, $user);
+        $this->applyScoringAndRotation($qb, $user);
 
-        // SELECT avec calcul de distance (badge sur le card de l'utilisateur: ex: 5km away)
-        if ($userLat !== null && $userLon !== null) {
-            $qb->select('u as profil', 'ST_Distance(u.location, ST_SetSRID(ST_MakePoint(:refLon, :refLat), 4326)) / 1000 as distance');
-            $qb->setParameter('refLon', $userLon);
-            $qb->setParameter('refLat', $userLat);
-        } else {
-            $qb->select('u as profil', '0 as distance');
-        }
-
-        $mesParametres = $user->getParametres();
-
-        // ====================
-        // EXCLUSIONS DE BASE
-        // ====================
-
-        // Exclure mon propre profil
-        $qb->where('u.id != :userId')
-            ->setParameter('userId', $user->getId());
-
-        // Les profils déjà likés sont exclus.
-        // Les profils passés restent visibles, mais reviennent en fin de liste.
-        $qb->leftJoin(
-            'App\Entity\Like',
-            'interaction',
-            'WITH',
-            'interaction.cible = u AND interaction.emetteur = :currentUser'
-        )
-            ->setParameter('currentUser', $user)
-            ->addSelect('CASE WHEN interaction.id IS NULL THEN 0 ELSE 1 END AS HIDDEN interactionPriority')
-            ->addSelect('interaction.dateLike AS HIDDEN interactionDateLike')
-            ->andWhere('(interaction.id IS NULL OR interaction.type = :passType)')
-            ->setParameter('passType', 'PASS');
-
-        // Exclure les modérateurs/admins
-        $qb->andWhere('u.roleMetier != :roleAdmin')
-            ->setParameter('roleAdmin', Utilisateur::ROLE_MODERATEUR);
-
-        // ====================
-        // FILTRES DE VISIBILITÉ
-        // ====================
-
-        $qb->leftJoin('u.parametres', 'p');
-
-        // Critere 1 : Profil non visible
-        // Si le profil cible a mis son compte en mode invisible, je ne le vois pas
-        $qb->andWhere('p.visibiliteProfil != :invisible OR p.visibiliteProfil IS NULL')
-            ->setParameter('invisible', ParametresUtilisateur::VISIBILITE_INVISIBLE);
-
-        // Critere 2 : Visibilité par age (mon age)
-        // Si le profil cible a défini une tranche d'age, mon age doit etre dedans
-        $qb->andWhere('p.visibiliteAgeMin IS NULL OR :monAge >= p.visibiliteAgeMin')
-            ->andWhere('p.visibiliteAgeMax IS NULL OR :monAge <= p.visibiliteAgeMax')
-            ->setParameter('monAge', $user->getAge());
-
-        // Critere 3 : Visibilité par genre (mon genre)
-        // Si le profil cible a défini un genre, mon genre doit correspondre
-        if ($user->getGenre()) {
-            $qb->andWhere('p.visibiliteGenre IS NULL OR p.visibiliteGenre = :monGenre')
-                ->setParameter('monGenre', $user->getGenre());
-        }
-
-        // Critere 4 : Visibilité par distance
-        // Si le profil cible a défini une distance max, je dois être dans ce rayon
-        $userLat = $user->getLatitude();
-        $userLon = $user->getLongitude();
-
-        if ($userLat !== null && $userLon !== null) {
-            $qb->andWhere('p.visibiliteDistanceMax IS NULL OR ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:userLon, :userLat), 4326), (p.visibiliteDistanceMax * 1000)) = true')
-                ->setParameter('userLon', $userLon)
-                ->setParameter('userLat', $userLat);
-        } else {
-            $qb->andWhere('p.visibiliteDistanceMax IS NULL');
-        }
-
-        // ====================
-        // FILTRES DE DECOUVERTE
-        // (Quels profils que JE veux voir ?)
-        // ====================
-
-        // Si l'utilisateur a défini des paramètres de découverte, on les applique
-        // Sinon, on n'applique aucun filtre de découverte (tous les profils visibles sont affichés)
-        if ($mesParametres) {
-            // Critere 5 : Genre recherché
-            // Je veux voir uniquement le genre que j'ai spécifié dans mes paramètres
-            if ($mesParametres->getFiltreGenre()) {
-                $qb->andWhere('u.genre = :filtreGenre')
-                    ->setParameter('filtreGenre', $mesParametres->getFiltreGenre());
-            }
-
-            // Critere 6 : age minimum recherché
-            if ($mesParametres->getFiltreAgeMin()) {
-                $dateMin = new \DateTimeImmutable('-' . $mesParametres->getFiltreAgeMin() . ' years');
-                $qb->andWhere('u.dateNaissance <= :dateMin')
-                    ->setParameter('dateMin', $dateMin);
-            }
-
-            // Critere 7 : age maximum recherché
-            if ($mesParametres->getFiltreAgeMax()) {
-                $dateMax = new \DateTimeImmutable('-' . $mesParametres->getFiltreAgeMax() . ' years');
-                $qb->andWhere('u.dateNaissance >= :dateMax')
-                    ->setParameter('dateMax', $dateMax);
-            }
-
-            // Critere 8 : Proximité géographique
-            $distanceKm  = $mesParametres->getFiltreProximite();
-            $maLatitude  = $user->getLatitude();
-            $maLongitude = $user->getLongitude();
-
-            if ($distanceKm !== null && $maLatitude !== null && $maLongitude !== null) {
-                $qb->andWhere('ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:maLongitude, :maLatitude), 4326), :radius) = true') // 4326 c'est une ref de PostGIS
-                   ->setParameter('maLongitude', $maLongitude)
-                   ->setParameter('maLatitude', $maLatitude)
-                   ->setParameter('radius', $distanceKm * 1000);
-            }
-        }
-
-
-        $qb->orderBy('interactionPriority', 'ASC');
-        $qb->addOrderBy('interactionDateLike', 'ASC');
-        if ($userLat !== null && $userLon !== null) {
-            $qb->addOrderBy('distance', 'ASC');
-        }
-
-        $qb->setMaxResults(20); // On limite à 20 résultats à la fois
-
+        $qb->setMaxResults(20);
         return $qb->getQuery()->getResult();
     }
 
     /**
-     * Trouve des profils recommandés avec filtres manuels supplémentaires
+     * Trouve des profils recommandés avec filtres manuels (Discover)
      *
      * @param Utilisateur $user L'utilisateur connecté
-     * @param array $filters Filtres manuels : distanceMax, ageMin, ageMax, genre, centresInteret[]
-     * @return array Liste des profils recommandés
+     * @param array $filters Filtres manuels
+     * @return array Liste associative des profils
      */
     public function findRecommandationsFiltered(Utilisateur $user, array $filters = []): array {
         $qb = $this->createQueryBuilder('u');
 
-        $userLat = $user->getLatitude();
-        $userLon = $user->getLongitude();
+        $this->applyBaseExclusionsAndVisibilite($qb, $user);
+        $this->applyManualFilters($qb, $user, $filters);
+        $this->applyScoringAndRotation($qb, $user);
 
-        if ($userLat !== null && $userLon !== null) {
-            $qb->select('u as profil', 'ST_Distance(u.location, ST_SetSRID(ST_MakePoint(:refLon, :refLat), 4326)) / 1000 as distance');
-            $qb->setParameter('refLon', $userLon);
-            $qb->setParameter('refLat', $userLat);
-        } else {
-            $qb->select('u as profil', '0 as distance');
-        }
+        $qb->setMaxResults(20);
+        return $qb->getQuery()->getResult();
+    }
 
-        // ====================
-        // EXCLUSIONS DE BASE
-        // ====================
+    private function applyBaseExclusionsAndVisibilite(QueryBuilder $qb, Utilisateur $user): void {
+        // 1. Exclure mon propre profil et les admins
         $qb->where('u.id != :userId')
-            ->setParameter('userId', $user->getId());
+            ->setParameter('userId', $user->getId())
+            ->andWhere('u.roleMetier != :roleAdmin')
+            ->setParameter('roleAdmin', Utilisateur::ROLE_MODERATEUR);
 
+        // 2. Gestion des interactions passées (Likes envoyés ou Pass)
         $qb->leftJoin(
             'App\Entity\Like',
             'interaction',
             'WITH',
             'interaction.cible = u AND interaction.emetteur = :currentUser'
         )
-            ->setParameter('currentUser', $user)
-            ->addSelect('CASE WHEN interaction.id IS NULL THEN 0 ELSE 1 END AS HIDDEN interactionPriority')
-            ->addSelect('interaction.dateLike AS HIDDEN interactionDateLike')
-            ->andWhere('(interaction.id IS NULL OR interaction.type = :passType)')
+            ->setParameter('currentUser', $user);
+
+        // Si interaction (Like) existe déjà avec le type LIKE -> on exclut
+        // Si c'est un PASS, le profil n'est pas exclu (il aura un malus de score et sera affiché en dernier)
+        $qb->andWhere('(interaction.id IS NULL OR interaction.type = :passType)')
             ->setParameter('passType', 'PASS');
 
-        $qb->andWhere('u.roleMetier != :roleAdmin')
-            ->setParameter('roleAdmin', Utilisateur::ROLE_MODERATEUR);
-
-        // ====================
-        // FILTRES DE VISIBILITÉ (du profil cible)
-        // ====================
+        // 3. Filtres de Visibilité du profil cible (Ce qu'il accepte de voir)
         $qb->leftJoin('u.parametres', 'p');
 
         $qb->andWhere('p.visibiliteProfil != :invisible OR p.visibiliteProfil IS NULL')
@@ -215,9 +83,11 @@ class UtilisateurRepository extends ServiceEntityRepository {
             ->setParameter('monAge', $user->getAge());
 
         if ($user->getGenre()) {
-            $qb->andWhere('p.visibiliteGenre IS NULL OR p.visibiliteGenre = :monGenre')
-                ->setParameter('monGenre', $user->getGenre());
+            $qb->andWhere('p.visibiliteGenre IS NULL OR p.visibiliteGenre = :monGenre')->setParameter('monGenre', $user->getGenre());
         }
+
+        $userLat = $user->getLatitude();
+        $userLon = $user->getLongitude();
 
         if ($userLat !== null && $userLon !== null) {
             $qb->andWhere('p.visibiliteDistanceMax IS NULL OR ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:userLon, :userLat), 4326), (p.visibiliteDistanceMax * 1000)) = true')
@@ -226,32 +96,68 @@ class UtilisateurRepository extends ServiceEntityRepository {
         } else {
             $qb->andWhere('p.visibiliteDistanceMax IS NULL');
         }
+    }
 
-        // ====================
-        // FILTRES MANUELS (de la page Discover)
-        // ====================
+    /**
+     * @throws \DateMalformedStringException
+     */
+    private function applyDiscoveryFilters(QueryBuilder $qb, Utilisateur $user): void {
+        $mesParametres = $user->getParametres();
+        if (!$mesParametres) return;
 
-        // Filtre par genre
-        if (!empty($filters['genre'])) {
+        if ($mesParametres->getFiltreGenre()) {
             $qb->andWhere('u.genre = :filtreGenre')
-                ->setParameter('filtreGenre', $filters['genre']);
+                ->setParameter('filtreGenre', $mesParametres->getFiltreGenre());
         }
 
-        // Filtre par âge min
-        if (!empty($filters['ageMin'])) {
-            $dateMin = new \DateTimeImmutable('-' . (int)$filters['ageMin'] . ' years');
+        if ($mesParametres->getFiltreAgeMin()) {
+            $dateMin = new \DateTimeImmutable('-' . $mesParametres->getFiltreAgeMin() . ' years');
             $qb->andWhere('u.dateNaissance <= :dateMin')
                 ->setParameter('dateMin', $dateMin);
         }
 
-        // Filtre par âge max
-        if (!empty($filters['ageMax'])) {
-            $dateMax = new \DateTimeImmutable('-' . (int)$filters['ageMax'] . ' years');
+        if ($mesParametres->getFiltreAgeMax()) {
+            $dateMax = new \DateTimeImmutable('-' . $mesParametres->getFiltreAgeMax() . ' years');
             $qb->andWhere('u.dateNaissance >= :dateMax')
                 ->setParameter('dateMax', $dateMax);
         }
 
-        // Filtre par distance max
+        $distanceKm = $mesParametres->getFiltreProximite();
+        $userLat = $user->getLatitude();
+        $userLon = $user->getLongitude();
+
+        if ($distanceKm !== null && $userLat !== null && $userLon !== null) {
+            $qb->andWhere('ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:maLongitude, :maLatitude), 4326), :radius) = true')
+               ->setParameter('maLongitude', $userLon)
+               ->setParameter('maLatitude', $userLat)
+               ->setParameter('radius', $distanceKm * 1000);
+        }
+    }
+
+    /**
+     * @throws \DateMalformedStringException
+     */
+    private function applyManualFilters(QueryBuilder $qb, Utilisateur $user, array $filters): void {
+        if (!empty($filters['genre'])) {
+            $qb->andWhere('u.genre = :filtreGenreManual')
+                ->setParameter('filtreGenreManual', $filters['genre']);
+        }
+
+        if (!empty($filters['ageMin'])) {
+            $dateMin = new \DateTimeImmutable('-' . (int)$filters['ageMin'] . ' years');
+            $qb->andWhere('u.dateNaissance <= :dateMinManual')
+                ->setParameter('dateMinManual', $dateMin);
+        }
+
+        if (!empty($filters['ageMax'])) {
+            $dateMax = new \DateTimeImmutable('-' . (int)$filters['ageMax'] . ' years');
+            $qb->andWhere('u.dateNaissance >= :dateMaxManual')
+                ->setParameter('dateMaxManual', $dateMax);
+        }
+
+        $userLat = $user->getLatitude();
+        $userLon = $user->getLongitude();
+
         if (!empty($filters['distanceMax']) && $userLat !== null && $userLon !== null) {
             $qb->andWhere('ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:filtLon, :filtLat), 4326), :filtRadius) = true')
                 ->setParameter('filtLon', $userLon)
@@ -259,24 +165,67 @@ class UtilisateurRepository extends ServiceEntityRepository {
                 ->setParameter('filtRadius', (int)$filters['distanceMax'] * 1000);
         }
 
-        // Filtre par centres d'intérêt
         if (!empty($filters['centresInteret']) && is_array($filters['centresInteret'])) {
             $qb->leftJoin('u.utilisateurCentresInteret', 'uci')
                 ->leftJoin('uci.centreInteret', 'ci')
-                ->andWhere('ci.id IN (:centresInteret)')
-                ->setParameter('centresInteret', array_map('intval', $filters['centresInteret']));
+                ->andWhere('ci.id IN (:centresInteretManual)')
+                ->setParameter('centresInteretManual', array_map('intval', $filters['centresInteret']));
         }
+    }
 
-        // Tri par distance si possible
-        $qb->orderBy('interactionPriority', 'ASC');
-        $qb->addOrderBy('interactionDateLike', 'ASC');
+    private function applyScoringAndRotation(QueryBuilder $qb, Utilisateur $user): void {
+        $userLat = $user->getLatitude();
+        $userLon = $user->getLongitude();
+
+        $qb->select('u as profil');
+
         if ($userLat !== null && $userLon !== null) {
-            $qb->addOrderBy('distance', 'ASC');
+            $distanceRawExpr = 'ST_Distance(u.location, ST_SetSRID(ST_MakePoint(:refLon, :refLat), 4326)) / 1000';
+            $qb->addSelect('(' . $distanceRawExpr . ') as distance');
+            $qb->setParameter('refLon', $userLon);
+            $qb->setParameter('refLat', $userLat);
+
+            // Le malus de distance (0.5 point en moins par kilometre)
+            $scoreDistance = '- ((' . $distanceRawExpr . ') * 0.5)';
+        } else {
+            $qb->addSelect('0 as distance');
+            $scoreDistance = ' + 0';
         }
 
-        $qb->setMaxResults(20);
+        // CALCUL DU SCORE HYBRIDE
+        // On donne un score de base de 100
+        $scoreExpr = '100';
 
-        return $qb->getQuery()->getResult();
+        // 1. Bonus : M'a déjà liké (+ 20 points)
+        $qb->leftJoin(
+            'App\Entity\Like',
+            'like_recu',
+            'WITH',
+            'like_recu.emetteur = u AND like_recu.cible = :currentUser AND like_recu.type = :likeType'
+        )
+            ->setParameter('likeType', 'LIKE');
+        $scoreExpr .= ' + (CASE WHEN like_recu.id IS NOT NULL THEN 20 ELSE 0 END)';
+
+        // 2. Bonus : Nouveau Profil (+ 15 points) -> Créé il y a moins de 7 jours
+        $dateNouveau = new \DateTimeImmutable('-7 days');
+        $qb->setParameter('dateNouveau', $dateNouveau);
+        $scoreExpr .= ' + (CASE WHEN u.dateCreationCompte > :dateNouveau THEN 15 ELSE 0 END)';
+
+        // 3. Malus (Rotation) : "Seconde chance" (- 50 points) -> On l'avait mis en PASS
+        $scoreExpr .= ' + (CASE WHEN interaction.id IS NOT NULL THEN -50 ELSE 0 END)';
+
+        // 4. Malus : Eloignement géographique
+        $scoreExpr .= ' ' . $scoreDistance;
+
+        // -> On rajoute le score dans le select pour pouvoir trier facilement
+        $qb->addSelect('(' . $scoreExpr . ') as score_hybrid');
+
+        // TRI FINAL
+        // On trie du meilleur score au pire ! Les profils pertinents + proches d'abord.
+        $qb->orderBy('score_hybrid', 'DESC');
+
+        // S'il y a égalité (score identique), on départage par la distance.
+        $qb->addOrderBy('distance', 'ASC');
     }
 
     public function findByStatutCompte(?string $statut): array
