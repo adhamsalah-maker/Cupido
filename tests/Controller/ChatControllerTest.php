@@ -119,6 +119,20 @@ final class ChatControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful("Alice devrait pouvoir accéder à la discussion avec Bob.");
     }
 
+    public function testChatAfficheUnLienVersLeProfilPublicDeLAutreUtilisateur(): void
+    {
+        $convRepo = static::getContainer()->get(ConversationRepository::class);
+        $conversation = $convRepo->findOrCreate($this->userAlice, $this->userBob, $this->em);
+
+        $this->client->loginUser($this->userAlice);
+        $this->client->request('GET', '/chat/c/' . $conversation->getId());
+
+        $this->assertResponseIsSuccessful();
+        $content = $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('/profil/' . $this->userBob->getId(), $content);
+        $this->assertStringContainsString('Bob', $content);
+    }
+
     /**
      * TEST 3 : Accusé de lecture.
      * Scénario : Un message non lu est en attente pour Alice. Alice ouvre la discussion.

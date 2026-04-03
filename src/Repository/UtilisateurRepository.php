@@ -291,4 +291,44 @@ class UtilisateurRepository extends ServiceEntityRepository {
 
         return $qb->getQuery()->getResult();
     }
+
+    public function canProfileBeSeenBy(Utilisateur $viewer, Utilisateur $target): bool
+    {
+        if ($viewer->getId() === null || $target->getId() === null || $viewer->getId() === $target->getId()) {
+            return false;
+        }
+
+        $qb = $this->createQueryBuilder('u')
+            ->select('COUNT(u.id)')
+            ->leftJoin('u.parametres', 'p')
+            ->where('u.id = :targetId')
+            ->andWhere('u.roleMetier != :roleAdmin')
+            ->andWhere('u.statutCompte = :statusActif')
+            ->andWhere('p.visibiliteProfil != :invisible OR p.visibiliteProfil IS NULL')
+            ->andWhere('p.visibiliteAgeMin IS NULL OR :viewerAge >= p.visibiliteAgeMin')
+            ->andWhere('p.visibiliteAgeMax IS NULL OR :viewerAge <= p.visibiliteAgeMax')
+            ->setParameter('targetId', $target->getId())
+            ->setParameter('roleAdmin', Utilisateur::ROLE_MODERATEUR)
+            ->setParameter('statusActif', Utilisateur::STATUT_ACTIF)
+            ->setParameter('invisible', ParametresUtilisateur::VISIBILITE_INVISIBLE)
+            ->setParameter('viewerAge', $viewer->getAge());
+
+        if ($viewer->getGenre()) {
+            $qb->andWhere('p.visibiliteGenre IS NULL OR p.visibiliteGenre = :viewerGenre')
+                ->setParameter('viewerGenre', $viewer->getGenre());
+        }
+
+        $viewerLat = $viewer->getLatitude();
+        $viewerLon = $viewer->getLongitude();
+
+        if ($viewerLat !== null && $viewerLon !== null) {
+            $qb->andWhere('p.visibiliteDistanceMax IS NULL OR ST_DWithin(u.location, ST_SetSRID(ST_MakePoint(:viewerLon, :viewerLat), 4326), (p.visibiliteDistanceMax * 1000)) = true')
+                ->setParameter('viewerLon', $viewerLon)
+                ->setParameter('viewerLat', $viewerLat);
+        } else {
+            $qb->andWhere('p.visibiliteDistanceMax IS NULL');
+        }
+
+        return (int) $qb->getQuery()->getSingleScalarResult() > 0;
+    }
 }

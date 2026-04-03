@@ -136,6 +136,34 @@ final class DiscoverControllerTest extends WebTestCase {
         $this->assertStringContainsString('container.appendChild(card);', $content);
     }
 
+    public function testDiscoverPageContainsProfileAndReportLinks(): void {
+        $target = $this->createTestUser($this->em, [
+            'email' => 'bob-links@test.com',
+            'prenom' => 'BobLinks',
+            'genre' => 'HOMME',
+            'age' => 28,
+        ]);
+
+        $this->client->loginUser($this->alice);
+        $this->client->request('GET', '/discover');
+
+        $this->assertResponseIsSuccessful();
+        $content = $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('/profil/' . $target->getId(), $content);
+        $this->assertStringContainsString('/profil/' . $target->getId() . '/signaler', $content);
+    }
+
+    public function testDiscoverDistanceSliderSupportsInfiniteValue(): void {
+        $this->client->loginUser($this->alice);
+        $this->client->request('GET', '/discover');
+
+        $this->assertResponseIsSuccessful();
+        $content = $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('id="filter-distance"', $content);
+        $this->assertStringContainsString('max="201"', $content);
+        $this->assertStringContainsString('Infini', $content);
+    }
+
     public function testDiscoverPageKeepsPassedProfileAfterUntouchedOnes(): void {
         $fresh = $this->createTestUser($this->em, [
             'email' => 'fresh-discover@test.com',

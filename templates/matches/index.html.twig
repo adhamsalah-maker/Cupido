@@ -31,7 +31,9 @@
                                  data-id="{{ profil.id }}"
                                  onclick="selectMatch(this, {{ profil.id }})">
 
-                                <div class="w-12 h-12 rounded-full border-2 border-black overflow-hidden bg-gray-200 shrink-0">
+                                <a href="{{ path('app_public_profile_show', {id: profil.id}) }}"
+                                   class="w-12 h-12 rounded-full border-2 border-black overflow-hidden bg-gray-200 shrink-0 block hover:border-red-600 transition-colors"
+                                   onclick="event.stopPropagation()">
                                     {% if profil.photoProfil %}
                                         <img src="{{ photo_url(profil.photoProfil) }}" class="w-full h-full object-cover">
                                     {% elseif profil.photos is not empty %}
@@ -39,7 +41,7 @@
                                     {% else %}
                                         <div class="w-full h-full flex items-center justify-center text-xl grayscale">👤</div>
                                     {% endif %}
-                                </div>
+                                </a>
 
                                 <div class="overflow-hidden">
                                     <h3 class="font-bold text-sm uppercase truncate">{{ profil.prenom }}</h3>
@@ -60,7 +62,8 @@
 
                                 <!-- Photo + info perso -->
                                 <div class="flex gap-6 items-start mb-6">
-                                    <div class="w-32 h-32 border-2 border-black overflow-hidden bg-gray-100 shrink-0">
+                                    <a href="{{ path('app_public_profile_show', {id: profil.id}) }}"
+                                       class="w-32 h-32 border-2 border-black overflow-hidden bg-gray-100 shrink-0 block hover:border-red-600 transition-colors">
                                         {% if profil.photoProfil %}
                                             <img src="{{ photo_url(profil.photoProfil) }}" class="w-full h-full object-cover">
                                         {% elseif profil.photos is not empty %}
@@ -68,7 +71,7 @@
                                         {% else %}
                                             <div class="w-full h-full flex items-center justify-center text-4xl grayscale">👤</div>
                                         {% endif %}
-                                    </div>
+                                    </a>
 
                                     <div class="flex-1">
                                         <h2 class="text-3xl font-black uppercase leading-none">{{ profil.prenom }} <span class="text-gray-400 text-2xl stroke-1">{{ profil.age }}</span></h2>
@@ -77,6 +80,10 @@
                                             <span class="px-2 py-1 bg-gray-100 border border-black text-[10px] font-bold uppercase">{{ profil.genre|default('N/A') }}</span>
                                         </div>
                                         <div class="mt-4">
+                                            <a href="{{ path('app_public_profile_show', {id: profil.id}) }}"
+                                               class="inline-flex items-center gap-2 px-6 py-3 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-gray-100 transition-all">
+                                                <span>Voir le profil</span>
+                                            </a>
                                             <a href="{{ path('chat_show', {conversationId: conversation.id}) }}"
                                                class="inline-flex items-center gap-2 px-6 py-3 bg-black text-white font-black uppercase text-xs hover:bg-yellow-400 hover:text-black hover:border-black border-2 border-transparent transition-all">
                                                 <span>Envoyer un message</span>

@@ -15,12 +15,12 @@
             {# Distance #}
             <div>
                 <label class="block text-[10px] font-black uppercase tracking-widest mb-2">
-                    Distance max : <span id="distance-value">50</span> km
+                    Distance max : <span id="distance-value">50 km</span>
                 </label>
-                <input type="range" id="filter-distance" min="1" max="200" value="50" step="1"
+                <input type="range" id="filter-distance" min="1" max="201" value="50" step="1"
                        class="w-full accent-black cursor-pointer">
                 <div class="flex justify-between text-[9px] text-gray-400 font-bold">
-                    <span>1 km</span><span>200 km</span>
+                    <span>1 km</span><span>Infini</span>
                 </div>
             </div>
 
@@ -171,6 +171,17 @@
                                 Liker
                             </button>
                         </div>
+
+                        <div class="px-6 pb-6 grid grid-cols-2 gap-4 bg-white">
+                            <a href="{{ path('app_public_profile_show', {id: profil.id}) }}"
+                               class="w-full py-3 border-2 border-black text-center bg-white text-black hover:bg-gray-100 font-black uppercase text-xs tracking-widest transition-all">
+                                Voir le profil
+                            </a>
+                            <a href="{{ path('app_signalement_profil', {id: profil.id}) }}"
+                               class="w-full py-3 border-2 border-red-600 text-center bg-white text-red-600 hover:bg-red-600 hover:text-white font-black uppercase text-xs tracking-widest transition-all">
+                                Signaler
+                            </a>
+                        </div>
                     </div>
                 {% endfor %}
             {% endif %}
@@ -233,6 +244,7 @@
         const container = document.getElementById('cards-container');
         if (!container) return;
         const uploadsBase = '{{ photos_base_url() }}';
+        const maxDistanceValue = '201';
 
         // ========================
         // CARDS LOGIC
@@ -345,9 +357,13 @@
         const btnToggle = document.getElementById('btn-toggle-filters');
         const filtersPanel = document.getElementById('filters-panel');
 
+        function formatDistanceValue(value) {
+            return String(value) === maxDistanceValue ? 'Infini' : `${value} km`;
+        }
+
         // Mise à jour affichage slider distance
         distanceSlider.addEventListener('input', () => {
-            distanceValue.textContent = distanceSlider.value;
+            distanceValue.textContent = formatDistanceValue(distanceSlider.value);
         });
 
         // Mise à jour affichage âge
@@ -412,6 +428,10 @@
                         <button class="btn-action w-full py-4 border-2 border-black bg-white text-black hover:bg-gray-100 font-black uppercase text-xs tracking-widest transition-all" data-action="pass">Passer</button>
                         <button class="btn-action w-full py-4 border-2 border-black bg-black text-white hover:bg-gray-900 font-black uppercase text-xs tracking-widest transition-all" data-action="like">Liker</button>
                     </div>
+                    <div class="px-6 pb-6 grid grid-cols-2 gap-4 bg-white">
+                        <a href="/profil/${profil.id}" class="w-full py-3 border-2 border-black text-center bg-white text-black hover:bg-gray-100 font-black uppercase text-xs tracking-widest transition-all">Voir le profil</a>
+                        <a href="/profil/${profil.id}/signaler" class="w-full py-3 border-2 border-red-600 text-center bg-white text-red-600 hover:bg-red-600 hover:text-white font-black uppercase text-xs tracking-widest transition-all">Signaler</a>
+                    </div>
                 </div>`;
         }
 
@@ -422,7 +442,7 @@
                 .map(cb => cb.value);
 
             const filters = {
-                distanceMax: distanceSlider.value !== '200' ? distanceSlider.value : null,
+                distanceMax: distanceSlider.value !== maxDistanceValue ? distanceSlider.value : null,
                 ageMin: ageMinInput.value !== '18' ? ageMinInput.value : null,
                 ageMax: ageMaxInput.value !== '99' ? ageMaxInput.value : null,
                 genre: genreSelect.value || null,
@@ -471,7 +491,7 @@
         // Bouton Réinitialiser
         btnReset.addEventListener('click', () => {
             distanceSlider.value = 50;
-            distanceValue.textContent = '50';
+            distanceValue.textContent = formatDistanceValue(50);
             ageMinInput.value = 18;
             ageMaxInput.value = 99;
             updateAgeDisplay();
@@ -480,6 +500,8 @@
             filterCount.textContent = '';
             location.reload();
         });
+
+        distanceValue.textContent = formatDistanceValue(distanceSlider.value);
     })();
 </script>
 {% endblock %}

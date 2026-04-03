@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Profil de {{ profil.prenom }} - Cupido{% endblock %}
+
+{% block body %}
+    <div class="min-h-screen bg-gray-50 font-mono">
+        <main class="max-w-4xl mx-auto p-6 md:p-8 space-y-6">
+            <a href="{{ app.request.headers.get('referer') ?: path('app_discover') }}"
+               class="inline-flex items-center gap-2 text-xs font-bold uppercase border-2 border-black px-4 py-2 hover:bg-black hover:text-white transition-colors">
+                Retour
+            </a>
+
+            <div class="bg-white border-2 border-black p-6 md:p-8">
+                <div class="flex flex-col md:flex-row gap-6 items-start">
+                    <div class="w-full md:w-56 border-2 border-black overflow-hidden bg-gray-100 shrink-0">
+                        {% if photos is not empty %}
+                            <img src="{{ photo_url(photos[0]) }}" alt="Photo de profil de {{ profil.prenom }}" class="w-full aspect-square object-cover">
+                        {% else %}
+                            <div class="w-full aspect-square flex items-center justify-center text-6xl text-gray-400 font-black uppercase">
+                                {{ profil.prenom|slice(0, 1)|upper }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="flex-1">
+                        <h1 class="text-3xl md:text-4xl font-black uppercase leading-none">
+                            {{ profil.prenom }}
+                            <span class="text-gray-400 text-2xl">{{ profil.age }}</span>
+                        </h1>
+
+                        <div class="flex flex-wrap gap-2 mt-4">
+                            <span class="px-3 py-1 bg-gray-100 border border-black text-[10px] font-bold uppercase">{{ profil.ville|default('Inconnu') }}</span>
+                            <span class="px-3 py-1 bg-gray-100 border border-black text-[10px] font-bold uppercase">{{ profil.genre|default('N/A') }}</span>
+                        </div>
+
+                        <div class="flex flex-wrap gap-3 mt-5">
+                            {% if conversation %}
+                                <a href="{{ path('chat_show', {conversationId: conversation.id}) }}"
+                                   class="inline-flex items-center gap-2 px-5 py-3 bg-black text-white font-black uppercase text-xs border-2 border-black hover:bg-gray-800 transition-colors">
+                                    Envoyer un message
+                                </a>
+                            {% endif %}
+
+                            <a href="{{ path('app_signalement_profil', {id: profil.id}) }}"
+                               class="inline-flex items-center gap-2 px-5 py-3 bg-white text-red-600 font-black uppercase text-xs border-2 border-red-600 hover:bg-red-600 hover:text-white transition-colors">
+                                Signaler ce profil
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-t-2 border-black my-6">
+
+                <div class="space-y-6">
+                    <div>
+                        <h2 class="text-lg font-black uppercase mb-3">À propos</h2>
+                        <p class="text-sm leading-relaxed uppercase text-gray-700">
+                            {{ profil.description|default('Aucune description.') }}
+                        </p>
+                    </div>
+
+                    {% if photos|length > 1 %}
+                        <div>
+                            <h2 class="text-lg font-black uppercase mb-3">Photos</h2>
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                {% for photo in photos|slice(1) %}
+                                    <div class="border-2 border-black overflow-hidden bg-gray-100">
+                                        <img src="{{ photo_url(photo) }}" alt="Photo de {{ profil.prenom }}" class="w-full aspect-square object-cover">
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {% if profil.utilisateurCentresInteret is not empty %}
+                        <div>
+                            <h2 class="text-lg font-black uppercase mb-3">Centres d'intérêt</h2>
+                            <div class="flex flex-wrap gap-2">
+                                {% for uci in profil.utilisateurCentresInteret %}
+                                    <span class="px-3 py-1 bg-white border-2 border-black text-xs font-bold uppercase">
+                                        {{ uci.centreInteret.nom }}
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+{% endblock %}
