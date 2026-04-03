@@ -83,7 +83,11 @@
                             <div>
                                 {{ form_label(profileForm.ville, null, {'label_attr': {'class': 'block text-xs font-bold uppercase tracking-wider mb-2'}}) }}
                                 <div class="flex gap-2 relative">
-                                    {{ form_widget(profileForm.ville, {'attr': {'class': 'w-full px-4 py-3 border-2 border-black focus:outline-none focus:ring-2 focus:ring-red-600 font-mono', 'id': 'input-ville'}}) }}
+                                    {{ form_widget(profileForm.ville, {'attr': {
+                                        'class': 'w-full px-4 py-3 border-2 border-black focus:outline-none focus:ring-2 focus:ring-red-600 font-mono',
+                                        'id': 'input-ville',
+                                        'data-ville-validee': (user.latitude is not null and user.longitude is not null) ? 'true' : 'false'
+                                    }}) }}
                                     <button type="button" id="btn-geoloc" class="bg-black text-white px-4 py-3 font-mono font-bold text-xs uppercase hover:bg-gray-800 transition border-2 border-black" title="Me géolocaliser">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                                           <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />

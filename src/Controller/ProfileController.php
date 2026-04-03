@@ -35,6 +35,8 @@ final class ProfileController extends AbstractController
         }
 
         $form = $this->createForm(ProfileFormType::class, $user);
+        $form->get('latitude')->setData($user->getLatitude());
+        $form->get('longitude')->setData($user->getLongitude());
         $form->handleRequest($request);
 
         // Formulaire de changement de mot de passe
