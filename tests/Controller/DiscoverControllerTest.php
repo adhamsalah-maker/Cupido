@@ -171,6 +171,7 @@ final class DiscoverControllerTest extends WebTestCase {
         $this->assertResponseIsSuccessful();
         $content = $this->client->getResponse()->getContent();
         $this->assertStringContainsString("charAt(0) || '?').toUpperCase()", $content);
+        $this->assertStringContainsString('function escapeHtml(value)', $content);
         $this->assertStringContainsString('text-9xl font-black text-gray-400 uppercase', $content);
     }
 
