@@ -220,7 +220,13 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getRoles(): array
     {
-        return $this->roleMetier === self::ROLE_MODERATEUR ? ['ROLE_MODERATEUR'] : ['ROLE_USER'];
+        $roles = ['ROLE_USER'];
+
+        if ($this->roleMetier === self::ROLE_MODERATEUR) {
+            $roles[] = 'ROLE_MODERATEUR';
+        }
+
+        return $roles;
     }
 
     public function eraseCredentials(): void {}
