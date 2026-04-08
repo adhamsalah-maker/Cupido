@@ -31,7 +31,11 @@
                         <th class="border px-4 py-2 text-left">Email</th>
                         <th class="border px-4 py-2 text-left">Ville</th>
                         <th class="border px-4 py-2 text-left">Statut</th>
-                        <th class="border px-4 py-2 text-left">Rôle métier</th>
+                        {% if statutSelectionne == 'BLOQUE' %}
+                            <th class="border px-4 py-2 text-left">Motif</th>
+                        {% else %}
+                            <th class="border px-4 py-2 text-left">Rôle métier</th>
+                        {% endif %}
                         {% if statutSelectionne %}
                             <th class="border px-4 py-2 text-left">Actions</th>
                         {% endif %}
@@ -45,7 +49,11 @@
                             <td class="border px-4 py-2">{{ utilisateur.email }}</td>
                             <td class="border px-4 py-2">{{ utilisateur.ville ?? '-' }}</td>
                             <td class="border px-4 py-2">{{ utilisateur.statutCompte }}</td>
-                            <td class="border px-4 py-2">{{ utilisateur.roleMetier }}</td>
+                            {% if statutSelectionne == 'BLOQUE' %}
+                                <td class="border px-4 py-2">{{ utilisateur.motifBlocage ?? 'Aucun motif' }}</td>
+                            {% else %}
+                                <td class="border px-4 py-2">{{ utilisateur.roleMetier }}</td>
+                            {% endif %}
 
                             {% if statutSelectionne %}
                                 <td class="border px-4 py-2">

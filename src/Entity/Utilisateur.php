@@ -115,6 +115,9 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'force_logout_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $forceLogoutAt = null;
 
+    #[ORM\Column(name: 'motif_blocage', length: 255, nullable: true)]
+    private ?string $motifBlocage = null;
+
     public function __construct()
     {
         $this->dateCreationCompte = new \DateTimeImmutable();
@@ -208,6 +211,9 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getForceLogoutAt(): ?\DateTimeImmutable { return $this->forceLogoutAt; }
     public function setForceLogoutAt(?\DateTimeImmutable $forceLogoutAt): self { $this->forceLogoutAt = $forceLogoutAt; return $this; }
+
+    public function getMotifBlocage(): ?string { return $this->motifBlocage; }
+    public function setMotifBlocage(?string $motifBlocage): self { $this->motifBlocage = $motifBlocage; return $this; }
 
     // === Symfony Security ===
     public function getUserIdentifier(): string { return $this->email; }
