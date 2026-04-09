@@ -28,3 +28,8 @@ This project was developed by:
 - **Soufiane ABID**
 - **Adham CHERRAK**
 - **Sara KABOUCHE**
+
+## Moderator account for tests
+
+- **email**: demo-moderator-01-b380@cupido.test
+- **password:** Demo2026!
